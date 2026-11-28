@@ -406,3 +406,16 @@ Ainda não publicado em produção — aguarda integração em `main` e deploy.
 ## Verificação
 
 - YAML escrito à mão; o workflow só é comprovado quando correr no GitHub (primeira execução acompanhará o merge desta PR). Comandos idênticos aos validados localmente (typecheck, lint, 93 testes, build 13 rotas).
+
+# Reforço de testes — 28 nov 2026 (décima nona validação)
+
+## O que foi feito
+
+- **`tests/splash.test.tsx`** (3 casos): primeira visita fica ~5s e regista `lumio.introSeen` no fim; visitas seguintes fecham após ~1.5s; sem `localStorage` disponível comporta-se como primeira visita sem rebentar.
+- **`tests/achievements.test.ts`** (7 casos): nenhuma conquista sem atividade (progresso 0), “Primeiros passos”, “Centenário” (100 XP), “Ouvido atento” (19 vs 20 revisões), “Voz ativa” (3 conversas), “Colecionador” (50 palavras com familiaridade — não revistas não contam).
+- **103 testes** (21 ficheiros, antes 93/19).
+- README e CI atualizados (103 testes).
+
+## Verificação
+
+- typecheck, lint e **103 testes** OK; build OK (13 rotas).
