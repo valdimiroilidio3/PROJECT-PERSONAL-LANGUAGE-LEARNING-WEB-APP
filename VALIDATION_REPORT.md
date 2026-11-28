@@ -379,3 +379,19 @@ Ainda não publicado em produção — aguarda integração em `main` e deploy.
 
 - typecheck, lint, testes (19 ficheiros, 93) e build (13 rotas) OK; todas as rotas HTTP 200 no dev server reiniciado.
 - Nota honesta: a experiência exata (5 s / 1.5 s, sem salto) deve ser confirmada no preview; o e2e com browser real continua indisponível neste sandbox.
+
+# Definições enxutas — 28 nov 2026 (décima sétima validação)
+
+## O que foi feito
+
+- Secção “Privacidade e armazenamento” (3 blocos verbosos) reduzida a “Privacidade” com duas linhas.
+- “Backup e restauro”: removidos os textos explicativos; ficam só os botões Exportar/Importar.
+- “Repor progresso”: aviso encurtado; a confirmação “REDEFINIR” mantém-se.
+- Secção “Microfone e acessibilidade” removida (info vive nas definições do browser).
+- “Vozes de leitura”: introdução e notas encurtadas; estado vazio mais direto.
+- Helper text do seletor de língua e descrição do cabeçalho encurtados.
+- Nada de funcional foi removido (storage mode, modelos remotos, personas e seletor de vozes mantêm-se).
+
+## Verificação
+
+- typecheck, lint, **93 testes** (19 ficheiros) e build OK; todas as rotas HTTP 200.
