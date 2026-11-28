@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Download, HardDrive, Info, ShieldCheck, Trash2, Upload, Volume2 } from 'lucide-react';
+import { Download, Trash2, Upload, Volume2 } from 'lucide-react';
 import { useApp } from '@/components/AppContext';
 import { PageHeader, SectionTitle } from '@/components/ui';
 import { createSnapshot, parseSnapshot } from '@/lib/backup';
@@ -115,7 +115,7 @@ export default function SettingsPage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Preferências e dados" title="Definições" description="Ajusta o teu plano e gere os teus dados pessoais. Nada é enviado para a nuvem sem uma ação explícita." />
+      <PageHeader eyebrow="Preferências e dados" title="Definições" description="Ajusta o teu plano e gere os teus dados." />
 
       {message && <div className="mb-5 rounded-2xl border border-success/30 bg-success-soft p-4 text-sm font-bold text-success" role="status">{message}</div>}
       {error && <div className="mb-5 rounded-2xl border border-danger/30 bg-danger-soft p-4 text-sm font-bold text-danger" role="alert">{error}</div>}
@@ -134,8 +134,7 @@ export default function SettingsPage() {
               >
                 {languages.map((item) => <option key={item.id} value={item.id}>{item.emblem} {item.label}</option>)}
               </select>
-              <p className="mt-2 text-xs leading-relaxed text-muted">Português → {language.label}. Cada língua tem o seu próprio percurso, vocabulário e estatísticas; mudar não apaga nada.</p>
-            </div>
+                          </div>
             <div>
               <label className="label" htmlFor="level">Nível atual</label>
               <select id="level" className="input" value={profile.level} onChange={(event) => void updateProfile({ level: event.target.value as LearnerLevel })}>
@@ -168,31 +167,10 @@ export default function SettingsPage() {
         </section>
 
         <section>
-          <SectionTitle title="Privacidade e armazenamento" />
-          <div className="card space-y-4">
-            <div className="flex items-start gap-3">
-              <ShieldCheck size={20} className="mt-0.5 text-success" />
-              <div>
-                <p className="font-extrabold">Tudo fica neste browser</p>
-                <p className="mt-1 text-xs leading-relaxed text-muted">Lições, vocabulário, conversas e estatísticas são guardados localmente. Não existe conta nem envio automático de dados.</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <HardDrive size={20} className="mt-0.5 text-muted" />
-              <div>
-                <p className="font-extrabold">Modo de armazenamento: {storageMode === 'indexeddb' ? 'IndexedDB' : 'memória (sessão atual)'}</p>
-                <p className="mt-1 text-xs leading-relaxed text-muted">
-                  {storageMode === 'indexeddb' ? 'O progresso sobrevive ao fechar o browser.' : 'O browser bloqueou o armazenamento local. Exporta um backup antes de fechar a página.'}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <Info size={20} className="mt-0.5 text-muted" />
-              <div>
-                <p className="font-extrabold">Tutor e modelos externos</p>
-                <p className="mt-1 text-xs leading-relaxed text-muted">O modo offline não envia nada. Os modos Ollama/compatível usam um adaptador no servidor; chaves ficam apenas nas variáveis de ambiente do servidor. {remoteModes.length > 0 ? `Disponíveis: ${remoteModes.join(', ')}.` : 'Nenhum modelo externo configurado.'}</p>
-              </div>
-            </div>
+          <SectionTitle title="Privacidade" />
+          <div className="card space-y-2 text-sm text-muted">
+            <p>Tudo fica neste browser. Sem conta, sem envio automático.</p>
+            <p className="text-xs">Armazenamento: {storageMode === 'indexeddb' ? 'IndexedDB' : 'memória (sessão atual)'}{remoteModes.length > 0 ? ` · modelos externos: ${remoteModes.join(', ')}` : ''}.</p>
           </div>
         </section>
       </div>
@@ -200,8 +178,7 @@ export default function SettingsPage() {
       <section className="mt-8">
         <SectionTitle title="Backup e restauro" />
         <div className="card">
-          <p className="text-sm leading-relaxed text-muted">Exporta os teus dados em JSON para os guardar noutro dispositivo. O ficheiro inclui preferências, lições, tentativas, vocabulário e conversas.</p>
-          <div className="mt-5 flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-3">
             <button type="button" onClick={exportData} className="btn-primary"><Download size={16} /> Exportar dados</button>
             <button type="button" onClick={() => fileRef.current?.click()} className="btn-ghost"><Upload size={16} /> Importar backup</button>
             <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(event) => {
@@ -209,14 +186,13 @@ export default function SettingsPage() {
               if (file) void importFile(file);
             }} aria-label="Ficheiro de backup" />
           </div>
-          <p className="mt-3 text-xs text-muted">O backup é validado antes de substituir qualquer dado.</p>
         </div>
       </section>
 
       <section className="mt-8">
         <SectionTitle title="Repor progresso" />
         <div className="rounded-3xl border border-danger/30 bg-danger-soft p-5">
-          <p className="text-sm font-bold">Isto apaga permanentemente todas as lições, XP, vocabulário e conversas guardadas neste browser.</p>
+          <p className="text-sm font-bold">Apaga permanentemente o progresso guardado neste browser.</p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <label className="sr-only" htmlFor="confirm-reset">Confirmação</label>
             <input id="confirm-reset" className="input max-w-xs" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} placeholder="Escreve REDEFINIR" />
@@ -230,9 +206,7 @@ export default function SettingsPage() {
       <section className="mt-8">
         <SectionTitle title="Vozes de leitura" />
         <div className="card">
-          <p className="text-sm leading-relaxed text-muted">
-            As frases são ditadas pelas vozes que o teu browser e sistema disponibilizam para {language.label.toLowerCase()} (Web Speech API) — nada é enviado para fora do dispositivo. As personas ajustam a altura e a velocidade da voz escolhida; não são gravações adicionais.
-          </p>
+          <p className="text-sm text-muted">Vozes do teu dispositivo para {language.label.toLowerCase()}.</p>
 
           <div className="mt-6">
             <p className="label">Persona</p>
@@ -273,7 +247,7 @@ export default function SettingsPage() {
             <label className="label" htmlFor="voice-select">Voz para {language.label.toLowerCase()}</label>
             {voices.length === 0 ? (
               <p className="rounded-2xl bg-cream p-3 text-xs leading-relaxed text-muted">
-                O browser ainda não detetou vozes para esta língua — tenta recarregar a página. Se continuar vazio, as frases simplesmente não tocam; o resto da app funciona na mesma.
+                Sem vozes detetadas — recarrega a página; o resto da app funciona na mesma.
               </p>
             ) : (
               <div className="flex flex-wrap items-center gap-2">
@@ -300,18 +274,9 @@ export default function SettingsPage() {
               </div>
             )}
             <p className="mt-2 text-xs text-muted">
-              {voices.length === 0
-                ? 'Sem vozes detetadas para esta língua.'
-                : `${voices.length} ${voices.length === 1 ? 'voz detetada' : 'vozes detetadas'} para ${language.label.toLowerCase()}.`} A velocidade lenta (0.75×) está nos controlos de áudio de cada frase.
+              {voices.length === 0 ? 'Sem vozes detetadas para esta língua.' : `${voices.length} ${voices.length === 1 ? 'voz detetada' : 'vozes detetadas'}.`}
             </p>
           </div>
-        </div>
-      </section>
-
-      <section className="mt-8">
-        <SectionTitle title="Microfone e acessibilidade" />
-        <div className="card text-sm leading-relaxed text-muted">
-          <p>O reconhecimento de voz depende de permissão do microfone e de suporte do browser (melhor em Chrome/Edge). Há sempre um campo de texto alternativo. Não oferecemos pontuação fonética automática.</p>
         </div>
       </section>
     </div>
