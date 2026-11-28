@@ -439,4 +439,4 @@ Ainda não publicado em produção — aguarda integração em `main` e deploy.
 
 - `npm run typecheck` OK; `npm run lint` OK; **`npm test` 115/115 OK** (23 ficheiros); `npm run build` OK (13 rotas).
 - Sem verificação em browser real nesta ronda — comportamento visual deduzido de testes de integração (jsdom) e do build; a validação visual deve ser feita no deploy.
-- Reclamação pendente do utilizador (“muitos erros nas definições, demasiada informação, simplifica”) **não** foi tratada nesta ronda — ver PR.
+- **Definições simplificadas** (diretiva do utilizador: “não são erros, são informações que o cliente não precisa saber — elimina”): removidos da `/settings` a chamada a `/api/tutor` que expunha os modelos externos configurados, a linha “Armazenamento: IndexedDB · modelos externos…”, e o bloco legado “Mini-diagnóstico: N pontos”. Mantidas todas as funções (plano, backup/restauro, repor, vozes); nada de técnico interno fica exposto.
