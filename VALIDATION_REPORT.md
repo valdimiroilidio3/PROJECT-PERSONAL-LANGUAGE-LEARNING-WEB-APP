@@ -496,3 +496,65 @@ Ainda não publicado em produção — aguarda integração em `main` e deploy.
 - Refresh a meio da lição perde o progresso em memória dessa sessão (as tentativas já respondidas ficam registadas); não há draft volátil persistido por exercício — feature, não correção.
 - XP/attempts em memória após falha total não sobrevivem a reload (o ecrã de erro diz-se claramente “apenas em memória”).
 - Fases 5–6 (SRS/vocab em profundidade, speaking/tutor, perf/UX/a11y alargados, validação E2E do Neon Auth/sync em produção) continuam pendentes.
+
+# Fases 5–6: vocabulário/SRS e tutor/speaking em profundidade + perf/UX/a11y alargados — 28 nov 2026 (vigésima terceira validação)
+
+Âmbito desta ronda (escolhido pelo utilizador): Fases 5 e 6 completas do master prompt — auditoria profunda do vocabulário/repetição espaçada, do fluxo de voz e do tutor, e alargamento de performance/UX/acessibilidade. Sem rebuild; sem APIs pagas; alterações cirúrgicas com testes.
+
+## Fase 5 — Vocabulário / SRS / voz / tutor (resultados da auditoria)
+
+- **SRS sólido por inspeção**: `reviewVocabulary` é determinístico (again −1, hard sem subida, good +1, easy +2, teto 7), intervalos `[1,2,4,7,15,30,60,120]`, `nextReviewAt` = agora + intervalo, histórico limitado a 20 eventos, `masteryStatus` com limiares explícitos, `isOverdue`/`reviewPriority` corretos. Itens novos ficam imediatamente devidos — consistente com a copy (“entram na revisão no próprio dia”). Nenhum defeito de correção encontrado; testes de regressão existentes mantêm-se válidos.
+- **Defeito introduzido pelo audit e corrigido**: `vocabularyId()` colapsaria termos em scripts não-latinos (ex.: japonês) para o mesmo id (`ja-…` → só o prefixo) — agora termos sem slug ASCII recebem um hash determinístico (`w-<hash36>`). Teste novo (`tests/vocabulary.test.ts`).
+- **Voz (síntese)**: botão “0.75×” reproduzia a 0.65× — agora consistente. Personas, seleção de voz por língua, `loadVoices` com timeout, `onerror`/`onend` sempre resolvem, degradação graciosa sem vozes — tudo verificado OK. Preferências em localStorage com try/catch.
+- **Reconhecimento de voz**: `SpeechInput` mostra erro acionável por tipo (`not-allowed`, `no-speech`, indisponível), não avalia pronúncia (copy honesta) e não envia automaticamente sem modo conversa ativo. Verificado OK.
+- **Tutor (offline e externo)**: painéis/labels honestos — “Modo offline · sem API” vs “Modelo externo” + aviso de serviço externo; sem alegações de IA em modo offline; transcrição nunca é apresentada como avaliação fonética. Fluência = métricas locais determinísticas (palavras, variedade, muletas, frases) com disclaimer explícito no código e na UI; `difficultyHint` transparente. `/api/tutor`: validação completa (modo, cenário, personalidade, dificuldade, locale, histórico, limites de tamanho), rate-limit por processo (12/min, documentado como per-instance), timeout 30s, chaves só de ambiente, 503 honesto quando não configurado, sem serviços pagos. Verificado OK.
+- **Defeito corrigido (ronda seguinte)**: na revisão de vocabulário, o cartão era reclassificado via `Promise.all([updateVocabulary, recordAttempt])` — falha parcial obrigava a “Tentar novamente” sobre estado intermédio. Agora a atualização do SRS é persistida primeiro (única operação que não pode ser aplicada duas vezes) e o registo da tentativa é independente: se falhar, o cartão avança e aparece um aviso não bloqueante (“A revisão ficou guardada, mas o registo da tentativa falhou”).
+
+## Fase 6 — Perf / UX / acessibilidade (resultados da auditoria)
+
+- **`MotionConfig reducedMotion="user"`** adicionado no layout — os componentes `motion` (tutor, resumo da lição, etc.) passam a respeitar `prefers-reduced-motion` como os utilitários de `effects.tsx` e a regra CSS global já faziam.
+- **A11y verificado e OK**: skip-link → `#conteudo-principal` (com `tabIndex={-1}`), `lang="pt-PT"`, um `h1` por página, secções `h2`, todos os botões só-ícone com `aria-label`/`title`, botões com `aria-pressed` onde alternam, formulários com `label htmlFor`/`aria-label`, `role="log" aria-live="polite"` na conversa do tutor, `role="alert"` nos erros, contraste muted `#68675F` ≈ 5+:1 sobre fundos claros, foco visível global (`:focus-visible` 3px ink), `prefers-reduced-motion` global no CSS, safe-area no bottom nav, alvos de navegação com labels textuais.
+- **Responsivo verificado**: padrões `flex flex-wrap` + `min-w-0`/`shrink-0`, grelhas 2→3→6 colunas, chips com scroll horizontal próprio — sem larguras fixas além de mínimos seguros (220–240px em containers com wrap). Sem `w-screen`, sem `overflow-x` indesejado, sem `tabIndex` positivo, sem `role="button"` em elementos não-interativos, sem `target="_blank"` sem `rel`, sem `console.log`, sem `href="#"`.
+- **Copya desatualizada corrigida**: sidebar “Inglês, um passo de cada vez” → “Um passo de cada vez” (a app é multi-língua desde o pack ES; restantes referências a “Inglês” são conteúdo de packs — corretas).
+- **Perf**: First Load JS partilhado 102 kB (maior rota: `/` e `/tutor`, ~280–286 kB); `next/image` com `priority` só onde apropriado; imagens locais (sem remotePatterns); fonte Inter com fallbacks de sistema (sem request externo).
+
+## Verificação (resultados reais desta ronda)
+
+- **`npm test`: 154/154 OK** (31 ficheiros; +5 `tests/vocabulary.test.ts`, +7 `tests/analytics.test.ts`, +1 `tests/lesson-attempt-failure.test.tsx`).
+- **`npm run typecheck` OK; `npm run lint` OK (0 warnings); `npm run build` OK (16 rotas).**
+- Sem browser real nesta ronda: validação visual/a11y automática (axe etc.) não executada; a confirmação visual e E2E (incl. Neon Auth/sync) fica para o deploy/browser do utilizador.
+
+## Limitações conhecidas / fora de escopo
+
+- Mascote com `role="img"` anunciado em contexto decorativo (ruído leve para leitores de ecrã; não é erro).
+- Sem `<title>` por rota (páginas são client components; só a metadata global em `app/layout.tsx`).
+- Palavras na língua-alvo não têm `lang` próprio no HTML (leitores de ecrã usam a voz pt-PT).
+- Splash (1.5s/5s em cada carregamento completo, sem skip) é decisão de produto deliberada — mantida.
+- Alvos de toque de alguns botões-ícone com 36px (abaixo dos 44px da HIG) — alterá-los mudaria o visual global; fica a nota.
+- Sem verificação automática de contraste (verificação manual: pares principais ≥ ~5:1).
+- Fases 5–6 consideradas concluídas para esta ronda; sync Neon continua por validar de verdade (password exposta por rodar).
+
+# Correção de defeitos conhecidos (Fases 5–6 + anteriores) — 28 nov 2026 (vigésima quarta validação)
+
+Âmbito pedido pelo utilizador: eliminar os defeitos conhecidos que tinham ficado em aberto. Sem rebuild; sem APIs pagas; cada correção com teste determinístico quando aplicável.
+
+## Defeitos corrigidos
+
+1. **LessonPlayer — falso “Não conseguimos guardar a lição”**: `finish()` fazia `Promise.all(pendingAttempts)`; uma única tentativa rejeitada abortava a conclusão da lição (que nem chegava a ser gravada) e o botão “Tentar novamente” re-esperava pelas mesmas promessas rejeitadas (ciclo infinito de erro). Agora cada registo de tentativa settle-se para um objeto `{ok}`; falhas individuais são contadas e mostradas como **aviso não bloqueante** no ecrã de resumo (“A lição ficou guardada, mas N respostas não puderam ser registadas neste dispositivo”); a conclusão (atómica, via `commitCompletion`) acontece sempre que possível. Teste de regressão: `tests/lesson-attempt-failure.test.tsx` (fs failure só em `attempts`; lição conclui; relatório mostra `Lição concluída`; 0 tentativas; aviso presente).
+2. **Revisão de vocabulário — reclassificação sobre estado intermédio**: `grade()` fazia `Promise.all([updateVocabulary, recordAttempt])`. Agora: persistir o SRS primeiro; se falhar, nada avança e a UI mostra o erro (“Nada foi perdido”); só depois se regista a tentativa — falha aí mantém a revisão guardada, avança o cartão e mostra aviso. Elimina o risco de aplicar o SRS duas vezes por retry.
+3. **Settings — sucesso incondicional na importação/reset**: `persist` degrada para modo memória em falha; `importSnapshot` resolvia e a UI anunciava “Backup importado com sucesso. Os dados anteriores foram substituídos.” mesmo quando **nada ficou guardado** (apenas memória da sessão). Agora a UI consulta `getStorageMode()` após import/reset e, em modo memória, mostra um erro honesto (role="alert") em vez de falso sucesso.
+4. **Progresso — “Melhor dia” enganador**: `personalBestXp` usava apenas os últimos 7 dias; agora é o máximo por dia sobre todo o histórico (`xpByDay`). “Melhor sequência” não existia: `personalBestStreak` era sempre a sequência atual; agora é `calculateBestStreak()` (maior run de dias ativos de todos os tempos; gaps reiniciam; mesmo dia conta uma vez). Campo `personalBestStreak` mantém-se no tipo (não usado na UI nesta ronda).
+5. **Progresso — “Erros mais repetidos” com origem errada**: o campo `prompt` (na verdade `attempt.lessonId`) era mostrado como “Lição:” mesmo para prática/tutor/revisão (ex.: “Lição: coffee-shop”). Agora `RepeatedMistake` guarda `lessonId` + `source`; a UI resolve o título da lição quando existe e rotula as restantes origens (“Prática livre”, “Tutor”, “Revisão de vocabulário”).
+6. **AppShell — banner de erro com `role="status"`**: é um alerta; passou a `role="alert"` (consistente com o resto da UI).
+
+## Verificação (resultados reais desta ronda)
+
+- **`npm test`: 154/154 OK** (31 ficheiros).
+- **`npm run typecheck` OK; `npm run lint` OK (0 warnings); `npm run build` OK (16 rotas; shared 102 kB).**
+- Sem browser: validação visual não executada.
+
+## Limitações que persistem
+
+- Mensagens duplas persistir→AppShell quando `putRecord('attempts')` falha (ruidoso mas honesto; o utilizador vê aviso no AppShell e no ecrã de resumo).
+- Neon Auth/sync E2E sem validação real; password exposta do Neon por rodar (responsabilidade do utilizador).
+- Sem `<title>` por rota; mascote `role="img"` decorativo; alvos de toque de botões-ícone a 36px.

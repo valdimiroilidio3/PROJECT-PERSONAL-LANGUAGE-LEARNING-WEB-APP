@@ -56,7 +56,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Mascot className="h-12 w-12" mood="wink" />
           <div>
             <p className="text-xl font-black leading-none tracking-tight">Lumio</p>
-            <p className="mt-1 text-[11px] font-bold text-muted">Inglês, um passo de cada vez</p>
+            <p className="mt-1 text-[11px] font-bold text-muted">Um passo de cada vez</p>
           </div>
         </Link>
         <label className="mb-5 block">
@@ -129,7 +129,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {error && (
-        <div className="mx-4 mt-4 flex items-start gap-3 rounded-2xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-ink lg:mx-8" role="status">
+        <div className="mx-4 mt-4 flex items-start gap-3 rounded-2xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-ink lg:mx-8" role="alert">
           <p className="flex-1">{error}</p>
           <button type="button" onClick={dismissError} aria-label="Fechar aviso"><X size={16} /></button>
         </div>

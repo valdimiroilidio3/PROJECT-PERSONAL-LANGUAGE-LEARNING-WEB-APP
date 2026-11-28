@@ -30,6 +30,7 @@ export default function ReviewPage() {
   const [reviewed, setReviewed] = useState(0);
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [attemptWarning, setAttemptWarning] = useState<string | null>(null);
   const shownAt = useRef(Date.now());
 
   const examStats = useMemo(
@@ -62,6 +63,8 @@ export default function ReviewPage() {
     setQueue(items);
     setRevealed(false);
     setReviewed(0);
+    setSaveError(null);
+    setAttemptWarning(null);
     shownAt.current = Date.now();
   };
 
@@ -72,28 +75,33 @@ export default function ReviewPage() {
     const updated = reviewVocabulary(current, quality);
     const durationMs = Math.min(300_000, Date.now() - shownAt.current);
     const xp = quality === 'good' || quality === 'easy' ? 1 : 0;
+    // The vocabulary grade is the one operation that must not be applied twice:
+    // persist it first, then record the attempt — an attempt failure never re-grades the card.
     try {
-      await Promise.all([
-        updateVocabulary(updated),
-        recordAttempt({
-          lessonId: current.lessonId ?? 'manual',
-          exerciseId: `review-${current.id}`,
-          exerciseType: 'translation',
-          category: current.context || 'Vocabulário',
-          correct: quality === 'good' || quality === 'easy',
-          userAnswer: current.term,
-          correctAnswer: current.translation,
-          durationMs,
-          xpAwarded: xp,
-          source: 'review',
-        }),
-      ]);
+      await updateVocabulary(updated);
     } catch (error) {
       setSaveError(error instanceof Error
         ? `Não foi possível guardar a revisão: ${error.message}`
         : 'Não foi possível guardar a revisão. Nada foi perdido — tenta novamente.');
       setBusy(false);
       return;
+    }
+    try {
+      await recordAttempt({
+        lessonId: current.lessonId ?? 'manual',
+        exerciseId: `review-${current.id}`,
+        exerciseType: 'translation',
+        category: current.context || 'Vocabulário',
+        correct: quality === 'good' || quality === 'easy',
+        userAnswer: current.term,
+        correctAnswer: current.translation,
+        durationMs,
+        xpAwarded: xp,
+        source: 'review',
+      });
+      setAttemptWarning(null);
+    } catch {
+      setAttemptWarning('A revisão ficou guardada, mas o registo da tentativa falhou neste dispositivo.');
     }
     setQueue((previous) => (previous ? previous.slice(1) : candidates.slice(1)));
     setRevealed(false);
@@ -179,6 +187,7 @@ export default function ReviewPage() {
                     <div>
                       <p className="mb-3 text-center text-xs font-bold text-muted">Quão fácil foi lembrar?</p>
                       {saveError && <p className="mb-3 rounded-2xl border border-danger/30 bg-danger-soft p-3 text-xs font-bold text-danger" role="alert">{saveError}</p>}
+                      {attemptWarning && <p className="mb-3 rounded-2xl bg-sun-soft p-3 text-xs font-bold text-ink" role="status">{attemptWarning}</p>}
                       <div className="grid grid-cols-2 gap-2">
                         {qualityLabels.map((item) => (
                           <button key={item.id} type="button" disabled={busy} onClick={() => void grade(item.id)} className={`rounded-2xl border px-3 py-3 text-left transition hover:-translate-y-0.5 disabled:opacity-50 ${item.style}`}>

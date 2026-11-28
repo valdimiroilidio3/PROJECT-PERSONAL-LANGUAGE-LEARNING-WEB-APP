@@ -66,9 +66,12 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const [selectedEnglish, setSelectedEnglish] = useState<string | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [attemptWarning, setAttemptWarning] = useState<number | null>(null);
   const results = useRef<Record<string, boolean>>({});
   const wrongAnswers = useRef(new Map<string, { prompt: string; userAnswer: string; correctAnswer: string; explanation: string }>());
-  const pendingAttempts = useRef<Promise<void>[]>([]);
+  // Attempts are recorded alongside the lesson; individual failures must never
+  // abort the lesson completion itself, so each promise settles to a result object.
+  const pendingAttempts = useRef<Array<Promise<{ ok: true } | { ok: false; error: unknown }>>>([]);
   const finishing = useRef(false);
   const answerLock = useRef(false);
   const startedAt = useRef(Date.now());
@@ -136,7 +139,10 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
       durationMs: Math.min(120_000, Date.now() - startedAt.current),
       xpAwarded: 0,
       source: 'lesson',
-    }));
+    }).then(
+      () => ({ ok: true as const }),
+      (error: unknown) => ({ ok: false as const, error }),
+    ));
   };
 
   const finish = async () => {
@@ -144,8 +150,13 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
     finishing.current = true;
     setSaveError(null);
     try {
-      await Promise.all(pendingAttempts.current);
+      // Attempt failures are reported, never used to fail the lesson.
+      const attemptResults = await Promise.all(pendingAttempts.current);
       pendingAttempts.current = [];
+      const failedAttempts = attemptResults.filter((result) => !result.ok);
+      if (failedAttempts.length > 0) {
+        setAttemptWarning(failedAttempts.length);
+      }
       const correct = Object.values(results.current).filter(Boolean).length;
       const total = lesson.exercises.length;
       const mistakes: LessonMistake[] = lesson.exercises
@@ -285,6 +296,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
               lessonStartedAt.current = Date.now();
               results.current = {};
               pendingAttempts.current = [];
+              setAttemptWarning(null);
               setIndex(0);
               setPhase('playing');
               resetExerciseState();
@@ -308,6 +320,13 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
           <p className="mt-2 text-xs font-extrabold uppercase tracking-[0.18em] text-muted">Lição concluída</p>
           <h1 className="mt-2 text-3xl font-black">Muito bem!</h1>
           <p className="mt-2 text-sm text-muted">{storageMode === 'indexeddb' ? 'Os teus resultados ficaram guardados neste browser.' : 'Os teus resultados ficam apenas em memória nesta sessão — exporta um backup nas Definições antes de fechar.'}</p>
+          {attemptWarning !== null && (
+            <p className="mt-3 rounded-2xl bg-sun-soft px-4 py-2 text-xs leading-relaxed text-ink" role="status">
+              {attemptWarning === 1
+                ? 'A lição ficou guardada, mas 1 resposta não pôde ser registada neste dispositivo.'
+                : `A lição ficou guardada, mas ${attemptWarning} respostas não puderam ser registadas neste dispositivo.`}
+            </p>
+          )}
           <div className="mt-6 grid grid-cols-3 gap-3">
             <div className="rounded-2xl bg-sun-soft p-4"><p className="text-2xl font-black"><CountUp value={summary.xp} /></p><p className="text-xs font-bold text-muted">XP recebido</p></div>
             <div className="rounded-2xl bg-success-soft p-4"><p className="text-2xl font-black"><CountUp value={accuracyPercent(summary.correct, summary.total)} />%</p><p className="text-xs font-bold text-muted">acerto</p></div>

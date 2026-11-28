@@ -8,6 +8,7 @@ import { authClient } from '@/lib/auth-client';
 import { fetchRemoteSnapshot } from '@/lib/sync';
 import { PageHeader, SectionTitle } from '@/components/ui';
 import { createSnapshot, parseSnapshot } from '@/lib/backup';
+import { getStorageMode } from '@/lib/db';
 import { languages } from '@/lib/languages';
 import { lessonsFor } from '@/lib/content';
 import {
@@ -111,7 +112,13 @@ export default function SettingsPage() {
     try {
       const snapshot = parseSnapshot(await file.text());
       await importSnapshot(snapshot);
-      setMessage('Backup importado com sucesso. Os dados anteriores foram substituídos.');
+      if (await getStorageMode() === 'memory') {
+        // Never claim a durable import when only session memory was written.
+        setError('A escrita no armazenamento local falhou: o backup foi carregado apenas em memória nesta sessão e perde-se ao fechar. Resolve o problema de armazenamento e importa novamente.');
+        setMessage(null);
+      } else {
+        setMessage('Backup importado com sucesso. Os dados anteriores foram substituídos.');
+      }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Não foi possível importar o ficheiro.');
     }
@@ -130,8 +137,13 @@ export default function SettingsPage() {
       return;
     }
     setConfirmation('');
-    setMessage('Todos os dados locais foram apagados.');
-    setError(null);
+    if (await getStorageMode() === 'memory') {
+      setError('Os dados foram apagados apenas em memória nesta sessão: a escrita no armazenamento local falhou e nada ficou guardado ao fechar.');
+      setMessage(null);
+    } else {
+      setMessage('Todos os dados locais foram apagados.');
+      setError(null);
+    }
   };
 
   return (

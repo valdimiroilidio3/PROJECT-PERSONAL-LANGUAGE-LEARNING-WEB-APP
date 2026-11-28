@@ -84,9 +84,33 @@ export interface CategoryStat {
 
 export interface RepeatedMistake {
   key: string;
-  prompt: string;
+  /** Raw lessonId for lesson attempts, scenario/manual id otherwise. UI must resolve or label by source. */
+  lessonId: string;
+  source: Attempt['source'];
   answer: string;
   count: number;
+}
+
+/** Longest consecutive run of active days across the whole history (not just the current streak). */
+export function calculateBestStreak(events: ActivityEvent[]): number {
+  const days = [...new Set(events
+    .filter((event) => event.xp > 0 || event.durationMs > 0)
+    .map((event) => dateKey(event.date)))].sort();
+  if (days.length === 0) return 0;
+  const DAY = 24 * 60 * 60 * 1000;
+  let best = 1;
+  let run = 1;
+  for (let index = 1; index < days.length; index += 1) {
+    const previous = Date.parse(`${days[index - 1]}T00:00:00`);
+    const current = Date.parse(`${days[index]}T00:00:00`);
+    if (Math.round((current - previous) / DAY) === 1) {
+      run += 1;
+      if (run > best) best = run;
+    } else {
+      run = 1;
+    }
+  }
+  return best;
 }
 
 export interface Analytics {
@@ -138,14 +162,19 @@ export function deriveAnalytics(
     else
       mistakeMap.set(key, {
         key,
-        prompt: attempt.lessonId,
+        lessonId: attempt.lessonId,
+        source: attempt.source,
         answer: attempt.correctAnswer,
         count: 1,
       });
   }
 
   const correctAttempts = attempts.filter((attempt) => attempt.correct).length;
-  const dailyXp = weeklyActivity(events, now).map((day) => day.xp);
+  const xpByDay = new Map<string, number>();
+  for (const event of events) {
+    const key = dateKey(event.date);
+    xpByDay.set(key, (xpByDay.get(key) ?? 0) + event.xp);
+  }
 
   return {
     totalXp: events.reduce((sum, event) => sum + event.xp, 0),
@@ -161,8 +190,8 @@ export function deriveAnalytics(
     strongest: categories[0] ?? null,
     weakest: categories.length > 1 ? categories[categories.length - 1] : null,
     mistakes: [...mistakeMap.values()].sort((a, b) => b.count - a.count).slice(0, 6),
-    personalBestXp: Math.max(0, ...dailyXp),
-    personalBestStreak: calculateStreak(events, now),
+    personalBestXp: xpByDay.size === 0 ? 0 : Math.max(...xpByDay.values()),
+    personalBestStreak: calculateBestStreak(events),
   };
 }
 
