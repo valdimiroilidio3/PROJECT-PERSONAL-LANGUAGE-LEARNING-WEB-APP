@@ -120,7 +120,7 @@ export default function ReviewPage() {
       />
 
       {examStats.length > 0 && (
-        <aside className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-white p-4 shadow-card">
+        <aside className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-white p-4 shadow-card" aria-label="Resultados dos simulados">
           <div className="flex min-w-[240px] items-center gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sun-soft text-sun-ink"><GraduationCap size={20} /></span>
             <div>

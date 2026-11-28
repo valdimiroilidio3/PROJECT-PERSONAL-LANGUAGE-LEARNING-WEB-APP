@@ -558,3 +558,23 @@ Ainda não publicado em produção — aguarda integração em `main` e deploy.
 - Mensagens duplas persistir→AppShell quando `putRecord('attempts')` falha (ruidoso mas honesto; o utilizador vê aviso no AppShell e no ecrã de resumo).
 - Neon Auth/sync E2E sem validação real; password exposta do Neon por rodar (responsabilidade do utilizador).
 - Sem `<title>` por rota; mascote `role="img"` decorativo; alvos de toque de botões-ícone a 36px.
+
+# Acessibilidade automatizada com axe-core — 28 nov 2026 (vigésima quinta validação)
+
+Âmbito pedido pelo utilizador: a11y automatizado. Sem rebuild; sem APIs pagas.
+
+## O que foi adicionado
+
+- `axe-core` (devDependency) e `tests/a11y.test.tsx`: renderiza, com `AppProvider` + `AppShell` reais, as páginas dashboard, revisão, tutor, definições e onboarding, e o `LessonPlayer` em intro; falha a build se houver violações axe com impacto.
+- Regra `color-contrast` desativada no jsdom (não consegue calcular layout/estilos computados) — contraste continua auditado manualmente e por fórmula (ver relatório anterior).
+
+## Violações reais encontradas e corrigidas
+
+1. **`heading-order` (moderate)** — `EmptyState` (components/ui.tsx) usava `<h3>` sem `<h2>` a precedê-lo em várias páginas (skip h1→h3). Passou a `<h2>`.
+2. **`landmark-unique` (moderate)** — duas landmarks `complementary` sem nome acessível na mesma página (sidebar do AppShell + painéis laterais do tutor/revisão). Agora: sidebar com `aria-label="Barra lateral"`; `aside` de revisão com `aria-label="Resultados dos simulados"`; `aside` do tutor com `aria-label="Configuração e histórico do tutor"`.
+
+## Verificação (resultados reais)
+
+- `npm test`: **160/160 OK** (32 ficheiros; +6 testes de acessibilidade).
+- `npm run typecheck` OK; `npm run lint` OK (0 warnings); `npm run build` OK (16 rotas; shared 102 kB).
+- Nota: o axe audita semântica/ARIA/estrutura no jsdom; não substitui auditoria no browser (contraste real, foco visível, ordem de tabulação, screen reader) nem E2E do sync Neon.

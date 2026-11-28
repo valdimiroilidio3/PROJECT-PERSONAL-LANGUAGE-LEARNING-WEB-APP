@@ -319,7 +319,7 @@ export default function TutorPage() {
       )}
 
       <div className="grid gap-5 lg:grid-cols-[270px_1fr]">
-        <aside className="space-y-4">
+        <aside className="space-y-4" aria-label="Configuração e histórico do tutor">
           <details className="card lg:hidden" open={sessions.length === 0}>
             <summary className="cursor-pointer text-sm font-black">Definições e histórico</summary>
             <div className="mt-4"><SetupPanel {...{ scenarios, scenarioId, setScenarioId, personality, setPersonality, difficulty, setDifficulty, supportLocale, setSupportLocale: changeSupportLocale, mode, setMode, remoteModes, sessions, openSession, showSetup, setShowSetup }} /></div>
