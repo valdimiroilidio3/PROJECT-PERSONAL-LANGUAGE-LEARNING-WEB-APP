@@ -578,3 +578,32 @@ Ainda não publicado em produção — aguarda integração em `main` e deploy.
 - `npm test`: **160/160 OK** (32 ficheiros; +6 testes de acessibilidade).
 - `npm run typecheck` OK; `npm run lint` OK (0 warnings); `npm run build` OK (16 rotas; shared 102 kB).
 - Nota: o axe audita semântica/ARIA/estrutura no jsdom; não substitui auditoria no browser (contraste real, foco visível, ordem de tabulação, screen reader) nem E2E do sync Neon.
+
+# Percurso de aprendizagem animado (Fase journey — master prompt "Animated Learning Journey") — 28 nov 2026 (vigésima sexta validação)
+
+Pedido do utilizador: transformar o percurso (/learn) num caminho vertical contínuo, animado e ligado à progressão real — unidades, partes, lições, checkpoints e recompensas derivadas. Referência fornecida: screenshots de um app com mapa vertical e nós coloridos. Implementação original; nada do currículo foi reinventado.
+
+## O que existia antes
+
+- `/learn` mostrava uma grelha 2-colunas de cartões (filtros por nível, estados concluída/disponível/bloqueada via `isLessonUnlocked`, barra de progresso, hero Nori). Sem unidades/secções, sem checkpoints, sem caminho visual, sem posição atual, sem recompensas.
+
+## O que foi implementado
+
+- **`lib/journey.ts`** (novo, puro e determinístico): COURSE → UNIT (runs contíguos do mesmo nível — a ordem do currículo NUNCA é alterada, pelo que unlock visual == unlock real) → PARTE (chunks de ≤5 lições) → LESSON/CHECKPOINT (lições de exame detetadas por categoria: Exames/Exámenes/Examens/Prüfungen/Esami/Provas, ou título com "Simulado"). O pack inglês (termina em `A2:Exames` após B1) gera uma unidade final "Provas e checkpoints" — fiel à ordem real; primeiro e segundo builds idênticos (`offsetFor` = seno determinístico do índice).
+- **`components/JourneyPath.tsx`** (novo): nós circulares com 4 estados visuais + aria (completed verde, current amarelo com anel pulsante `useReducedMotion`-aware, available branco, locked creme sem interação), chips "Checkpoint" para nós de exame, cabeçalho de unidade (ícone por unidade, título, descrição, `ProgressBar` real, XP total), divisórias "Parte N · x/y", rota SVG pontilhada atrás dos nós, scroll automático + botão flutuante "Ir para a lição atual" (IntersectionObserver; `aria-current="step"` no nó atual; `role="status"` sr-only anuncia a próxima lição), caixa-da-unidade derivada no fim de cada unidade ("Caixa da unidade aberta · N XP desta unidade ganhos" quando completa; caso contrário "Faltam N lições") — determinística, sem estado novo, sem recompensas duplicadas ou inventadas.
+- **`app/learn/page.tsx`**: grelha de cartões substituída pelo caminho (hero, filtros por nível, cabeçalho com "Continuar", secção "Como funciona" preservadas). Barra de progresso do percurso passou a contar só conclusões do pack visível (antes somava todos os idiomas e podia exceder 100%).
+- **`tests/setup.ts`**: polyfill mínimo de `IntersectionObserver` (elementos reportados como intersectando).
+- **Testes novos**: `tests/journey.test.ts` (10: ordem do currículo, unidades EN/JS, chunks ≤5, checkpoints, índices determinísticos, offsetFor, progresso, nodeState 4 estados + "persistência falhada não desbloqueia"), `tests/learn-path.test.tsx` (5: render/unidades, aria-current e bloqueados não interativos, caixa abre com A1 completo, filtro por nível, progresso real). `tests/a11y.test.tsx` passou a auditar `/learn` (7 superfícies axe, zero violações).
+
+## Verificação (resultados reais)
+
+- `npm test`: **176/176 OK** (34 ficheiros).
+- `npm run typecheck` OK; `npm run lint` **0 warnings**; `npm run build` OK (16 rotas; `/learn` 9.62 kB / 273 kB; shared 102 kB).
+- Sem browser nesta ronda: animações, scroll suave e layout em viewports estreitos não verificados visualmente.
+
+## Decisões e limites
+
+- Unlock inalterado (regra de índice-no-currículo, partilhada com `isLessonUnlocked`); nada na persistência mudou; progresso existente intacto.
+- A caixa da unidade é uma projeção derivada — não há novos grants de XP/conquistas (sem risco de duplicação por refresh).
+- EN: "Provas e checkpoints" existe como unidade final por causa da ordem real do pack; alterar a ordem do currículo reordenaria o desbloqueio — deliberadamente não tocado.
+- Animações whileInView/pulse/smooth-scroll respeitam prefers-reduced-motion; jsdom não valida contraste (color-contrast desativada no axe).
