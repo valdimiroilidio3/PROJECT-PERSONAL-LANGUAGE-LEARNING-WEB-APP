@@ -1,0 +1,109 @@
+// @vitest-environment jsdom
+import { cleanup, render, waitFor } from '@testing-library/react';
+import { useEffect, type ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import axe from 'axe-core';
+import { AppProvider, useApp } from '../components/AppContext';
+import { AppShell } from '../components/AppShell';
+import HomePage from '../app/page';
+import ReviewPage from '../app/review/page';
+import TutorPage from '../app/tutor/page';
+import SettingsPage from '../app/settings/page';
+import OnboardingPage from '../app/onboarding/page';
+import { LessonPlayer } from '../components/LessonPlayer';
+import { getLesson } from '../lib/content';
+import type { Lesson } from '../lib/types';
+
+let currentPath = '/';
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => currentPath,
+}));
+
+type AppApi = ReturnType<typeof useApp>;
+let latest: AppApi | null = null;
+
+function Probe({ children }: { children: ReactNode }) {
+  const app = useApp();
+  useEffect(() => {
+    latest = app;
+  }, [app]);
+  if (!app.ready) return null;
+  return <AppShell>{children}</AppShell>;
+}
+
+function renderAudited(node: ReactNode) {
+  latest = null;
+  return render(
+    <AppProvider>
+      <Probe>{node}</Probe>
+    </AppProvider>,
+  );
+}
+
+async function waitForReady() {
+  await waitFor(() => expect(latest?.ready).toBe(true));
+}
+
+/** jsdom cannot compute layout, so colour-contrast is audited manually (see VALIDATION_REPORT). */
+async function expectNoViolations(container: HTMLElement) {
+  const results = await axe.run(container, {
+    rules: { 'color-contrast': { enabled: false } },
+  });
+  const formatted = results.violations
+    .map((violation) => {
+      const nodes = violation.nodes
+        .map((node) => node.html.replace(/\s+/g, ' ').slice(0, 160))
+        .join('\n    ');
+      return `${violation.id} (${violation.impact}): ${violation.help}\n    ${nodes}`;
+    })
+    .join('\n\n');
+  expect(results.violations, `Violações de acessibilidade encontradas:\n${formatted}`).toEqual([]);
+}
+
+describe('acessibilidade automática (axe-core)', () => {
+  afterEach(() => cleanup());
+
+  it('dashboard não tem violações axe', async () => {
+    currentPath = '/';
+    const { container } = renderAudited(<HomePage />);
+    await waitForReady();
+    await expectNoViolations(container);
+  }, 20_000);
+
+  it('revisão de vocabulário não tem violações axe', async () => {
+    currentPath = '/review';
+    const { container } = renderAudited(<ReviewPage />);
+    await waitForReady();
+    await expectNoViolations(container);
+  }, 20_000);
+
+  it('tutor não tem violações axe', async () => {
+    currentPath = '/tutor';
+    const { container } = renderAudited(<TutorPage />);
+    await waitForReady();
+    await expectNoViolations(container);
+  }, 20_000);
+
+  it('definições não tem violações axe', async () => {
+    currentPath = '/settings';
+    const { container } = renderAudited(<SettingsPage />);
+    await waitForReady();
+    await expectNoViolations(container);
+  }, 20_000);
+
+  it('onboarding não tem violações axe', async () => {
+    currentPath = '/onboarding';
+    const { container } = renderAudited(<OnboardingPage />);
+    await waitForReady();
+    await expectNoViolations(container);
+  }, 20_000);
+
+  it('reprodutor de lição (intro) não tem violações axe', async () => {
+    currentPath = '/lesson/greetings';
+    const lesson = getLesson('greetings') as Lesson;
+    const { container } = renderAudited(<LessonPlayer lesson={lesson} />);
+    await waitForReady();
+    await expectNoViolations(container);
+  }, 20_000);
+});

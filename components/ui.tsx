@@ -83,7 +83,7 @@ export function EmptyState({
           <Image src={illustration.src} alt={illustration.alt} width={640} height={400} className="h-36 w-full object-cover object-center sm:h-44" />
         </div>
       )}
-      <h3 className="text-base font-black">{title}</h3>
+      <h2 className="text-base font-black">{title}</h2>
       <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">{description}</p>
       {href && linkLabel && (
         <Link href={href} className="btn-primary mt-5">

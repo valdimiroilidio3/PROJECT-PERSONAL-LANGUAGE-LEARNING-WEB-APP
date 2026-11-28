@@ -51,7 +51,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen lg:pl-64">
       <Splash />
       <a href="#conteudo-principal" className="skip-link">Saltar para o conteúdo principal</a>
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-white px-5 py-7 lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-white px-5 py-7 lg:flex" aria-label="Barra lateral">
         <Link href="/" className="mb-9 flex items-center gap-3 rounded-2xl px-2">
           <Mascot className="h-12 w-12" mood="wink" />
           <div>
