@@ -137,6 +137,10 @@ lib/tutor/           Offline dialogue engine, role-play characters and local flu
 tests/               Unit tests
 ```
 
+## CI
+
+GitHub Actions runs on every PR and push to `main` (`.github/workflows/ci.yml`): checkout, Node 22 with npm cache, `npm ci`, typecheck, lint, the 93 tests and a production build. Merging a PR is the only way to production; the CI job must be green first if branch protection is enabled.
+
 ## Deployment on Vercel
 
 1. Push this repository to GitHub.
