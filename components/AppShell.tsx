@@ -129,7 +129,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {error && (
-        <div className="mx-4 mt-4 flex items-start gap-3 rounded-2xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-ink lg:mx-8" role="status">
+        <div className="mx-4 mt-4 flex items-start gap-3 rounded-2xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-ink lg:mx-8" role="alert">
           <p className="flex-1">{error}</p>
           <button type="button" onClick={dismissError} aria-label="Fechar aviso"><X size={16} /></button>
         </div>

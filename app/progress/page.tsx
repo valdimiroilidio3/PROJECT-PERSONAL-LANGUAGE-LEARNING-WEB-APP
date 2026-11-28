@@ -221,12 +221,24 @@ export default function ProgressPage() {
             <EmptyState title="Sem padrões de erro ainda" description="Quando repetires um erro, aparece aqui para poderes trabalhar essa estrutura." />
           ) : (
             <div className="card space-y-3">
-              {analytics.mistakes.map((mistake) => (
-                <div key={mistake.key} className="flex items-start justify-between gap-3 rounded-2xl bg-cream p-3">
-                  <div><p className="text-xs text-muted">Lição: {getLesson(mistake.prompt)?.title ?? mistake.prompt}</p><p className="mt-1 font-bold">{mistake.answer}</p></div>
-                  <Tag tone="red">{mistake.count}×</Tag>
-                </div>
-              ))}
+                {analytics.mistakes.map((mistake) => {
+                  const lesson = getLesson(mistake.lessonId);
+                  const origin = lesson
+                    ? `Lição: ${lesson.title}`
+                    : mistake.source === 'practice'
+                      ? 'Prática livre'
+                      : mistake.source === 'tutor'
+                        ? 'Tutor'
+                        : mistake.source === 'review'
+                          ? 'Revisão de vocabulário'
+                          : `Lição: ${mistake.lessonId}`;
+                  return (
+                    <div key={mistake.key} className="flex items-start justify-between gap-3 rounded-2xl bg-cream p-3">
+                      <div><p className="text-xs text-muted">{origin}</p><p className="mt-1 font-bold">{mistake.answer}</p></div>
+                      <Tag tone="red">{mistake.count}×</Tag>
+                    </div>
+                  );
+                })}
             </div>
           )}
         </div>
