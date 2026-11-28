@@ -11,6 +11,8 @@ import { SpeakControl } from './Speech';
 import { ProgressBar, Tag } from './ui';
 import { Confetti, CountUp } from './effects';
 import { levelLabel } from '@/lib/languages';
+import { buildJourney } from '@/lib/journey';
+import { lessonsFor } from '@/lib/content';
 import { correctAnswerOf, isExerciseCorrect, accuracyPercent, type SubmittedAnswer } from '@/lib/scoring';
 import type { Exercise, Lesson, LessonMistake } from '@/lib/types';
 
@@ -56,7 +58,7 @@ function additionalExample(lesson: Lesson, exercise: Exercise | undefined): stri
 }
 
 export function LessonPlayer({ lesson }: { lesson: Lesson }) {
-  const { language, recordAttempt, completeLesson, storageMode } = useApp();
+  const { language, recordAttempt, completeLesson, storageMode, completions, profile } = useApp();
   const [phase, setPhase] = useState<'intro' | 'playing' | 'summary'>('intro');
   const [index, setIndex] = useState(0);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -67,6 +69,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [attemptWarning, setAttemptWarning] = useState<number | null>(null);
+  const [unitMilestone, setUnitMilestone] = useState<string | null>(null);
   const results = useRef<Record<string, boolean>>({});
   const wrongAnswers = useRef(new Map<string, { prompt: string; userAnswer: string; correctAnswer: string; explanation: string }>());
   // Attempts are recorded alongside the lesson; individual failures must never
@@ -172,6 +175,18 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
           });
       const durationMs = Date.now() - lessonStartedAt.current;
       const xp = await completeLesson({ lesson, correctCount: correct, totalExercises: total, durationMs, mistakes });
+      // Milestone da unidade — só depois de a lição ficar guardada. Dispara apenas
+      // na conclusão que fecha a unidade (nem antes, nem numa repetição sem transição).
+      const completedIds = new Set(completions.map((item) => item.lessonId));
+      const closingUnit = buildJourney(lessonsFor(profile.targetLanguage))
+        .find((unit) => unit.lessons.some((item) => item.id === lesson.id));
+      if (closingUnit) {
+        const wasComplete = closingUnit.lessons.every((item) => completedIds.has(item.id));
+        const isComplete = closingUnit.lessons.every((item) => completedIds.has(item.id) || item.id === lesson.id);
+        setUnitMilestone(!wasComplete && isComplete ? closingUnit.title : null);
+      } else {
+        setUnitMilestone(null);
+      }
       const labels: Record<Exercise['type'], string> = {
         'multiple-choice': 'Escolha',
         translation: 'Tradução',
@@ -332,6 +347,12 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
             <div className="rounded-2xl bg-success-soft p-4"><p className="text-2xl font-black"><CountUp value={accuracyPercent(summary.correct, summary.total)} />%</p><p className="text-xs font-bold text-muted">acerto</p></div>
             <div className="rounded-2xl bg-cream p-4"><p className="text-2xl font-black"><CountUp value={Math.max(1, Math.round(summary.durationMs / 60_000))} /></p><p className="text-xs font-bold text-muted">minutos</p></div>
           </div>
+          {unitMilestone && (
+            <div className="mt-4 flex flex-col items-center gap-1 rounded-3xl border border-success/40 bg-success-soft px-4 py-3" role="status">
+              <p className="flex items-center gap-2 text-sm font-extrabold text-success"><Trophy size={16} aria-hidden /> Unidade concluída: {unitMilestone}</p>
+              <p className="text-[11px] font-bold text-muted">A caixa da unidade abriu-se no percurso. Boa!</p>
+            </div>
+          )}
           {summary.xp === 0 && <p className="mt-4 rounded-2xl bg-cream p-3 text-xs text-muted">Esta lição já tinha sido concluída, por isso não atribui XP duplicado.</p>}
           <div className="mt-7 flex flex-col gap-2 sm:flex-row">
             <Link href="/learn" className="btn-primary flex-1">Voltar ao percurso</Link>

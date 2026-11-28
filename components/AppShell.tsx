@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
@@ -39,6 +40,20 @@ const navigation = [
 
 const bottomNavigation = [navigation[0], navigation[1], navigation[2], navigation[3], navigation[7]];
 
+const routeTitles: Array<{ prefix: string; title: string }> = [
+  { prefix: '/learn', title: 'Aprender — Lumio' },
+  { prefix: '/practice', title: 'Praticar — Lumio' },
+  { prefix: '/tutor', title: 'Tutor — Lumio' },
+  { prefix: '/vocabulary', title: 'Vocabulário — Lumio' },
+  { prefix: '/review', title: 'Revisão — Lumio' },
+  { prefix: '/exames', title: 'Simulados — Lumio' },
+  { prefix: '/progress', title: 'Progresso — Lumio' },
+  { prefix: '/settings', title: 'Definições — Lumio' },
+  { prefix: '/onboarding', title: 'Começar — Lumio' },
+  { prefix: '/entrar', title: 'Entrar — Lumio' },
+  { prefix: '/lesson/', title: 'Lição — Lumio' },
+];
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { ready, profile, completions, attempts, error, dismissError, updateProfile } = useApp();
@@ -46,6 +61,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     + attempts.filter((item) => item.source === 'practice' || item.source === 'review').reduce((sum, item) => sum + item.xpAwarded, 0);
   const streakDays = calculateStreak(buildEvents(completions, attempts));
   const league = deriveLeague(xp);
+
+  // Per-route <title>: client pages can not export metadata, so keep it in sync here.
+  useEffect(() => {
+    const match = routeTitles.find((item) => pathname.startsWith(item.prefix));
+    document.title = match ? match.title : 'Lumio — Aprende todos os dias';
+  }, [pathname]);
 
   return (
     <div className="min-h-screen lg:pl-64">

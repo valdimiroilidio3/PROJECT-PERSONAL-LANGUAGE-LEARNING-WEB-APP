@@ -40,7 +40,7 @@ npm start
 | `npm start` | Serves the production build |
 | `npm run typecheck` | Strict TypeScript check with no emit |
 | `npm run lint` | ESLint over `app`, `components`, `lib` and `tests` |
-| `npm test` | Runs 176 unit/integration tests (scoring, XP, analytics, SRS, backup, IndexedDB, full lesson flow, language packs, progress isolation, gamification, weekly and monthly routines, voice ranking, tutor fluency and characters, visual life, content catalogue, sample exams, achievements, the intro splash, the full onboarding flow and the cloud sync routes/rules) |
+| `npm test` | Runs 180 unit/integration tests (scoring, XP, analytics, SRS, backup, IndexedDB, full lesson flow, language packs, progress isolation, gamification, weekly and monthly routines, voice ranking, tutor fluency and characters, visual life, content catalogue, sample exams, achievements, the intro splash, the full onboarding flow and the cloud sync routes/rules) |
 
 ## What is included
 
@@ -166,7 +166,7 @@ tests/               Unit tests
 
 ## CI
 
-GitHub Actions runs on every PR and push to `main` (`.github/workflows/ci.yml`): checkout, Node 22 with npm cache, `npm ci`, typecheck, lint, the 176 tests and a production build. Merging a PR is the only way to production; the CI job must be green first if branch protection is enabled.
+GitHub Actions runs on every PR and push to `main` (`.github/workflows/ci.yml`): checkout, Node 22 with npm cache, `npm ci`, typecheck, lint, the 180 tests and a production build. Merging a PR is the only way to production; the CI job must be green first if branch protection is enabled.
 
 ## Deployment on Vercel
 
