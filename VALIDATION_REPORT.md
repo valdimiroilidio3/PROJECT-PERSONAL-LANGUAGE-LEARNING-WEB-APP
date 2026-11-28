@@ -365,3 +365,17 @@ Ainda não publicado em produção — aguarda integração em `main` e deploy.
 
 - typecheck, lint, testes (19 ficheiros, 93) e build (13 rotas) — OK; rotas principais HTTP 200.
 - Contraste calculado por fórmula WCAG (relativa, luminância linearizada). Teste real com leitor de ecrã continua por fazer neste sandbox.
+
+# Tela de introdução — 28 nov 2026 (décima sexta validação)
+
+## O que foi feito
+
+- **Splash de entrada** (`components/Splash.tsx`, renderizada no AppShell por cima de toda a aplicação): Nori + wordmark “Lumio” + lema “Aprende todos os dias” + barra de progresso linear.
+- **5 s na primeira visita, ~1.5 s nas seguintes**, lembrado em `localStorage` (`lumio.introSeen`); sem skip, por pedido.
+- Acessível: `role="status"` com rótulo, texto `sr-only` para leitores de ecrã; sem animação quando `prefers-reduced-motion: reduce`.
+- 100% local, sem pedidos de rede. Chave alinhada com a convenção `lumio.*`.
+
+## Verificação
+
+- typecheck, lint, testes (19 ficheiros, 93) e build (13 rotas) OK; todas as rotas HTTP 200 no dev server reiniciado.
+- Nota honesta: a experiência exata (5 s / 1.5 s, sem salto) deve ser confirmada no preview; o e2e com browser real continua indisponível neste sandbox.

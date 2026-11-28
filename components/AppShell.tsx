@@ -23,6 +23,7 @@ import { languages } from '@/lib/languages';
 import type { LanguageId } from '@/lib/types';
 import { useApp } from './AppContext';
 import { Mascot } from './Mascot';
+import { Splash } from './Splash';
 
 const navigation = [
   { href: '/', label: 'Início', icon: Home },
@@ -48,6 +49,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen lg:pl-64">
+      <Splash />
       <a href="#conteudo-principal" className="skip-link">Saltar para o conteúdo principal</a>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-white px-5 py-7 lg:flex">
         <Link href="/" className="mb-9 flex items-center gap-3 rounded-2xl px-2">
