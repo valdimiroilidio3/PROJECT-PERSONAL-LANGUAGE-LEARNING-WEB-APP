@@ -36,22 +36,14 @@ const goals: { id: LearnerGoal; label: string }[] = [
 ];
 
 export default function SettingsPage() {
-  const { profile, updateProfile, language, allCompletions, allAttempts, allVocabulary, allSessions, storageMode, importSnapshot, resetAll } = useApp();
+  const { profile, updateProfile, language, allCompletions, allAttempts, allVocabulary, allSessions, importSnapshot, resetAll } = useApp();
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState('');
-  const [remoteModes, setRemoteModes] = useState<string[]>([]);
   const [voices, setVoices] = useState<VoiceDescriptor[]>([]);
   const [currentPersona, setCurrentPersona] = useState<VoicePersonaId>('auto');
   const [preferredUri, setPreferredUri] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    void fetch('/api/tutor')
-      .then((response) => (response.ok ? response.json() : Promise.reject()))
-      .then((data: { modes?: string[] }) => setRemoteModes(data.modes ?? []))
-      .catch(() => setRemoteModes([]));
-  }, []);
 
   useEffect(() => {
     setCurrentPersona(voicePersona().id);
@@ -134,7 +126,7 @@ export default function SettingsPage() {
               >
                 {languages.map((item) => <option key={item.id} value={item.id}>{item.emblem} {item.label}</option>)}
               </select>
-                          </div>
+            </div>
             <div>
               <label className="label" htmlFor="level">Nível atual</label>
               <select id="level" className="input" value={profile.level} onChange={(event) => void updateProfile({ level: event.target.value as LearnerLevel })}>
@@ -160,17 +152,13 @@ export default function SettingsPage() {
                 {[5, 10, 15, 20].map((value) => <option key={value} value={value}>{value} minutos/dia</option>)}
               </select>
             </div>
-            {profile.diagnosticScore !== undefined && (
-              <p className="rounded-2xl bg-cream p-3 text-xs text-muted">Mini-diagnóstico: {profile.diagnosticScore} pontos. Não é um nível CEFR oficial.</p>
-            )}
           </div>
         </section>
 
         <section>
           <SectionTitle title="Privacidade" />
-          <div className="card space-y-2 text-sm text-muted">
+          <div className="card text-sm text-muted">
             <p>Tudo fica neste browser. Sem conta, sem envio automático.</p>
-            <p className="text-xs">Armazenamento: {storageMode === 'indexeddb' ? 'IndexedDB' : 'memória (sessão atual)'}{remoteModes.length > 0 ? ` · modelos externos: ${remoteModes.join(', ')}` : ''}.</p>
           </div>
         </section>
       </div>

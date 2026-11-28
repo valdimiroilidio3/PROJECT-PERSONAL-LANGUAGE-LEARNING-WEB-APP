@@ -36,6 +36,10 @@ export interface Profile {
   diagnosticScore?: number;
   recommendedLessonId?: string;
   supportLocale?: 'pt-PT' | 'pt-BR';
+  /** Desafios declarados no onboarding (ids de CHALLENGE_OPTIONS). */
+  challenges?: string[];
+  /** Fonte declarada no onboarding (armazenada apenas localmente). */
+  acquisitionSource?: string;
   createdAt: string;
 }
 
