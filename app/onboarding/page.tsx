@@ -96,16 +96,25 @@ export default function OnboardingPage() {
     setSaveError(null);
 
     const firstLessonId = lessonsFor(draft.targetLanguage)[0].id;
-    await updateProfile({
-      onboarded: true,
-      targetLanguage: draft.targetLanguage,
-      goal: draft.goal,
-      level: draft.level,
-      dailyGoalMinutes: draft.dailyGoalMinutes,
-      recommendedLessonId: firstLessonId,
-      challenges: draft.challenges,
-      acquisitionSource: draft.source ?? undefined,
-    });
+    try {
+      await updateProfile({
+        onboarded: true,
+        targetLanguage: draft.targetLanguage,
+        goal: draft.goal,
+        level: draft.level,
+        dailyGoalMinutes: draft.dailyGoalMinutes,
+        recommendedLessonId: firstLessonId,
+        challenges: draft.challenges,
+        acquisitionSource: draft.source ?? undefined,
+      });
+    } catch (caught) {
+      setSaving(false);
+      submittedRef.current = false;
+      setSaveError(caught instanceof Error
+        ? `Não foi possível guardar o teu perfil: ${caught.message}`
+        : 'Não foi possível guardar o teu perfil neste dispositivo. Tenta novamente.');
+      return;
+    }
 
     const mode = await getStorageMode().catch(() => 'memory' as const);
     if (mode !== 'indexeddb') {

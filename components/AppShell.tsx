@@ -65,7 +65,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             className="input mt-1 !py-2 text-sm"
             aria-label="Língua de aprendizagem"
             value={profile.targetLanguage}
-            onChange={(event) => void updateProfile({ targetLanguage: event.target.value as LanguageId, recommendedLessonId: undefined })}
+            onChange={(event) => void updateProfile({ targetLanguage: event.target.value as LanguageId, recommendedLessonId: undefined }).catch(() => undefined)}
           >
             {languages.map((item) => <option key={item.id} value={item.id}>{item.emblem} {item.label}</option>)}
           </select>
@@ -122,7 +122,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           className="min-w-0 flex-1 rounded-xl border border-line bg-cream px-3 py-1.5 text-sm font-extrabold"
           aria-label="Língua de aprendizagem"
           value={profile.targetLanguage}
-          onChange={(event) => void updateProfile({ targetLanguage: event.target.value as LanguageId, recommendedLessonId: undefined })}
+          onChange={(event) => void updateProfile({ targetLanguage: event.target.value as LanguageId, recommendedLessonId: undefined }).catch(() => undefined)}
         >
           {languages.map((item) => <option key={item.id} value={item.id}>{item.emblem} {item.label}</option>)}
         </select>

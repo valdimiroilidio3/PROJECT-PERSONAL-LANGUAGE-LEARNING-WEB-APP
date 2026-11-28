@@ -52,7 +52,13 @@ export default function VocabularyPage() {
     const item = editing
       ? { ...editing, ...form }
       : createVocabularyItem({ ...form, term: form.term.trim(), translation: form.translation.trim() }, { source: 'manual', languageId: profile.targetLanguage });
-    await addVocabulary(item);
+    try {
+      await addVocabulary(item);
+    } catch (caught) {
+      setError(caught instanceof Error ? `Não foi possível guardar a palavra: ${caught.message}` : 'Não foi possível guardar a palavra. Tenta novamente.');
+      setSaving(false);
+      return;
+    }
     setSaving(false);
     setFormOpen(false);
     setEditing(null);
@@ -131,7 +137,7 @@ export default function VocabularyPage() {
               </div>
               <div className="mt-4 flex items-center justify-end gap-2 border-t border-line pt-3">
                 <button type="button" onClick={() => openForm(item)} className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold text-muted hover:bg-cream hover:text-ink"><Pencil size={13} /> Editar</button>
-                <button type="button" onClick={() => void deleteVocabulary(item.id)} className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold text-danger hover:bg-danger-soft"><Trash2 size={13} /> Eliminar</button>
+                <button type="button" onClick={() => void deleteVocabulary(item.id).catch((caught: unknown) => setError(caught instanceof Error ? `Não foi possível eliminar: ${caught.message}` : 'Não foi possível eliminar a palavra.'))} className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold text-danger hover:bg-danger-soft"><Trash2 size={13} /> Eliminar</button>
               </div>
             </article>
           ))}

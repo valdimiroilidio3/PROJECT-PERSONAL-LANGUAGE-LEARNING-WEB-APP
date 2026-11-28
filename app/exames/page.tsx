@@ -66,7 +66,8 @@ export default function ExamesPage() {
     setPhase('done');
     const durationMs = Date.now() - startedAt.current;
     const perQuestion = Math.round(durationMs / exam.questions.length);
-    await Promise.all([
+    try {
+      await Promise.all([
       ...exam.questions.map((question, index) =>
         recordAttempt({
           lessonId: exam.id,
@@ -93,7 +94,10 @@ export default function ExamesPage() {
         xpAwarded: result.xp,
         source: 'practice',
       }),
-    ]);
+      ]);
+    } catch {
+      // O aviso global de persistência já informa o utilizador; os resultados ficam apenas em memória.
+    }
   }, [answers, exam, recordAttempt]);
 
   useEffect(() => {

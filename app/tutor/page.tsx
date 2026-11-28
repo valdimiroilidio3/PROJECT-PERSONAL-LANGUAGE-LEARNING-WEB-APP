@@ -128,7 +128,7 @@ export default function TutorPage() {
       messages: next,
       summary: summarize(next, scenario.title),
     };
-    void saveSession(session);
+    void saveSession(session).catch(() => undefined);
   };
 
   const replyWith = async (text: string, nextMessages: TutorMessage[], chosenMode: TutorMode) => {
@@ -190,7 +190,7 @@ export default function TutorPage() {
       durationMs: Math.min(300_000, Math.max(1000, Date.now() - new Date(nextMessages[nextMessages.length - 1].timestamp).getTime())),
       xpAwarded: 0,
       source: 'tutor',
-    });
+    }).catch(() => undefined);
   };
 
   const fluencyReport = useMemo(
@@ -270,7 +270,7 @@ export default function TutorPage() {
 
   const changeSupportLocale = (value: SupportLocale) => {
     setSupportLocale(value);
-    void updateProfile({ supportLocale: value });
+    void updateProfile({ supportLocale: value }).catch(() => undefined);
   };
 
   const openSession = (session: TutorSession) => {

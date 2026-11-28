@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
+  commitCompletion,
   deleteRecord,
   describeStorageError,
   getAll,
@@ -18,6 +19,7 @@ import { getLanguage } from '@/lib/languages';
 import { calculateLessonXp } from '@/lib/scoring';
 import { vocabularyFromLesson } from '@/lib/vocabulary';
 import { authClient } from '@/lib/auth-client';
+import { validateSnapshot } from '@/lib/backup';
 import {
   SYNC_CURSOR_KEY,
   SYNC_FLAG_KEY,
@@ -66,7 +68,7 @@ interface AppState {
   lastSyncedAt: string | null;
 }
 
-interface CompleteLessonInput {
+export interface CompleteLessonInput {
   lesson: Lesson;
   correctCount: number;
   totalExercises: number;
@@ -198,14 +200,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
             if (sessionUserId(session)) {
               const remote = await withTimeout(fetchRemoteSnapshot().catch(() => null), 4000);
               if (remote && decideSync(cursor, remote.updatedAt) === 'pull') {
-                const normalized = normalizeSnapshot(remote.snapshot);
+                const normalized = normalizeSnapshot(validateSnapshot(remote.snapshot));
                 await replaceAll({
                   profile: normalized.profile,
                   completions: withLanguage(normalized.completions),
                   attempts: withLanguage(normalized.attempts).sort((a, b) => a.timestamp.localeCompare(b.timestamp)),
                   vocabulary: withLanguage(normalized.vocabulary),
                   sessions: withLanguage(normalized.sessions),
-                });
+                }, { preserveKvKeys: [SYNC_FLAG_KEY, SYNC_CURSOR_KEY] });
                 local = {
                   profile: normalized.profile,
                   completions: withLanguage(normalized.completions),
@@ -266,6 +268,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         await operation();
       } catch (retryError) {
         setState((previous) => ({ ...previous, error: `Não foi possível guardar: ${describeStorageError(retryError)}` }));
+        // Callers must be able to react to a total persistence failure instead of showing silent success.
+        throw retryError;
       }
     }
   }, []);
@@ -314,10 +318,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
           mistakes,
         };
         const newWords = vocabularyFromLesson(lesson);
+        let outcome: 'added' | 'exists' = 'exists';
         await persist(async () => {
-          await putRecord('completions', completion);
-          for (const item of newWords) await putRecord('vocabulary', item);
+          outcome = await commitCompletion(completion, newWords);
         });
+        if (outcome === 'exists') return 0;
         setState((previous) => {
           if (previous.completions.some((item) => item.lessonId === lesson.id)) return previous;
           return {
@@ -386,14 +391,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const importSnapshot = useCallback(
     async (rawSnapshot: AppSnapshot) => {
-      const snapshot = normalizeSnapshot(rawSnapshot);
+      const snapshot = normalizeSnapshot(validateSnapshot(rawSnapshot));
       await persist(() => replaceAll({
         profile: snapshot.profile,
         completions: snapshot.completions,
         attempts: snapshot.attempts,
         vocabulary: snapshot.vocabulary,
         sessions: snapshot.sessions,
-      }));
+      }, { preserveKvKeys: [SYNC_FLAG_KEY, SYNC_CURSOR_KEY] }));
       setState((previous) => ({
         ...previous,
         profile: snapshot.profile,
@@ -464,14 +469,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const applyRemoteSnapshot = useCallback(
     async (rawSnapshot: AppSnapshot) => {
-      const snapshot = normalizeSnapshot(rawSnapshot);
+      const snapshot = normalizeSnapshot(validateSnapshot(rawSnapshot));
       await persist(() => replaceAll({
         profile: snapshot.profile,
         completions: snapshot.completions,
         attempts: snapshot.attempts,
         vocabulary: snapshot.vocabulary,
         sessions: snapshot.sessions,
-      }));
+      }, { preserveKvKeys: [SYNC_FLAG_KEY, SYNC_CURSOR_KEY] }));
       setState((previous) => ({
         ...previous,
         profile: snapshot.profile,

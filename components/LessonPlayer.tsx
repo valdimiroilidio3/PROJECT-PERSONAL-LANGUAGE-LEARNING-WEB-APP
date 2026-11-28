@@ -56,7 +56,7 @@ function additionalExample(lesson: Lesson, exercise: Exercise | undefined): stri
 }
 
 export function LessonPlayer({ lesson }: { lesson: Lesson }) {
-  const { language, recordAttempt, completeLesson } = useApp();
+  const { language, recordAttempt, completeLesson, storageMode } = useApp();
   const [phase, setPhase] = useState<'intro' | 'playing' | 'summary'>('intro');
   const [index, setIndex] = useState(0);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -65,9 +65,12 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const [matches, setMatches] = useState<Record<string, string>>({});
   const [selectedEnglish, setSelectedEnglish] = useState<string | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const results = useRef<Record<string, boolean>>({});
+  const wrongAnswers = useRef(new Map<string, { prompt: string; userAnswer: string; correctAnswer: string; explanation: string }>());
   const pendingAttempts = useRef<Promise<void>[]>([]);
   const finishing = useRef(false);
+  const answerLock = useRef(false);
   const startedAt = useRef(Date.now());
   const lessonStartedAt = useRef(Date.now());
   const inputRef = useRef<HTMLInputElement>(null);
@@ -93,17 +96,27 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
     setOrder([]);
     setMatches({});
     setSelectedEnglish(null);
+    answerLock.current = false;
     startedAt.current = Date.now();
     window.setTimeout(() => inputRef.current?.focus(), 40);
   };
 
+  const promptOf = (item: Exercise) => (item.type === 'reading' || item.type === 'listening' ? item.question : item.prompt);
+
   const submit = (answer: SubmittedAnswer) => {
-    if (!exercise || feedback) return;
+    if (!exercise || feedback || answerLock.current) return;
+    answerLock.current = true;
     const correct = isExerciseCorrect(exercise, answer);
     results.current[exercise.id] = correct;
     if (!correct) {
       // Abalo curto no cartão do exercício — feedback físico sem punir.
       void cardControls.start({ x: [0, -14, 12, -9, 6, 0], transition: { duration: 0.45 } });
+      wrongAnswers.current.set(exercise.id, {
+        prompt: promptOf(exercise),
+        userAnswer: answerLabel(answer),
+        correctAnswer: correctAnswerOf(exercise),
+        explanation: exercise.explanation,
+      });
     }
     setFeedback({
       correct,
@@ -129,6 +142,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const finish = async () => {
     if (finishing.current) return;
     finishing.current = true;
+    setSaveError(null);
     try {
       await Promise.all(pendingAttempts.current);
       pendingAttempts.current = [];
@@ -136,13 +150,15 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
       const total = lesson.exercises.length;
       const mistakes: LessonMistake[] = lesson.exercises
         .filter((item) => results.current[item.id] === false)
-        .map((item) => ({
-          exerciseId: item.id,
-          prompt: item.type === 'reading' || item.type === 'listening' ? item.question : item.prompt,
-          userAnswer: '',
-          correctAnswer: correctAnswerOf(item),
-          explanation: item.explanation,
-        }));
+        .map((item) => wrongAnswers.current.get(item.id)
+          ? { exerciseId: item.id, ...wrongAnswers.current.get(item.id)! }
+          : {
+            exerciseId: item.id,
+            prompt: promptOf(item),
+            userAnswer: '',
+            correctAnswer: correctAnswerOf(item),
+            explanation: item.explanation,
+          });
       const durationMs = Date.now() - lessonStartedAt.current;
       const xp = await completeLesson({ lesson, correctCount: correct, totalExercises: total, durationMs, mistakes });
       const labels: Record<Exercise['type'], string> = {
@@ -168,6 +184,10 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
       }
       setSummary({ xp, correct, total, durationMs, mistakes, skills: [...skillMap.values()] });
       setPhase('summary');
+    } catch (error) {
+      setSaveError(error instanceof Error
+        ? `Não foi possível guardar a lição: ${error.message}`
+        : 'Não foi possível guardar a lição neste dispositivo. Verifica o espaço disponível e tenta novamente.');
     } finally {
       finishing.current = false;
     }
@@ -189,9 +209,28 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
     setOrder([]);
     setMatches({});
     setSelectedEnglish(null);
+    answerLock.current = false;
     startedAt.current = Date.now();
     window.setTimeout(() => inputRef.current?.focus(), 40);
   };
+
+  if (saveError) {
+    return (
+      <div className="mx-auto max-w-md py-14 text-center">
+        <div className="card">
+          <Mascot className="mx-auto h-28 w-28" mood="wink" />
+          <p className="mt-2 text-xs font-extrabold uppercase tracking-[0.18em] text-muted">Falha ao guardar</p>
+          <h1 className="mt-2 text-2xl font-black">Não conseguimos guardar a lição</h1>
+          <p className="mt-3 text-sm leading-relaxed text-muted" role="alert">{saveError}</p>
+          <p className="mt-2 text-xs leading-relaxed text-muted">As tuas respostas desta sessão não se perderam — tenta guardar novamente. Se o problema continuar, exporta um backup nas Definições assim que possível.</p>
+          <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+            <button type="button" className="btn-primary flex-1" onClick={() => void finish()}>Tentar novamente</button>
+            <Link href="/learn" className="btn-ghost flex-1">Voltar ao percurso</Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (phase === 'intro') {
     return (
@@ -268,7 +307,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
           </motion.div>
           <p className="mt-2 text-xs font-extrabold uppercase tracking-[0.18em] text-muted">Lição concluída</p>
           <h1 className="mt-2 text-3xl font-black">Muito bem!</h1>
-          <p className="mt-2 text-sm text-muted">Os teus resultados ficaram guardados neste browser.</p>
+          <p className="mt-2 text-sm text-muted">{storageMode === 'indexeddb' ? 'Os teus resultados ficaram guardados neste browser.' : 'Os teus resultados ficam apenas em memória nesta sessão — exporta um backup nas Definições antes de fechar.'}</p>
           <div className="mt-6 grid grid-cols-3 gap-3">
             <div className="rounded-2xl bg-sun-soft p-4"><p className="text-2xl font-black"><CountUp value={summary.xp} /></p><p className="text-xs font-bold text-muted">XP recebido</p></div>
             <div className="rounded-2xl bg-success-soft p-4"><p className="text-2xl font-black"><CountUp value={accuracyPercent(summary.correct, summary.total)} />%</p><p className="text-xs font-bold text-muted">acerto</p></div>
@@ -319,6 +358,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
               {summary.mistakes.map((mistake) => (
                 <div key={mistake.exerciseId} className="rounded-2xl bg-cream p-4">
                   <p className="text-xs text-muted">{mistake.prompt}</p>
+                  {mistake.userAnswer && <p className="mt-1 text-xs text-danger">A tua resposta: {mistake.userAnswer}</p>}
                   <p className="mt-1 font-extrabold text-success">{mistake.correctAnswer}</p>
                   <p className="mt-1 text-xs leading-relaxed text-muted">{mistake.explanation}</p>
                 </div>
