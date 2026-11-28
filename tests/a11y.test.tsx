@@ -6,6 +6,7 @@ import axe from 'axe-core';
 import { AppProvider, useApp } from '../components/AppContext';
 import { AppShell } from '../components/AppShell';
 import HomePage from '../app/page';
+import LearnPage from '../app/learn/page';
 import ReviewPage from '../app/review/page';
 import TutorPage from '../app/tutor/page';
 import SettingsPage from '../app/settings/page';
@@ -67,6 +68,13 @@ describe('acessibilidade automática (axe-core)', () => {
   it('dashboard não tem violações axe', async () => {
     currentPath = '/';
     const { container } = renderAudited(<HomePage />);
+    await waitForReady();
+    await expectNoViolations(container);
+  }, 20_000);
+
+  it('percurso (/learn) não tem violações axe', async () => {
+    currentPath = '/learn';
+    const { container } = renderAudited(<LearnPage />);
     await waitForReady();
     await expectNoViolations(container);
   }, 20_000);

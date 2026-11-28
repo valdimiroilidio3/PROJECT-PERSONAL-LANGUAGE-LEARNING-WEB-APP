@@ -1,0 +1,142 @@
+import type { Lesson, LessonCompletion, LessonLevel } from './types';
+
+/**
+ * Learning-journey model derived from the real curriculum.
+ * Hierarchy: COURSE → UNIT (course level) → PART (deterministic chunk of ≤5
+ * lessons, labelled "Parte N") → LESSON (or CHECKPOINT, i.e. an exam-prep
+ * lesson that verifies readiness). Nothing is fabricated: every node maps to
+ * an actual persisted lesson.
+ */
+
+export const SECTION_SIZE = 5;
+
+/** Categories used by the exam-prep lessons across all packs (real content). */
+export const CHECKPOINT_CATEGORIES = new Set(['Exames', 'Exámenes', 'Examens', 'Prüfungen', 'Esami', 'Provas']);
+
+export type JourneyNodeState = 'completed' | 'current' | 'available' | 'locked';
+export type JourneyNodeKind = 'lesson' | 'checkpoint';
+
+export interface JourneyNode {
+  lesson: Lesson;
+  kind: JourneyNodeKind;
+  /** Position in the full course order (0-based). Deterministic across renders. */
+  index: number;
+}
+
+export interface JourneySection {
+  id: string;
+  /** "Parte 1", "Parte 2"… — a deterministic chunk of the unit. */
+  label: string;
+  nodes: JourneyNode[];
+}
+
+export type UnitAccent = 'sun' | 'sky' | 'lilac';
+
+export interface JourneyUnit {
+  /** Unique per unit within a build (level may repeat, e.g. trailing checkpoint unit). */
+  id: string;
+  level: LessonLevel;
+  /** True when every lesson in the unit is a checkpoint/exam-prep node. */
+  onlyCheckpoints: boolean;
+  title: string;
+  description: string;
+  accent: UnitAccent;
+  sections: JourneySection[];
+  lessons: Lesson[];
+  xpTotal: number;
+}
+
+const unitMeta: Record<LessonLevel, { title: string; description: string; accent: UnitAccent }> = {
+  A1: { title: 'A1 · Bases', description: 'Comunicar no dia a dia: cumprimentos, comida, compras, cidade e viagens.', accent: 'sun' },
+  A2: { title: 'A2 · Elementar', description: 'Contar histórias no passado, falar do futuro, saúde e trabalho.', accent: 'sky' },
+  B1: { title: 'B1 · Intermédio', description: 'Opinar e argumentar com segurança sobre temas do mundo real.', accent: 'lilac' },
+  L1: { title: 'Iniciação', description: 'A sintaxe fundamental e os primeiros programas.', accent: 'sun' },
+  L2: { title: 'Intermédio', description: 'Funções, estruturas de dados e lógica de controlo.', accent: 'sky' },
+  L3: { title: 'Avançado', description: 'Provas de consolidação para fechares o pack com confiança.', accent: 'lilac' },
+};
+
+export function isCheckpoint(lesson: Lesson): boolean {
+  return CHECKPOINT_CATEGORIES.has(lesson.category) || /simulado/i.test(lesson.title);
+}
+
+export function buildJourney(lessons: Lesson[]): JourneyUnit[] {
+  // Units are maximal runs of the same level, preserving the curriculum order
+  // exactly — unlock rules and the visual path can never disagree.
+  // A pack whose exam-prep lesson sits at the end forms its own final
+  // checkpoint unit (e.g. English: A1 → A2 → B1 → Provas e checkpoints).
+  const units: JourneyUnit[] = [];
+  let index = 0;
+  while (index < lessons.length) {
+    const level = lessons[index].level;
+    let end = index;
+    while (end < lessons.length && lessons[end].level === level) end += 1;
+    const unitLessons = lessons.slice(index, end);
+    const allCheckpoints = unitLessons.every(isCheckpoint);
+    const meta = unitMeta[level];
+    const display = allCheckpoints
+      ? { title: 'Provas e checkpoints', description: 'Provas para aferires o que já dominas — desbloqueadas a seguir às lições anteriores.', accent: 'lilac' as UnitAccent }
+      : meta;
+    const sections: JourneySection[] = [];
+    for (let start = 0; start < unitLessons.length; start += SECTION_SIZE) {
+      const chunk = unitLessons.slice(start, start + SECTION_SIZE);
+      sections.push({
+        id: `${level}-${units.length + 1}-parte-${sections.length + 1}`,
+        label: `Parte ${sections.length + 1}`,
+        nodes: chunk.map((lesson, offset) => ({
+          lesson,
+          kind: isCheckpoint(lesson) ? 'checkpoint' : 'lesson',
+          index: index + start + offset,
+        })),
+      });
+    }
+    units.push({
+      id: `${level}-${units.length + 1}`,
+      level,
+      onlyCheckpoints: allCheckpoints,
+      title: display.title,
+      description: display.description,
+      accent: display.accent,
+      sections,
+      lessons: unitLessons,
+      xpTotal: unitLessons.reduce((sum, lesson) => sum + lesson.xp, 0),
+    });
+    index = end;
+  }
+  return units;
+}
+
+/**
+ * Deterministic winding offset in [-1, 1]. Pure sine of the node index —
+ * the same lesson always lands in the same horizontal position.
+ */
+export function offsetFor(index: number): number {
+  return Number(Math.sin(index * 1.15).toFixed(4));
+}
+
+export function unitProgress(unit: JourneyUnit, completedIds: ReadonlySet<string>): { completed: number; total: number; percent: number } {
+  const total = unit.lessons.length;
+  const completed = unit.lessons.filter((lesson) => completedIds.has(lesson.id)).length;
+  return { completed, total, percent: total > 0 ? Math.round((completed / total) * 100) : 0 };
+}
+
+export function completionIdSet(completions: LessonCompletion[]): Set<string> {
+  return new Set(completions.map((item) => item.lessonId));
+}
+
+/**
+ * Node state for the path. Unlock follows the same index-on-full-curriculum
+ * rule as `isLessonUnlocked` — kept identical on purpose (single source of truth).
+ */
+export function nodeState(
+  lesson: Lesson,
+  lessons: Lesson[],
+  completedIds: ReadonlySet<string>,
+  currentLessonId: string | null,
+): JourneyNodeState {
+  if (completedIds.has(lesson.id)) return 'completed';
+  const index = lessons.findIndex((item) => item.id === lesson.id);
+  const unlocked = index <= 0 || completedIds.has(lessons[index - 1].id);
+  if (!unlocked) return 'locked';
+  if (lesson.id === currentLessonId) return 'current';
+  return 'available';
+}
