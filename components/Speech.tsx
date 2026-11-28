@@ -20,7 +20,7 @@ export function SpeakControl({ text, compact = false }: { text: string; compact?
 
   const play = async () => {
     setSpeaking(true);
-    await speak(text, { rate: slow ? 0.65 : 1, lang: language.locale });
+    await speak(text, { rate: slow ? 0.75 : 1, lang: language.locale });
     setSpeaking(false);
   };
 

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { MotionConfig } from 'framer-motion';
 import './globals.css';
 import { AppProvider } from '@/components/AppContext';
 import { AppShell } from '@/components/AppShell';
@@ -26,9 +27,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="pt-PT">
       <body>
-        <AppProvider>
-          <AppShell>{children}</AppShell>
-        </AppProvider>
+        <MotionConfig reducedMotion="user">
+          <AppProvider>
+            <AppShell>{children}</AppShell>
+          </AppProvider>
+        </MotionConfig>
       </body>
     </html>
   );

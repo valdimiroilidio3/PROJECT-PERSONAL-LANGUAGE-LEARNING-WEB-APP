@@ -496,3 +496,40 @@ Ainda não publicado em produção — aguarda integração em `main` e deploy.
 - Refresh a meio da lição perde o progresso em memória dessa sessão (as tentativas já respondidas ficam registadas); não há draft volátil persistido por exercício — feature, não correção.
 - XP/attempts em memória após falha total não sobrevivem a reload (o ecrã de erro diz-se claramente “apenas em memória”).
 - Fases 5–6 (SRS/vocab em profundidade, speaking/tutor, perf/UX/a11y alargados, validação E2E do Neon Auth/sync em produção) continuam pendentes.
+
+# Fases 5–6: vocabulário/SRS e tutor/speaking em profundidade + perf/UX/a11y alargados — 28 nov 2026 (vigésima terceira validação)
+
+Âmbito desta ronda (escolhido pelo utilizador): Fases 5 e 6 completas do master prompt — auditoria profunda do vocabulário/repetição espaçada, do fluxo de voz e do tutor, e alargamento de performance/UX/acessibilidade. Sem rebuild; sem APIs pagas; alterações cirúrgicas com testes.
+
+## Fase 5 — Vocabulário / SRS / voz / tutor (resultados da auditoria)
+
+- **SRS sólido por inspeção**: `reviewVocabulary` é determinístico (again −1, hard sem subida, good +1, easy +2, teto 7), intervalos `[1,2,4,7,15,30,60,120]`, `nextReviewAt` = agora + intervalo, histórico limitado a 20 eventos, `masteryStatus` com limiares explícitos, `isOverdue`/`reviewPriority` corretos. Itens novos ficam imediatamente devidos — consistente com a copy (“entram na revisão no próprio dia”). Nenhum defeito de correção encontrado; testes de regressão existentes mantêm-se válidos.
+- **Defeito introduzido pelo audit e corrigido**: `vocabularyId()` colapsaria termos em scripts não-latinos (ex.: japonês) para o mesmo id (`ja-…` → só o prefixo) — agora termos sem slug ASCII recebem um hash determinístico (`w-<hash36>`). Teste novo (`tests/vocabulary.test.ts`).
+- **Voz (síntese)**: botão “0.75×” reproduzia a 0.65× — agora consistente. Personas, seleção de voz por língua, `loadVoices` com timeout, `onerror`/`onend` sempre resolvem, degradação graciosa sem vozes — tudo verificado OK. Preferências em localStorage com try/catch.
+- **Reconhecimento de voz**: `SpeechInput` mostra erro acionável por tipo (`not-allowed`, `no-speech`, indisponível), não avalia pronúncia (copy honesta) e não envia automaticamente sem modo conversa ativo. Verificado OK.
+- **Tutor (offline e externo)**: painéis/labels honestos — “Modo offline · sem API” vs “Modelo externo” + aviso de serviço externo; sem alegações de IA em modo offline; transcrição nunca é apresentada como avaliação fonética. Fluência = métricas locais determinísticas (palavras, variedade, muletas, frases) com disclaimer explícito no código e na UI; `difficultyHint` transparente. `/api/tutor`: validação completa (modo, cenário, personalidade, dificuldade, locale, histórico, limites de tamanho), rate-limit por processo (12/min, documentado como per-instance), timeout 30s, chaves só de ambiente, 503 honesto quando não configurado, sem serviços pagos. Verificado OK.
+- **Known edge (não corrigido)**: se a atualização de vocabulário tiver sucesso e o registo da tentativa falhar, a fila da sessão fica com o objeto antigo; o cartão pode ser reclassificado sobre o estado intermédio (sem corrupção; a UI mostra o erro e não avança). Solução completa exigiria fila derivada do estado — fora de escopo.
+
+## Fase 6 — Perf / UX / acessibilidade (resultados da auditoria)
+
+- **`MotionConfig reducedMotion="user"`** adicionado no layout — os componentes `motion` (tutor, resumo da lição, etc.) passam a respeitar `prefers-reduced-motion` como os utilitários de `effects.tsx` e a regra CSS global já faziam.
+- **A11y verificado e OK**: skip-link → `#conteudo-principal` (com `tabIndex={-1}`), `lang="pt-PT"`, um `h1` por página, secções `h2`, todos os botões só-ícone com `aria-label`/`title`, botões com `aria-pressed` onde alternam, formulários com `label htmlFor`/`aria-label`, `role="log" aria-live="polite"` na conversa do tutor, `role="alert"` nos erros, contraste muted `#68675F` ≈ 5+:1 sobre fundos claros, foco visível global (`:focus-visible` 3px ink), `prefers-reduced-motion` global no CSS, safe-area no bottom nav, alvos de navegação com labels textuais.
+- **Responsivo verificado**: padrões `flex flex-wrap` + `min-w-0`/`shrink-0`, grelhas 2→3→6 colunas, chips com scroll horizontal próprio — sem larguras fixas além de mínimos seguros (220–240px em containers com wrap). Sem `w-screen`, sem `overflow-x` indesejado, sem `tabIndex` positivo, sem `role="button"` em elementos não-interativos, sem `target="_blank"` sem `rel`, sem `console.log`, sem `href="#"`.
+- **Copya desatualizada corrigida**: sidebar “Inglês, um passo de cada vez” → “Um passo de cada vez” (a app é multi-língua desde o pack ES; restantes referências a “Inglês” são conteúdo de packs — corretas).
+- **Perf**: First Load JS partilhado 103 kB; rota mais pesada (tutor 15.7 kB) adequada; imagens via `next/image` com `priority` só onde apropriado; todas as imagens locais (sem remotePatterns); fonte Inter com fallbacks de sistema (sem FOUT, sem request externo).
+
+## Verificação (resultados reais desta ronda)
+
+- **`npm test`: 146/146 OK** (29 ficheiros; +5 `tests/vocabulary.test.ts`).
+- **`npm run typecheck` OK; `npm run lint` OK (0 warnings); `npm run build` OK (16 rotas).**
+- Sem browser real nesta ronda: validação visual/a11y automática (axe etc.) não executada; a confirmação visual e E2E (incl. Neon Auth/sync) fica para o deploy/browser do utilizador.
+
+## Limitações conhecidas / fora de escopo
+
+- Mascote com `role="img"` anunciado em contexto decorativo (ruído leve para leitores de ecrã; não é erro).
+- Sem `<title>` por rota (páginas são client components; só a metadata global em `app/layout.tsx`).
+- Palavras na língua-alvo não têm `lang` próprio no HTML (leitores de ecrã usam a voz pt-PT).
+- Splash (1.5s/5s em cada carregamento completo, sem skip) é decisão de produto deliberada — mantida.
+- Alvos de toque de alguns botões-ícone com 36px (abaixo dos 44px da HIG) — alterá-los mudaria o visual global; fica a nota.
+- Sem verificação automática de contraste (verificação manual: pares principais ≥ ~5:1).
+- Fases 5–6 consideradas concluídas para esta ronda; sync Neon continua por validar de verdade (password exposta por rodar).
