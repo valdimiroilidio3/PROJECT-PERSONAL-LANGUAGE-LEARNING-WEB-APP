@@ -440,3 +440,23 @@ Ainda não publicado em produção — aguarda integração em `main` e deploy.
 - `npm run typecheck` OK; `npm run lint` OK; **`npm test` 115/115 OK** (23 ficheiros); `npm run build` OK (13 rotas).
 - Sem verificação em browser real nesta ronda — comportamento visual deduzido de testes de integração (jsdom) e do build; a validação visual deve ser feita no deploy.
 - **Definições simplificadas** (diretiva do utilizador: “não são erros, são informações que o cliente não precisa saber — elimina”): removidos da `/settings` a chamada a `/api/tutor` que expunha os modelos externos configurados, a linha “Armazenamento: IndexedDB · modelos externos…”, e o bloco legado “Mini-diagnóstico: N pontos”. Mantidas todas as funções (plano, backup/restauro, repor, vozes); nada de técnico interno fica exposto.
+
+# Conta e sincronização com Postgres — 28 nov 2026 (vigésima primeira validação)
+
+## O que foi feito
+
+- **Conta opcional com Neon Auth** (better-auth, via `@neondatabase/auth`): `lib/auth.ts` (singleton lazy no servidor), `lib/auth-client.ts` (cliente same-origin `/api/auth`), handler montado em `app/api/auth/[...path]/route.ts` (GET/POST/PUT/DELETE/PATCH em proxy para o Neon Auth), ecrã `/entrar` com entrar/criar conta em PT, honesto quando o serviço não está configurado (503 → “A conta não está disponível neste ambiente”).
+- **Base de dados como fonte da verdade** para quem ativar a sincronização: tabela `lumio_snapshot (user_id text PK, snapshot jsonb, exported_at timestamptz, updated_at timestamptz default now())`, criada idempotentemente no primeiro acesso (`CREATE TABLE IF NOT EXISTS`). Rotas `app/api/snapshot/route.ts` (GET/PUT/DELETE) com autenticação obrigatória por sessão; snapshot validado no servidor com o mesmo `parseSnapshot` do backup.
+- **Local-first preservado**: sem conta/sincronização a app funciona exatamente como antes. Com sincronização ativa, o carregamento aplica a nuvem quando `updated_at` > cursor local, e as alterações locais sobem com 1.5s de debounce; resolução de conflitos documentada em `lib/sync.ts` (“último a escrever ganha”, honesto).
+- **Opt-in e escolha explícita**: “Ativar sincronização” em Definições → Conta e sincronização; se a nuvem já tiver dados, o utilizador escolhe entre aplicar a nuvem ou enviar o dispositivo. Nada é enviado sem clique explícito.
+- **Reset apaga também a nuvem** quando a sincronização está ativa (DELETE best-effort, com erro acionável se falhar).
+- **Definições**: nova secção “Conta e sincronização” (estado da sessão, ativar/desativar, Sincronizar agora, data da última sincronização) e o texto de “Apagar todos os dados” menciona a cópia na nuvem quando aplicável.
+- **Ambiente Vercel**: `NEON_AUTH_COOKIE_SECRET` (segredo próprio da app, 48 bytes aleatórios) configurado no projeto `lumio-english` para production/preview/development. `NEON_AUTH_BASE_URL`, `NEON_PROJECT_ID`, `DATABASE_URL` e as `POSTGRES_*` já existiam no ambiente do projeto.
+- **Testes**: `tests/sync.test.ts` (decisão push/pull, snapshot compatível com backup) e `tests/snapshot-route.test.ts` (503 sem config, 401 sem sessão, 503 sem DATABASE_URL, 404 sem dados, 200 com dados, 400 corpo inválido, 200 no PUT, 200 no DELETE; auth e Neon são mockados — rede real não é tocada).
+- **128 testes** (25 ficheiros, antes 115/23). README atualizado (secção “Optional account and cloud sync”, rotas, 115→128).
+
+## Verificação
+
+- `npm run typecheck` OK; `npm run lint` OK; **`npm test` 128/128 OK** (25 ficheiros); `npm run build` OK (16 rotas; CI build sem variáveis de ambiente passa — as rotas novas devolvem 503 em vez de rebentar).
+- **Não verificado nesta ronda** (limitações do sandbox): o Neon Auth do projeto (métodos de login ativos, verificação de e-mail, origens permitidas) e a ligação real a `DATABASE_URL` — não há acesso à rede Neon daqui. A validação end-to-end em produção deve ser feita no browser após o merge.
+- As credenciais partilhadas pelo utilizador na conversa **não** foram copiadas para o repositório; o segredo de cookies foi gerado nesta ronda e vive só no Vercel. A password Neon exposta merece ser rodada no painel Neon.
