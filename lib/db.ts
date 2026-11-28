@@ -71,7 +71,12 @@ function memoryKey(store: StoreName, value: unknown): string {
   if (store === 'kv') return String((value as { key: string }).key);
   if (store === 'attempts') {
     const record = value as { id?: number };
-    if (record.id == null) record.id = nextMemoryId++;
+    if (record.id == null) {
+      record.id = nextMemoryId++;
+    } else if (Number.isFinite(record.id)) {
+      // Imported attempts may already carry ids; never hand out a colliding auto id later.
+      nextMemoryId = Math.max(nextMemoryId, Math.trunc(record.id) + 1);
+    }
     return String(record.id);
   }
   return String((value as { id?: string; lessonId?: string }).id ?? (value as { lessonId?: string }).lessonId);
@@ -144,30 +149,159 @@ export interface SnapshotRecords {
   sessions: unknown[];
 }
 
-/** Replaces all local data in one transaction so a failed import cannot leave a partial restore. */
-export async function replaceAll(data: SnapshotRecords): Promise<void> {
+export interface ReplaceAllOptions {
+  /** Kv keys to carry over (e.g. the sync preference) so a data restore never silently drops the account link. */
+  preserveKvKeys?: string[];
+}
+
+async function readKvRecords(keys: string[]): Promise<Map<string, unknown>> {
+  const preserved = new Map<string, unknown>();
+  if (keys.length === 0) return preserved;
   if (await getStorageMode() === 'memory') {
-    for (const store of STORES) memory[store].clear();
-    memory.kv.set('profile', { key: 'profile', value: data.profile });
-    for (const item of data.completions) memory.completions.set(String((item as { lessonId: string }).lessonId), item);
-    for (const item of data.attempts) memory.attempts.set(memoryKey('attempts', item), item);
-    for (const item of data.vocabulary) memory.vocabulary.set(memoryKey('vocabulary', item), item);
-    for (const item of data.sessions) memory.sessions.set(memoryKey('sessions', item), item);
+    for (const key of keys) {
+      const record = memory.kv.get(key);
+      if (record) preserved.set(key, record);
+    }
+    return preserved;
+  }
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction('kv', 'readonly');
+    const store = transaction.objectStore('kv');
+    for (const key of keys) {
+      const request = store.get(key);
+      request.onsuccess = () => {
+        if (request.result !== undefined) preserved.set(key, request.result);
+      };
+    }
+    transaction.oncomplete = () => resolve(preserved);
+    transaction.onerror = () => reject(transaction.error ?? new Error('Could not read preferences before restore.'));
+  });
+}
+
+/** Replaces all local data in one transaction so a failed import cannot leave a partial restore. */
+export async function replaceAll(data: SnapshotRecords, options: ReplaceAllOptions = {}): Promise<void> {
+  const preserved = await readKvRecords(options.preserveKvKeys ?? []);
+  if (await getStorageMode() === 'memory') {
+    const next = {
+      kv: new Map<string, unknown>([['profile', { key: 'profile', value: data.profile }]]),
+      completions: new Map<string, unknown>(),
+      attempts: new Map<string, unknown>(),
+      vocabulary: new Map<string, unknown>(),
+      sessions: new Map<string, unknown>(),
+    };
+    for (const [key, record] of preserved) next.kv.set(key, record);
+    for (const item of data.completions) next.completions.set(String((item as { lessonId: string }).lessonId), item);
+    for (const item of data.attempts) next.attempts.set(memoryKey('attempts', item), item);
+    for (const item of data.vocabulary) next.vocabulary.set(memoryKey('vocabulary', item), item);
+    for (const item of data.sessions) next.sessions.set(memoryKey('sessions', item), item);
+    memory.kv = next.kv as typeof memory.kv;
+    memory.completions = next.completions as typeof memory.completions;
+    memory.attempts = next.attempts as typeof memory.attempts;
+    memory.vocabulary = next.vocabulary as typeof memory.vocabulary;
+    memory.sessions = next.sessions as typeof memory.sessions;
     return;
   }
 
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(STORES, 'readwrite');
-    for (const store of STORES) transaction.objectStore(store).clear();
-    transaction.objectStore('kv').put({ key: 'profile', value: data.profile });
-    for (const item of data.completions) transaction.objectStore('completions').put(item);
-    for (const item of data.attempts) transaction.objectStore('attempts').put(item);
-    for (const item of data.vocabulary) transaction.objectStore('vocabulary').put(item);
-    for (const item of data.sessions) transaction.objectStore('sessions').put(item);
     transaction.oncomplete = () => resolve();
     transaction.onerror = () => reject(transaction.error ?? new Error('Could not replace local data.'));
     transaction.onabort = () => reject(transaction.error ?? new Error('Data replacement was aborted.'));
+    try {
+      for (const store of STORES) transaction.objectStore(store).clear();
+      transaction.objectStore('kv').put({ key: 'profile', value: data.profile });
+      for (const record of preserved.values()) transaction.objectStore('kv').put(record);
+      for (const item of data.completions) transaction.objectStore('completions').put(item);
+      for (const item of data.attempts) transaction.objectStore('attempts').put(item);
+      for (const item of data.vocabulary) transaction.objectStore('vocabulary').put(item);
+      for (const item of data.sessions) transaction.objectStore('sessions').put(item);
+    } catch (error) {
+      // A synchronous failure (e.g. an item without the store's keyPath) must abort,
+      // otherwise the queued clear() requests would wipe existing data.
+      try {
+        transaction.abort();
+      } catch {
+        // The transaction may already have finished aborting.
+      }
+      reject(error);
+    }
+  });
+}
+
+/**
+ * Atomically records a lesson completion and the vocabulary it introduces.
+ * Uses `add` for the completion record, so a completion that already exists
+ * (same lessonId) aborts the whole transaction instead of awarding XP twice —
+ * even across tabs. Existing vocabulary is kept untouched: finishing a lesson
+ * must not erase review progress of a word the learner already has.
+ * Returns 'exists' when the lesson was already recorded.
+ */
+export async function commitCompletion(completion: unknown, vocabulary: unknown[]): Promise<'added' | 'exists'> {
+  const key = String((completion as { lessonId?: string }).lessonId);
+  if (await getStorageMode() === 'memory') {
+    if (memory.completions.has(key)) return 'exists';
+    memory.completions.set(key, completion);
+    for (const item of vocabulary) {
+      const id = memoryKey('vocabulary', item);
+      if (!memory.vocabulary.has(id)) memory.vocabulary.set(id, item);
+    }
+    return 'added';
+  }
+
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    let outcome: 'added' | 'exists' = 'added';
+    let failure: unknown = null;
+    const transaction = db.transaction(['completions', 'vocabulary'], 'readwrite');
+    const completions = transaction.objectStore('completions');
+    const vocabularyStore = transaction.objectStore('vocabulary');
+    const addRequest = completions.add(completion);
+    addRequest.onerror = () => {
+      if ((addRequest.error as DOMException | null)?.name === 'ConstraintError') {
+        // Deliberate: leave the error unhandled so the transaction aborts and
+        // the vocabulary writes roll back with it.
+        outcome = 'exists';
+        return;
+      }
+      failure = addRequest.error ?? new Error('Could not save the lesson completion.');
+    };
+    for (const item of vocabulary) {
+      const id = (item as { id?: unknown }).id;
+      if (typeof id !== 'string' && typeof id !== 'number') {
+        failure = new Error('Vocabulary item is missing its id.');
+        transaction.abort();
+        continue;
+      }
+      const getRequest = vocabularyStore.get(id);
+      getRequest.onsuccess = () => {
+        // If the completion already exists, the transaction is aborting — do not queue new writes.
+        if (outcome !== 'added' || failure) return;
+        if (getRequest.result === undefined) {
+          try {
+            vocabularyStore.put(item);
+          } catch (error) {
+            failure = error;
+          }
+        }
+      };
+      getRequest.onerror = () => {
+        failure = getRequest.error ?? new Error('Could not check the lesson vocabulary.');
+      };
+    }
+    transaction.oncomplete = () => resolve(outcome);
+    transaction.onabort = () => {
+      if (outcome === 'exists') {
+        resolve('exists');
+        return;
+      }
+      reject(failure ?? transaction.error ?? new Error('Completion was aborted by the browser.'));
+    };
+    transaction.onerror = () => {
+      // Request errors already abort the transaction; this only surfaces unexpected failures.
+      if (outcome !== 'exists' && !failure) failure = transaction.error ?? new Error('Completion transaction failed.');
+    };
   });
 }
 

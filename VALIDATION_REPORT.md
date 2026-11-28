@@ -460,3 +460,39 @@ Ainda não publicado em produção — aguarda integração em `main` e deploy.
 - `npm run typecheck` OK; `npm run lint` OK; **`npm test` 128/128 OK** (25 ficheiros); `npm run build` OK (16 rotas; CI build sem variáveis de ambiente passa — as rotas novas devolvem 503 em vez de rebentar).
 - **Não verificado nesta ronda** (limitações do sandbox): o Neon Auth do projeto (métodos de login ativos, verificação de e-mail, origens permitidas) e a ligação real a `DATABASE_URL` — não há acesso à rede Neon daqui. A validação end-to-end em produção deve ser feita no browser após o merge.
 - As credenciais partilhadas pelo utilizador na conversa **não** foram copiadas para o repositório; o segredo de cookies foi gerado nesta ronda e vive só no Vercel. A password Neon exposta merece ser rodada no painel Neon.
+
+# Auditoria de produto + engenharia (fases 1–4) — 28 nov 2026 (vigésima segunda validação)
+
+Âmbito desta ronda (escolhido pelo utilizador): defeitos críticos, integridade/concorrência/recuperação de persistência, consistência onboarding/personalização/painel “as applicable”, fluxo de lição/exercício e continuidade de aprendizagem. Fases 5–6 (SRS/vocabulário em profundidade, speaking/tutor em profundidade, perf/UX/a11y alargados) ficaram de fora. Sem rebuild de arquitetura; alterações cirúrgicas.
+
+## Defeitos confirmados e corrigidos
+
+- **XP/conclusão duplicada entre separadores**: a verificação de conclusão existente era `getRecord` + `put` em transações separadas — dois separadores podiam passar ambos e atribuir XP em dobro. Novo `commitCompletion` (`lib/db.ts`): conclusão + vocabulário da lição numa única transação readwrite multi-loja; a conclusão usa `add` (falha com `ConstraintError` se já existe) e aborta tudo em vez de duplicar. Vocabulário já existente é **preservado** (não repõe familiaridade/acertos). A conclusão continua a devolver 0 XP quando já existe.
+- **Importação/restauro podia APAGAR os dados locais**: em `replaceAll`, uma falha síncrona de `put` (item sem keyPath, ex.: vocabulário sem `id` vindo de um snapshot remoto ainda não validado) rejeitava a Promise mas deixava as transações de `clear()` correrem — os dados anteriores eram apagados. Corrigido: `try/catch` em volta da construção da transação aborta-a antes de limpar ou rejeita; caminho de memória passou a ser atómico também (constrói os mapas e só depois troca). Coberto por teste de regressão (dados preservados após restauro falhado).
+- **Snapshot remoto (sync pull) não era validado**: a nuvem era aplicada com apenas `normalizeSnapshot` (sem validação de schema) — payload inválido podia rebentar a meio de `replaceAll` (ver defeito anterior). Agora `validateSnapshot` (extraído de `parseSnapshot` em `lib/backup.ts`) corre antes de qualquer escrita, no pull de montagem, em `applyRemoteSnapshot` e em `importSnapshot`.
+- **Backup com datas inválidas aceitava lixo**: `completedAt`, `attempts.timestamp` e `vocabulary.nextReviewAt` passam a exigir datas parseáveis (`isDateString`), além das validações existentes. Backups antigos válidos continuam aceites.
+- **Restauro/importação apagava a ligação à conta**: `replaceAll` limpa a loja `kv` — incluindo `SYNC_FLAG_KEY`/`SYNC_CURSOR_KEY` — pelo que cada importação de backup ou pull da nuvem desligava silenciosamente a sincronização no carregamento seguinte. `replaceAll` aceita `preserveKvKeys`; importação, pull remoto e “aplicar nuvem” preservam a ligação. `resetAll` continua a apagar tudo (incluindo a cópia na nuvem, comportamento documentado).
+- **Falhas de persistência eram sucesso silencioso**: `persist` engolia o erro após o fallback em memória; chamadas críticas nunca sabiam se algo foi mesmo guardado. Agora `persist` volta a lançar após falha total (o banner global mantém-se); todos os call sites foram atualizados (exames, prática, tutor, revisão, vocabulário, definições, onboarding, AppShell) — fire-and-forget com `.catch`, fluxos críticos com estado de erro inline.
+- **Lição: falha no fim = utilizador preso sem feedback**: `finish()` não tinha `catch` — rejeição não tratada, sem UI. Agora a lição mostra um ecrã de bloqueio “Não conseguimos guardar a lição” com a razão, botão “Tentar novamente” (reexecuta `finish()` de forma idempotente — tentativas e XP não duplicam) e “Voltar ao percurso”. Coberto por teste de integração (jsdom).
+- **Erros da lição sem a resposta do utilizador**: `LessonMistake.userAnswer` era sempre `''`. O player guarda as respostas erradas mais recentes por exercício e persiste-as na conclusão; o resumo mostra “A tua resposta: …” a vermelho e “…resposta correta” a verde.
+- **“Erros mais repetidos” no progresso mostrava o slug da lição** (ex.: `numbers-time`): agora resolve o título real via `getLesson` com fallback honesto em texto livre.
+- **Dashboard/estatísticas**: mantido o que já era real (tudo derivado de completions/attempts/vocabulary; nota “Nada aqui é inventado” quando não há tentativas; EmptyStates por secção; locks de lição por `isLessonUnlocked`). Correções pontuais: guarda de divisão por 0 no percentual do percurso; fallback de prompt de erro no dashboard passou a texto legível; resumo da lição só afirma “guardados neste browser” em IndexedDB (em memória, avisa para exportar backup).
+- **IDs de attempts em memória**: `nextMemoryId` agora sobe acima de ids importados — colisão auto-gerada/importado eliminada.
+
+## O que foi verificado e está OK (sem alterações)
+
+- Bloqueio de lições por ordem (URL direta não contorna), XP só na primeira conclusão, streak/derivações determinísticas, backup import → `parseSnapshot` antes de tocar em dados, `replaceAll` atómico em IndexedDB, `storageMode` explícito com aviso global na AppShell, copy PT-PT.
+
+## Testes e verificação (resultados reais desta ronda)
+
+- **`npm test`: 141/141 OK** (28 ficheiros; +13 nesta ronda: `tests/persistence-atomicity.test.ts`, `tests/persistence-failure.test.tsx`, `tests/backup-dates.test.ts`).
+- **`npm run typecheck` OK**; **`npm run lint` OK** (0 erros, 0 warnings); **`npm run build` OK** (16 rotas).
+- Sem browser real nesta ronda: o comportamento visual foi validado por testes de integração e pelo build; a confirmação visual fica para o deploy (merge só com pedido explícito do utilizador).
+
+## Limitações conhecidas (não corrigidas nesta ronda, de propósito)
+
+- Após falha de escrita em disco + latch em memória, as leituras passam a só ver dados em memória durante a sessão (os dados anteriores continuam no IndexedDB; recarregar restaura). Alterar os caminhos de leitura seria uma mudança de arquitetura fora do âmbito.
+- `resetAll` limpa também as chaves de sincronização (comportamento existente, mantido); importar backup agora preserva-as.
+- Refresh a meio da lição perde o progresso em memória dessa sessão (as tentativas já respondidas ficam registadas); não há draft volátil persistido por exercício — feature, não correção.
+- XP/attempts em memória após falha total não sobrevivem a reload (o ecrã de erro diz-se claramente “apenas em memória”).
+- Fases 5–6 (SRS/vocab em profundidade, speaking/tutor, perf/UX/a11y alargados, validação E2E do Neon Auth/sync em produção) continuam pendentes.

@@ -68,7 +68,7 @@ export default function PracticePage() {
       durationMs: Math.min(120_000, Date.now() - startedAt),
       xpAwarded: 0,
       source: 'practice',
-    });
+    }).catch(() => undefined);
   };
 
   const advance = async () => {
@@ -83,18 +83,22 @@ export default function PracticePage() {
     const xp = scenarioXp(correct, scenario.prompts.length);
     setEarnedXp(xp);
     setFinished(true);
-    await recordAttempt({
-      lessonId: scenario.id,
-      exerciseId: `${scenario.id}-complete`,
-      exerciseType: 'sentence',
-      category: scenario.category,
-      correct: correct > 0,
-      userAnswer: `${correct}/${scenario.prompts.length} respostas adequadas`,
-      correctAnswer: scenario.modelAnswers.join(' / '),
-      durationMs: Math.min(600_000, Date.now() - startedAt),
-      xpAwarded: xp,
-      source: 'practice',
-    });
+    try {
+      await recordAttempt({
+        lessonId: scenario.id,
+        exerciseId: `${scenario.id}-complete`,
+        exerciseType: 'sentence',
+        category: scenario.category,
+        correct: correct > 0,
+        userAnswer: `${correct}/${scenario.prompts.length} respostas adequadas`,
+        correctAnswer: scenario.modelAnswers.join(' / '),
+        durationMs: Math.min(600_000, Date.now() - startedAt),
+        xpAwarded: xp,
+        source: 'practice',
+      });
+    } catch {
+      // O aviso global de persistência já informa o utilizador; o XP fica apenas em memória.
+    }
   };
 
   if (!scenario) {

@@ -29,6 +29,7 @@ export default function ReviewPage() {
   const [revealed, setRevealed] = useState(false);
   const [reviewed, setReviewed] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const shownAt = useRef(Date.now());
 
   const examStats = useMemo(
@@ -67,24 +68,33 @@ export default function ReviewPage() {
   const grade = async (quality: ReviewQuality) => {
     if (!current || busy) return;
     setBusy(true);
+    setSaveError(null);
     const updated = reviewVocabulary(current, quality);
     const durationMs = Math.min(300_000, Date.now() - shownAt.current);
     const xp = quality === 'good' || quality === 'easy' ? 1 : 0;
-    await Promise.all([
-      updateVocabulary(updated),
-      recordAttempt({
-        lessonId: current.lessonId ?? 'manual',
-        exerciseId: `review-${current.id}`,
-        exerciseType: 'translation',
-        category: current.context || 'Vocabulário',
-        correct: quality === 'good' || quality === 'easy',
-        userAnswer: current.term,
-        correctAnswer: current.translation,
-        durationMs,
-        xpAwarded: xp,
-        source: 'review',
-      }),
-    ]);
+    try {
+      await Promise.all([
+        updateVocabulary(updated),
+        recordAttempt({
+          lessonId: current.lessonId ?? 'manual',
+          exerciseId: `review-${current.id}`,
+          exerciseType: 'translation',
+          category: current.context || 'Vocabulário',
+          correct: quality === 'good' || quality === 'easy',
+          userAnswer: current.term,
+          correctAnswer: current.translation,
+          durationMs,
+          xpAwarded: xp,
+          source: 'review',
+        }),
+      ]);
+    } catch (error) {
+      setSaveError(error instanceof Error
+        ? `Não foi possível guardar a revisão: ${error.message}`
+        : 'Não foi possível guardar a revisão. Nada foi perdido — tenta novamente.');
+      setBusy(false);
+      return;
+    }
     setQueue((previous) => (previous ? previous.slice(1) : candidates.slice(1)));
     setRevealed(false);
     setReviewed((value) => value + 1);
@@ -168,6 +178,7 @@ export default function ReviewPage() {
                   ) : (
                     <div>
                       <p className="mb-3 text-center text-xs font-bold text-muted">Quão fácil foi lembrar?</p>
+                      {saveError && <p className="mb-3 rounded-2xl border border-danger/30 bg-danger-soft p-3 text-xs font-bold text-danger" role="alert">{saveError}</p>}
                       <div className="grid grid-cols-2 gap-2">
                         {qualityLabels.map((item) => (
                           <button key={item.id} type="button" disabled={busy} onClick={() => void grade(item.id)} className={`rounded-2xl border px-3 py-3 text-left transition hover:-translate-y-0.5 disabled:opacity-50 ${item.style}`}>

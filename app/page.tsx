@@ -73,7 +73,7 @@ export default function DashboardPage() {
     .map((attempt) => {
       const exercise = lessons.flatMap((lesson) => lesson.exercises).find((item) => item.id === attempt.exerciseId);
       return {
-        prompt: exercise ? ('question' in exercise ? exercise.question : exercise.prompt) : attempt.exerciseId,
+        prompt: exercise ? ('question' in exercise ? exercise.question : exercise.prompt) : 'Exercício de uma lição anterior',
         correctAnswer: attempt.correctAnswer,
         explanation: exercise?.explanation ?? 'Revê este ponto na lição correspondente.',
         date: attempt.timestamp,

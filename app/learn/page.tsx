@@ -34,7 +34,7 @@ export default function LearnPage() {
   useEffect(() => setFilter('all'), [profile.targetLanguage]);
   const recommended = recommendLesson(profile, lessons, completions);
   const visible = filter === 'all' ? lessons : lessons.filter((lesson) => lesson.level === filter);
-  const percent = Math.round((completions.length / lessons.length) * 100);
+  const percent = lessons.length > 0 ? Math.round((completions.length / lessons.length) * 100) : 0;
 
   return (
     <div>

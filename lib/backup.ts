@@ -13,6 +13,11 @@ function isString(value: unknown): value is string {
   return typeof value === 'string' && value.length < 5000;
 }
 
+/** Accepts only real, parseable dates — a backup with garbage timestamps would corrupt streaks and ordering. */
+function isDateString(value: unknown): value is string {
+  return isString(value) && !Number.isNaN(Date.parse(value));
+}
+
 function isNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0;
 }
@@ -37,18 +42,13 @@ function validateProfile(value: unknown): Profile {
 }
 
 /** Validates a backup before any existing data is touched. */
-export function parseSnapshot(raw: string): AppSnapshot {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    throw new Error('O ficheiro não contém JSON válido.');
-  }
+export function validateSnapshot(value: unknown): AppSnapshot {
+  const parsed = value;
   if (!isObject(parsed) || parsed.version !== 1 || !Array.isArray(parsed.completions) || !Array.isArray(parsed.attempts) || !Array.isArray(parsed.vocabulary) || !Array.isArray(parsed.sessions)) {
     throw new Error('Formato de backup desconhecido ou incompleto.');
   }
   if (!parsed.completions.every((item) =>
-    isObject(item) && isString(item.lessonId) && isString(item.completedAt) &&
+    isObject(item) && isString(item.lessonId) && isDateString(item.completedAt) &&
     isNumber(item.xpAwarded) && isNumber(item.correctCount) && isNumber(item.totalExercises) &&
     isNumber(item.durationMs) && Array.isArray(item.mistakes))) {
     throw new Error('Existem lições inválidas no ficheiro.');
@@ -72,12 +72,12 @@ export function parseSnapshot(raw: string): AppSnapshot {
   );
   if (!vocabulary.every((item) =>
     isObject(item) && isString(item.id) && isString(item.term) && isString(item.translation) &&
-    isString(item.example) && isString(item.context) && isString(item.nextReviewAt) &&
+    isString(item.example) && isString(item.context) && isDateString(item.nextReviewAt) &&
     isNumber(item.familiarity) && isNumber(item.correctCount) && isNumber(item.incorrectCount))) {
     throw new Error('Existe vocabulário inválido no ficheiro.');
   }
   if (!parsed.attempts.every((item) =>
-    isObject(item) && isString(item.lessonId) && isString(item.exerciseId) && isString(item.timestamp) &&
+    isObject(item) && isString(item.lessonId) && isString(item.exerciseId) && isDateString(item.timestamp) &&
     typeof item.correct === 'boolean' && isNumber(item.durationMs) && isNumber(item.xpAwarded) &&
     ['lesson', 'practice', 'review', 'tutor'].includes(String(item.source)))) {
     throw new Error('Existem tentativas inválidas no ficheiro.');
@@ -96,4 +96,14 @@ export function parseSnapshot(raw: string): AppSnapshot {
     vocabulary: vocabulary as AppSnapshot['vocabulary'],
     sessions: parsed.sessions as AppSnapshot['sessions'],
   };
+}
+
+export function parseSnapshot(raw: string): AppSnapshot {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error('O ficheiro não contém JSON válido.');
+  }
+  return validateSnapshot(parsed);
 }

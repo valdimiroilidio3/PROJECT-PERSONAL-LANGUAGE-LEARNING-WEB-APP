@@ -123,7 +123,12 @@ export default function SettingsPage() {
       setError('Escreve REDEFINIR para confirmar.');
       return;
     }
-    await resetAll();
+    try {
+      await resetAll();
+    } catch (caught) {
+      setError(caught instanceof Error ? `Não foi possível apagar os dados: ${caught.message}` : 'Não foi possível apagar os dados. Tenta novamente.');
+      return;
+    }
     setConfirmation('');
     setMessage('Todos os dados locais foram apagados.');
     setError(null);
@@ -146,33 +151,33 @@ export default function SettingsPage() {
                 id="target-language"
                 className="input"
                 value={profile.targetLanguage}
-                onChange={(event) => void updateProfile({ targetLanguage: event.target.value as LanguageId, recommendedLessonId: undefined })}
+                onChange={(event) => void updateProfile({ targetLanguage: event.target.value as LanguageId, recommendedLessonId: undefined }).catch(() => undefined)}
               >
                 {languages.map((item) => <option key={item.id} value={item.id}>{item.emblem} {item.label}</option>)}
               </select>
             </div>
             <div>
               <label className="label" htmlFor="level">Nível atual</label>
-              <select id="level" className="input" value={profile.level} onChange={(event) => void updateProfile({ level: event.target.value as LearnerLevel })}>
+              <select id="level" className="input" value={profile.level} onChange={(event) => void updateProfile({ level: event.target.value as LearnerLevel }).catch(() => undefined)}>
                 {levels.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
               </select>
             </div>
             <div>
               <label className="label" htmlFor="goal">Objetivo principal</label>
-              <select id="goal" className="input" value={profile.goal} onChange={(event) => void updateProfile({ goal: event.target.value as LearnerGoal })}>
+              <select id="goal" className="input" value={profile.goal} onChange={(event) => void updateProfile({ goal: event.target.value as LearnerGoal }).catch(() => undefined)}>
                 {goals.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
               </select>
             </div>
             <div>
               <label className="label" htmlFor="support-locale">Português de apoio</label>
-              <select id="support-locale" className="input" value={profile.supportLocale ?? 'pt-PT'} onChange={(event) => void updateProfile({ supportLocale: event.target.value as 'pt-PT' | 'pt-BR' })}>
+              <select id="support-locale" className="input" value={profile.supportLocale ?? 'pt-PT'} onChange={(event) => void updateProfile({ supportLocale: event.target.value as 'pt-PT' | 'pt-BR' }).catch(() => undefined)}>
                 <option value="pt-PT">Português europeu</option>
                 <option value="pt-BR">Português brasileiro</option>
               </select>
             </div>
             <div>
               <label className="label" htmlFor="minutes">Meta diária</label>
-              <select id="minutes" className="input" value={profile.dailyGoalMinutes} onChange={(event) => void updateProfile({ dailyGoalMinutes: Number(event.target.value) as 5 | 10 | 15 | 20 })}>
+              <select id="minutes" className="input" value={profile.dailyGoalMinutes} onChange={(event) => void updateProfile({ dailyGoalMinutes: Number(event.target.value) as 5 | 10 | 15 | 20 }).catch(() => undefined)}>
                 {[5, 10, 15, 20].map((value) => <option key={value} value={value}>{value} minutos/dia</option>)}
               </select>
             </div>

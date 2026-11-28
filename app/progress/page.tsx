@@ -223,7 +223,7 @@ export default function ProgressPage() {
             <div className="card space-y-3">
               {analytics.mistakes.map((mistake) => (
                 <div key={mistake.key} className="flex items-start justify-between gap-3 rounded-2xl bg-cream p-3">
-                  <div><p className="text-xs text-muted">Lição: {mistake.prompt}</p><p className="mt-1 font-bold">{mistake.answer}</p></div>
+                  <div><p className="text-xs text-muted">Lição: {getLesson(mistake.prompt)?.title ?? mistake.prompt}</p><p className="mt-1 font-bold">{mistake.answer}</p></div>
                   <Tag tone="red">{mistake.count}×</Tag>
                 </div>
               ))}
