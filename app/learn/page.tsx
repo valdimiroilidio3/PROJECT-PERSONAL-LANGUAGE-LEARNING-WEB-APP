@@ -70,17 +70,16 @@ export default function LearnPage() {
           <p className="text-xs font-extrabold uppercase tracking-wider text-muted">Progresso do percurso</p>
           <p className="mt-1 text-2xl font-black">{completions.length} de {lessons.length} lições</p>
         </div>
-        <div className="min-w-[200px] flex-1"><ProgressBar value={completions.length} max={lessons.length} /></div>
+        <div className="min-w-[200px] flex-1"><ProgressBar value={completions.length} max={lessons.length} label="Progresso do percurso" /></div>
         <p className="text-sm font-black">{percent}%</p>
       </div>
 
-      <div className="no-scrollbar mb-5 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Filtrar por nível">
+      <div className="no-scrollbar mb-5 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filtrar por nível">
         {filters.map((item) => (
           <button
             key={item.id}
             type="button"
-            role="tab"
-            aria-selected={filter === item.id}
+            aria-pressed={filter === item.id}
             onClick={() => setFilter(item.id)}
             className={`shrink-0 rounded-full px-4 py-2 text-xs font-extrabold transition ${filter === item.id ? 'bg-ink text-white' : 'border border-line bg-white text-muted hover:text-ink'}`}
           >
@@ -112,7 +111,7 @@ export default function LearnPage() {
               <div className="mt-5 flex items-center justify-between gap-3 border-t border-line pt-4">
                 {done ? <Tag tone="green">Concluída</Tag> : unlocked ? <Tag>Disponível</Tag> : <Tag>Bloqueada</Tag>}
                 {unlocked ? (
-                  <Link href={`/lesson/${lesson.id}`} className="btn-primary !px-4 !py-2 text-xs">
+                  <Link href={`/lesson/${lesson.id}`} className="btn-primary !px-4 !py-2 text-xs" aria-label={`${done ? 'Rever' : 'Começar'} lição: ${lesson.title}`}>
                     {done ? 'Rever lição' : 'Começar'}
                   </Link>
                 ) : (
@@ -135,7 +134,7 @@ export default function LearnPage() {
           ].map(([number, title, text]) => (
             <StaggerItem key={number}>
             <div className="h-full rounded-3xl border border-line bg-white p-5">
-              <p className="text-sm font-black text-sun-deep">{number}</p>
+              <p className="text-sm font-black text-sun-ink">{number}</p>
               <p className="mt-1 font-extrabold">{title}</p>
               <p className="mt-1 text-xs leading-relaxed text-muted">{text}</p>
             </div>

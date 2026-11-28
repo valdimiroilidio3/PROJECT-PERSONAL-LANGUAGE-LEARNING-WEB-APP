@@ -153,7 +153,7 @@ See `DESIGN_SYSTEM.md` for the documented colour, typography, spacing, radius, e
 
 ## Accessibility
 
-Keyboard and screen-reader support is built in: a skip link to the main content, labelled progress bars, landmark navigation (`nav`/`main`) with `aria-current` on the active item, semantic `fieldset`/`legend` question groups in the exam runner, `aria-pressed` toggles/filters, a labelled countdown timer, focus moved to the exam heading when a run starts, visible focus outlines, and `prefers-reduced-motion` respected by all animation (including the confetti). Decorative icons and illustrations are hidden from assistive technology.
+Keyboard and screen-reader support is built in: a skip link to the main content, labelled progress bars, landmark navigation (`nav`/`main`) with `aria-current` on the active item, semantic `fieldset`/`legend` question groups in the exam runner, `aria-pressed` toggles/filters, a labelled countdown timer, `role="log"` for the tutor conversation with `aria-live`, labelled lesson answer input, named lesson links (“Começar lição: …”), focus moved to the exam heading when a run starts, visible focus outlines, and `prefers-reduced-motion` respected by all animation (including the confetti). Decorative icons and illustrations are hidden from assistive technology. Text colours pass WCAG AA: `muted` (`#68675F`), `success` (`#2C7A4E`), `danger` (`#BC4334`) and `sun-ink` (`#7A6800`, for gold emphasis text) all clear 4.5:1 on white and on the soft backgrounds used across the app.
 
 ## Design notes
 
