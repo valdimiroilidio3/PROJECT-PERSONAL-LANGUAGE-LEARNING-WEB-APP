@@ -419,3 +419,24 @@ Ainda não publicado em produção — aguarda integração em `main` e deploy.
 ## Verificação
 
 - typecheck, lint e **103 testes** OK; build OK (13 rotas).
+
+# Reconstrução do onboarding — 28 nov 2026 (vigésima validação)
+
+## O que foi feito
+
+- **Novo fluxo de onboarding em 9 passos** (`/onboarding`): boas-vindas (“Vamos aprender uma nova língua?”, CTA “Vamos começar”), língua-alvo, objetivo, nível autoavaliado, fonte de aquisição (opcional), desafios (multiseleção, persistida), compromisso diário (5/10/15/20 min), plano gerado a partir das escolhas reais e ecrã “pronto”.
+- **Um ecrã por pergunta**, PT-PT, mobile-first (360–430px) com largura máxima em desktop, barra de progresso com `role="progressbar"` e botão Voltar que preserva respostas, CTA fixo no fundo com `env(safe-area-inset-bottom)`, desativado enquanto obrigatórios falham, opcionais ignoráveis (fonte e desafios), foco visível herdado do `globals.css`, `prefers-reduced-motion` respeitado (Framer Motion `useReducedMotion`), sem temporizadores a forçar avanço.
+- **Persistência local e retomável**: rascunho validado e tipado guardado na store `kv` (chave `onboarding-draft`) a cada alteração; recarregar a página retoma onde ficou; rascunho corrompido é rejeitado pelo validador; compleção só marca `onboarded: true` após escrita do perfil e confirmação `getStorageMode() === 'indexeddb'`; se falhar, erro acionável no ecrã (“Tentar novamente” / “Continuar mesmo assim”) e o rascunho **não** é apagado; clique duplo no CTA final bloqueado por ref.
+- **Sem dados inventados**: só pacotes com lições reais são listados (en, es, fr, it, de, nl, javascript, python — JA/ZH/PT ficam de fora por não terem conteúdo); primeira lição real via `lessonsFor`; nível autoavaliado mapeado ao modelo existente com honestidade (sem claims de avaliação CEFR); plano sem estatísticas/previsões falsas; fonte fica só no dispositivo, sem analytics/tracking novos.
+- **Nível** apresentado como autoavaliação honesta; **promessas** de fluência não são feitas.
+- **Plano** mostra língua/nível/objetivo/minutos, primeira lição real (título, objetivo, nº exercícios, minutos) e focos derivados dos desafios escolhidos (máx. 3).
+- **Módulos novos**: `lib/onboarding.ts` (passos, packs, rascunho+validador, helpers), `components/onboarding/{OnboardingProgress,SelectionCard,PlanSummary}.tsx`.
+- **`lib/types.ts`**: `Profile.challenges?` e `Profile.acquisitionSource?` (export/import de backup passa os campos adicionais; validação de backup continua a aceitar perfis antigos sem esses campos).
+- **Testes novos** (`tests/onboarding.test.ts` 7 casos, `tests/onboarding-flow.test.tsx` 5 casos): validação de obrigatórios, multiseleção com toggle, navegação Voltar a preservar respostas, retoma após recarregar, saltar opcionais, falha de persistência → erro no ecrã + continuar mesmo assim, conclusão → `/`, duplicação bloqueada.
+- **115 testes** (23 ficheiros, antes 103/21). README e CI atualizados (115 testes).
+
+## Verificação
+
+- `npm run typecheck` OK; `npm run lint` OK; **`npm test` 115/115 OK** (23 ficheiros); `npm run build` OK (13 rotas).
+- Sem verificação em browser real nesta ronda — comportamento visual deduzido de testes de integração (jsdom) e do build; a validação visual deve ser feita no deploy.
+- Reclamação pendente do utilizador (“muitos erros nas definições, demasiada informação, simplifica”) **não** foi tratada nesta ronda — ver PR.
