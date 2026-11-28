@@ -42,7 +42,7 @@ export default function ProgressPage() {
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatTile label="Tempo de estudo" value={`${analytics.studyMinutes} min`} hint="Tempo registado em lições e prática" icon={<Clock3 size={17} className="text-muted" />} />
-        <StatTile label="Lições concluídas" value={analytics.completedLessons} hint="Cada lição conta uma vez" icon={<BarChart3 size={17} className="text-sun-deep" />} />
+        <StatTile label="Lições concluídas" value={analytics.completedLessons} hint="Cada lição conta uma vez" icon={<BarChart3 size={17} className="text-sun-ink" />} />
         <StatTile label="Vocabulário ativo" value={analytics.vocabularyLearned} hint={`de ${vocabulary.length} palavras guardadas`} icon={<Award size={17} className="text-success" />} />
         <StatTile label="Precisão" value={`${analytics.accuracy}%`} hint={`${analytics.totalAttempts} respostas registadas`} icon={<Trophy size={17} className="text-danger" />} />
       </div>
@@ -99,7 +99,7 @@ export default function ProgressPage() {
             badge.earned ? (
               <motion.div key={badge.id} {...popIn(index * 0.05)} className="rounded-3xl border border-sun bg-sun-soft p-5">
                 <div className="flex items-start justify-between gap-3">
-                  <Award size={22} className="text-sun-deep" />
+                  <Award size={22} className="text-sun-ink" />
                   <Tag tone="green">Conquistada</Tag>
                 </div>
                 <p className="mt-3 font-black">{badge.title}</p>
@@ -138,7 +138,7 @@ export default function ProgressPage() {
                 <div key={stats.examId} className="card flex flex-col">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sun-soft text-sun-deep"><GraduationCap size={22} /></span>
+                      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sun-soft text-sun-ink"><GraduationCap size={22} /></span>
                       <div>
                         <p className="font-extrabold">Simulado {stats.level}</p>
                         <p className="text-[11px] text-muted">{stats.total} questões · com cronómetro · aprovação ≥ {exams.find((item) => item.id === stats.examId)?.passPercent}%</p>

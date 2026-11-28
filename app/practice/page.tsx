@@ -177,7 +177,7 @@ export default function PracticePage() {
             </div>
             <Link href="/tutor" className="btn-ghost !px-3 !py-2 text-xs">Continuar com o tutor</Link>
           </div>
-          <div className="mt-5"><ProgressBar value={step} max={scenario.prompts.length} /></div>
+          <div className="mt-5"><ProgressBar value={step} max={scenario.prompts.length} label="Progresso da situação" /></div>
           <p className="mt-5 text-xs font-extrabold uppercase tracking-wider text-muted">Resposta {step + 1} de {scenario.prompts.length}</p>
           <p className="mt-2 text-xl font-black">{scenario.prompts[step]}</p>
           <p className="mt-1 text-sm text-muted">{scenario.translations[step]}</p>

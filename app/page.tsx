@@ -93,7 +93,7 @@ export default function DashboardPage() {
             <p className="mt-3 max-w-md text-sm text-white/70">
               Meta de hoje: <strong className="text-white">{analytics.todayXp} / {xpGoal} XP</strong> · {profile.dailyGoalMinutes} minutos de estudo
             </p>
-            <div className="mt-4 max-w-md"><ProgressBar value={analytics.todayXp} max={xpGoal} /></div>
+            <div className="mt-4 max-w-md"><ProgressBar value={analytics.todayXp} max={xpGoal} label="Meta diária de XP" /></div>
             <Link href={`/lesson/${recommended.id}`} className="btn-primary mt-6">
               Continuar a aprender <ArrowRight size={16} />
             </Link>
@@ -107,7 +107,7 @@ export default function DashboardPage() {
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {[
           { label: 'Sequência', value: `${analytics.streak} dias`, hint: 'Dias consecutivos com atividade', delay: 0, icon: <Flame size={17} className="text-danger" /> },
-          { label: 'XP total', value: analytics.totalXp, hint: 'Lições, prática e revisões', delay: 1, icon: <Trophy size={17} className="text-sun-deep" /> },
+          { label: 'XP total', value: analytics.totalXp, hint: 'Lições, prática e revisões', delay: 1, icon: <Trophy size={17} className="text-sun-ink" /> },
           { label: 'Estudo', value: `${analytics.studyMinutes} min`, hint: 'Tempo guardado nas sessões', delay: 2, icon: <Clock3 size={17} className="text-muted" /> },
           { label: 'Lições', value: analytics.completedLessons, hint: `de ${lessons.length} disponíveis`, delay: 3, icon: <CheckCircle2 size={17} className="text-success" /> },
           { label: 'Precisão', value: `${analytics.accuracy}%`, hint: `${analytics.totalAttempts} respostas`, delay: 4, icon: <CheckCircle2 size={17} className="text-success" /> },
@@ -135,7 +135,7 @@ export default function DashboardPage() {
                 </span>
               </div>
               <p className="flex-1 text-xs leading-relaxed text-muted">{quest.description}</p>
-              <ProgressBar value={quest.progress} max={quest.target} color={quest.completed ? 'bg-success' : 'bg-sun'} />
+              <ProgressBar value={quest.progress} max={quest.target} color={quest.completed ? 'bg-success' : 'bg-sun'} label={`Missão: ${quest.title}`} />
               <p className="text-[11px] font-extrabold text-muted">{quest.progress} / {quest.target} {quest.unit}</p>
             </Link>
           ))}
@@ -156,7 +156,7 @@ export default function DashboardPage() {
                 ? `${league.next.minXp - analytics.totalXp} XP até ${league.next.name}.`
                 : 'Topo da escala pessoal. Continua a praticar para manter o ritmo.'}
             </p>
-            <div className="mt-3"><ProgressBar value={league.progress} max={league.target} /></div>
+            <div className="mt-3"><ProgressBar value={league.progress} max={league.target} label="Progresso na liga pessoal" /></div>
           </div>
           <Image
             src="/images/nori-league.jpg"
@@ -187,7 +187,7 @@ export default function DashboardPage() {
             <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-sun">Desafio do mês · {monthly.monthLabel}</p>
             <h2 className="mt-1 text-2xl font-black">{monthly.title}</h2>
             <p className="mt-1 text-sm leading-relaxed text-white/70">{monthly.description}</p>
-            <div className="mt-3 max-w-md"><ProgressBar value={monthly.progress} max={monthly.target} /></div>
+            <div className="mt-3 max-w-md"><ProgressBar value={monthly.progress} max={monthly.target} label="Desafio do mês" /></div>
             <p className="mt-2 text-[11px] font-extrabold text-white/60">{monthly.progress} / {monthly.target} {monthly.unit}{monthly.completed ? ' · concluído' : ''}</p>
           </div>
           <Link href={monthly.href} className="btn-primary shrink-0">
@@ -216,7 +216,7 @@ export default function DashboardPage() {
                   </Tag>
                 </div>
                 <p className="text-xs leading-relaxed text-muted">{challenge.description}</p>
-                <ProgressBar value={challenge.progress} max={challenge.target} color={challenge.completed ? 'bg-success' : 'bg-sun'} />
+                <ProgressBar value={challenge.progress} max={challenge.target} color={challenge.completed ? 'bg-success' : 'bg-sun'} label={`Desafio: ${challenge.title}`} />
               </Link>
             ))}
           </div>
@@ -353,7 +353,7 @@ export default function DashboardPage() {
                 {examStats.map((stats) => (
                   <div key={stats.examId} className="rounded-2xl border border-line p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="flex items-center gap-2 text-sm font-extrabold"><GraduationCap size={15} className="text-sun-deep" /> Simulado {stats.level}</p>
+                      <p className="flex items-center gap-2 text-sm font-extrabold"><GraduationCap size={15} className="text-sun-ink" /> Simulado {stats.level}</p>
                       {stats.attempts > 0 ? (
                         <Tag tone={stats.passed ? 'green' : 'sun'}>{stats.passed ? 'Aprovado' : `${stats.bestPercent}%`}</Tag>
                       ) : (
@@ -367,7 +367,7 @@ export default function DashboardPage() {
                         `${stats.total} questões · com cronómetro · resultado indicativo`
                       )}
                     </p>
-                    {stats.attempts > 0 && <div className="mt-2"><ProgressBar value={stats.bestCorrect} max={stats.total} color={stats.passed ? 'bg-success' : 'bg-sun'} /></div>}
+                    {stats.attempts > 0 && <div className="mt-2"><ProgressBar value={stats.bestCorrect} max={stats.total} color={stats.passed ? 'bg-success' : 'bg-sun'} label={`Melhor resultado do Simulado ${stats.level}`} /></div>}
                     <Link href="/exames" className="btn-ghost mt-3 w-full !py-2 text-xs">
                       {stats.attempts > 0 ? 'Repetir simulado' : 'Fazer simulado'} <ArrowRight size={13} />
                     </Link>

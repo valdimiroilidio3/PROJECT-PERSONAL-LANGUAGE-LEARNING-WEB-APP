@@ -336,7 +336,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
     <div className="mx-auto max-w-2xl">
       <div className="mb-5 flex items-center gap-4">
         <Link href="/learn" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-white hover:bg-cream" aria-label="Sair da lição"><X size={17} /></Link>
-        <div className="flex-1"><ProgressBar value={index} max={lesson.exercises.length} /></div>
+        <div className="flex-1"><ProgressBar value={index} max={lesson.exercises.length} label="Progresso da lição" /></div>
         <motion.div key={hearts} className="flex items-center gap-1 text-sm font-extrabold" aria-label={`${hearts} corações restantes`} initial={{ scale: 1.45 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 15 }}>
           {[0, 1, 2].map((value) => <Heart key={value} size={18} className={value < hearts ? 'fill-danger text-danger' : 'text-line'} />)}
         </motion.div>
@@ -361,7 +361,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
         {exercise.type === 'dialogue' && (
           <div className="mt-5 space-y-2 rounded-2xl bg-cream p-4">
             {exercise.lines.map((line, lineIndex) => (
-              <p key={lineIndex} className={`text-sm ${lineIndex === exercise.blankIndex && !feedback ? 'font-black text-sun-deep' : ''}`}>
+              <p key={lineIndex} className={`text-sm ${lineIndex === exercise.blankIndex && !feedback ? 'font-black text-sun-ink' : ''}`}>
                 {lineIndex === exercise.blankIndex ? (feedback ? feedback.answer : '____') : line}
               </p>
             ))}
@@ -451,7 +451,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
         {(exercise.type === 'translation' || exercise.type === 'sentence' || exercise.type === 'fill-blank') && (
           <form className="mt-5" onSubmit={(event) => { event.preventDefault(); if (text.trim()) submit(text.trim()); }}>
             <label className="label" htmlFor="answer">A tua resposta</label>
-            <input id="answer" ref={inputRef} value={text} onChange={(event) => setText(event.target.value)} disabled={!!feedback} className="input" placeholder={language.kind === 'programming' ? 'Escreve o código…' : `Escreve em ${language.label.toLowerCase()}…`} autoComplete="off" />
+            <input id="answer" ref={inputRef} aria-label="Resposta" value={text} onChange={(event) => setText(event.target.value)} disabled={!!feedback} className="input" placeholder={language.kind === 'programming' ? 'Escreve o código…' : `Escreve em ${language.label.toLowerCase()}…`} autoComplete="off" />
             {!feedback && <button type="submit" className="btn-primary mt-4 w-full" disabled={!text.trim()}>Verificar resposta</button>}
           </form>
         )}

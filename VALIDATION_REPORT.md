@@ -350,3 +350,18 @@ Ainda não publicado em produção — aguarda integração em `main` e deploy.
 
 - typecheck, lint, testes (19 ficheiros, 93) e build (13 rotas) OK; rotas principais HTTP 200.
 - Nota honesta: o e2e com leitor de ecrã real não foi executado neste sandbox; confirmar com NVDA/VoiceOver no preview.
+
+# Acessibilidade a fundo — 28 nov 2026 (décima quinta validação)
+
+## O que foi feito (todas as rotas)
+
+- **Contraste WCAG AA** revisto token a token: `muted` #77766F→#68675F (antes falhava em cream/sun-soft/soft sobre 4.5), `success` #3FA66B→#2C7A4E (3.05→5.25 em branco), `danger` #E46B5A→#BC4334 (3.21→5.26), novo `sun-ink` #7A6800 para texto/ícones dourados (antes #E8CE00, 1.58:1 → 5.52:1). `sun-deep` mantido só para hover/gráficos; DESIGN_SYSTEM.md atualizado.
+- **Todas as `ProgressBar` nomeadas**: meta diária XP, missões, liga, desafio do mês, desafios da semana, simulados (dashboard e progresso), percurso, lição, cenário de prática, revisão, atividade e categorias.
+- **Dashboard/Aprender/Prática**: filtros do percurso com `role="group"`+`aria-pressed` (era tablist sem tabpanels); links de lição com nome único (“Começar lição: …”); input de resposta da lição com `aria-label`.
+- **Tutor**: seletor de modo com `aria-pressed`; conversa como `role="log" aria-live="polite"` nomeada.
+- Confirmado sem alterações necessárias: onboarding (aria-pressed em todas as escolhas), settings e vocabulário (labels/sr-only), skip link e fieldset/legend (ronda anterior).
+
+## Verificação
+
+- typecheck, lint, testes (19 ficheiros, 93) e build (13 rotas) — OK; rotas principais HTTP 200.
+- Contraste calculado por fórmula WCAG (relativa, luminância linearizada). Teste real com leitor de ecrã continua por fazer neste sandbox.

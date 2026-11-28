@@ -8,14 +8,15 @@ Este documento descreve o sistema visual **já implementado** no projeto. Os tok
 | --- | --- | --- |
 | `sun` | `#FFE500` | Ação principal, destaque, progresso |
 | `sun-deep` | `#E8CE00` | Hover da ação principal |
+| `sun-ink` | `#7A6800` | Ênfase de texto/ícones sobre fundos claros (passa AA) |
 | `sun-soft` | `#FFF9D6` | Superfícies de destaque suaves |
 | `cream` | `#F7F5EF` | Fundo da aplicação |
 | `ink` | `#20201D` | Texto principal e superfícies escuras |
-| `muted` | `#77766F` | Texto secundário |
+| `muted` | `#68675F` | Texto secundário (passa AA em cream, sun-soft, success-soft e danger-soft) |
 | `line` | `#E9E6DD` | Bordas discretas |
 | `white` | `#FFFFFF` | Superfícies de conteúdo |
-| `success` / `success-soft` | `#3FA66B` / `#E8F5EC` | Correção, conquistas |
-| `danger` / `danger-soft` | `#E46B5A` / `#FDECE8` | Erro, eliminação |
+| `success` / `success-soft` | `#2C7A4E` / `#E8F5EC` | Correção, conquistas (passa AA) |
+| `danger` / `danger-soft` | `#BC4334` / `#FDECE8` | Erro, eliminação (passa AA) |
 | `sky` / `lilac` | `#DCEBF7` / `#ECE6F7` | Superfícies informativas ocasionais |
 
 ## Tipografia

@@ -175,7 +175,7 @@ export default function ExamesPage() {
               <h1 className="mt-2 text-2xl font-black">{exam.title}</h1>
               <p className="mt-1 text-sm text-muted">{exam.description}</p>
             </div>
-            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-3xl bg-sun-soft text-sun-deep"><GraduationCap size={30} /></span>
+            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-3xl bg-sun-soft text-sun-ink"><GraduationCap size={30} /></span>
           </div>
 
           <div className="mt-6 grid grid-cols-2 gap-3 text-center text-xs sm:grid-cols-4">

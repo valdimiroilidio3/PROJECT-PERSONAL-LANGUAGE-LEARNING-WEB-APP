@@ -372,7 +372,7 @@ export default function TutorPage() {
               </div>
             </div>
           ) : (
-            <div className="flex-1 space-y-4 py-5" aria-live="polite">
+            <div className="flex-1 space-y-4 py-5" role="log" aria-live="polite" aria-label="Conversa com o tutor">
               {messages.map((message) => (
                 <motion.div key={message.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                   <div className={`max-w-[88%] rounded-3xl px-4 py-3 text-sm sm:max-w-[75%] ${message.role === 'user' ? 'bg-sun text-ink' : 'border border-line bg-cream'}`}>
@@ -535,9 +535,9 @@ function SetupPanel({ scenarios, scenarioId, setScenarioId, personality, setPers
           <div className="mt-4">
             <p className="label">Modo</p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => setMode('offline')} className={`rounded-full px-3 py-1.5 text-xs font-extrabold ${mode === 'offline' ? 'bg-ink text-white' : 'border border-line bg-white text-muted'}`}>Offline</button>
+              <button type="button" onClick={() => setMode('offline')} aria-pressed={mode === 'offline'} className={`rounded-full px-3 py-1.5 text-xs font-extrabold ${mode === 'offline' ? 'bg-ink text-white' : 'border border-line bg-white text-muted'}`}>Offline</button>
               {remoteModes.map((item) => (
-                <button key={item} type="button" onClick={() => setMode(item)} className={`rounded-full px-3 py-1.5 text-xs font-extrabold ${mode === item ? 'bg-ink text-white' : 'border border-line bg-white text-muted'}`}>{item === 'ollama' ? 'Ollama' : 'Compatível'}</button>
+                <button key={item} type="button" onClick={() => setMode(item)} aria-pressed={mode === item} className={`rounded-full px-3 py-1.5 text-xs font-extrabold ${mode === item ? 'bg-ink text-white' : 'border border-line bg-white text-muted'}`}>{item === 'ollama' ? 'Ollama' : 'Compatível'}</button>
               ))}
             </div>
             {remoteModes.length === 0 && <p className="mt-2 text-[11px] leading-relaxed text-muted">Sem modelo configurado. O modo offline funciona sempre.</p>}
