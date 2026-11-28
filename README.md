@@ -15,12 +15,12 @@ Everything works without registration, subscription or a paid API. Learning data
 ```bash
 git clone <repository-url>
 cd PROJECT-PERSONAL-LANGUAGE-LEARNING-WEB-APP
-npm install --legacy-peer-deps
 npm run dev
 ```
 
-> `npm install` (resolução estrita) falha com `ERESOLVE` porque `@neondatabase/auth` (beta)
+> O repositório inclui `.npmrc` com `legacy-peer-deps=true`, porque `@neondatabase/auth` (beta)
 > declara `next >= 16` como peer opcional; o projeto mantém o Next 15 por estabilidade.
+> Sem ele, a resolução estrita falha com `ERESOLVE` (afetou a CI e os builds da Vercel).
 
 Open [http://localhost:3000](http://localhost:3000). The dev server binds to `0.0.0.0`, so it also works behind a proxied preview host.
 

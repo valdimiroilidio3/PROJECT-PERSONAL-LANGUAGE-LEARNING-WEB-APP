@@ -26,11 +26,10 @@ jobs:
           node-version: 22
           cache: npm
 
-      # --legacy-peer-deps: a dependência @neondatabase/auth (beta) declara next>=16
-      # como peer opcional; a resolução estrita falha com ERESOLVE. Mantemos o Next 15,
-      # tal como no desenvolvimento local (npm install --legacy-peer-deps).
+      # .npmrc (committed) sets legacy-peer-deps=true — @neondatabase/auth (beta)
+      # declares next>=16 as an optional peer; strict resolution fails with ERESOLVE.
       - name: Instalar dependências
-        run: npm ci --legacy-peer-deps
+        run: npm ci
 
       - name: Typecheck
         run: npm run typecheck
