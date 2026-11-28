@@ -395,3 +395,14 @@ Ainda não publicado em produção — aguarda integração em `main` e deploy.
 ## Verificação
 
 - typecheck, lint, **93 testes** (19 ficheiros) e build OK; todas as rotas HTTP 200.
+
+# CI com GitHub Actions — 28 nov 2026 (décima oitava validação)
+
+## O que foi feito
+
+- Novo workflow `.github/workflows/ci.yml`: em `push` para `main` e em cada PR para `main` corre checkout, Node 22 com cache npm, `npm ci`, typecheck, lint, **93 testes** e build. Grupo de concorrência por ref (cancela execuções antigas no mesmo ramo).
+- README ganhou secção “CI”.
+
+## Verificação
+
+- YAML escrito à mão; o workflow só é comprovado quando correr no GitHub (primeira execução acompanhará o merge desta PR). Comandos idênticos aos validados localmente (typecheck, lint, 93 testes, build 13 rotas).
