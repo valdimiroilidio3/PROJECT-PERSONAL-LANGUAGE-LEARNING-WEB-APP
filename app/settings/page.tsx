@@ -1,8 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Download, Trash2, Upload, Volume2 } from 'lucide-react';
+import Link from 'next/link';
+import { Cloud, Download, LogIn, LogOut, RefreshCw, Trash2, Upload, Volume2 } from 'lucide-react';
 import { useApp } from '@/components/AppContext';
+import { authClient } from '@/lib/auth-client';
+import { fetchRemoteSnapshot } from '@/lib/sync';
 import { PageHeader, SectionTitle } from '@/components/ui';
 import { createSnapshot, parseSnapshot } from '@/lib/backup';
 import { languages } from '@/lib/languages';
@@ -36,14 +39,35 @@ const goals: { id: LearnerGoal; label: string }[] = [
 ];
 
 export default function SettingsPage() {
-  const { profile, updateProfile, language, allCompletions, allAttempts, allVocabulary, allSessions, importSnapshot, resetAll } = useApp();
+  const { profile, updateProfile, language, allCompletions, allAttempts, allVocabulary, allSessions, importSnapshot, resetAll, syncEnabled, syncState, syncError, lastSyncedAt, enableSync, disableSync, syncNow } = useApp();
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState('');
   const [voices, setVoices] = useState<VoiceDescriptor[]>([]);
   const [currentPersona, setCurrentPersona] = useState<VoicePersonaId>('auto');
   const [preferredUri, setPreferredUri] = useState<string | null>(null);
+  const [activating, setActivating] = useState(false);
+  const [remoteFoundAt, setRemoteFoundAt] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const { data: authSession } = authClient.useSession();
+  const sessionUser = authSession?.user ?? null;
+
+  const startActivation = async () => {
+    if (activating) return;
+    setActivating(true);
+    setError(null);
+    try {
+      const remote = await fetchRemoteSnapshot().catch(() => null);
+      if (remote) {
+        setRemoteFoundAt(remote.updatedAt);
+      } else {
+        await enableSync('keep-local');
+        setMessage('Sincronização ativada — o teu progresso foi enviado para a nuvem.');
+      }
+    } finally {
+      setActivating(false);
+    }
+  };
 
   useEffect(() => {
     setCurrentPersona(voicePersona().id);
@@ -164,6 +188,51 @@ export default function SettingsPage() {
       </div>
 
       <section className="mt-8">
+        <SectionTitle title="Conta e sincronização" />
+        <div className="card text-sm text-muted">
+          {!sessionUser ? (
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <p className="max-w-md leading-relaxed">Cria uma conta para teres o teu progresso sempre contigo, em qualquer dispositivo. Opcional — a app funciona sem ela, só neste browser.</p>
+              <Link href="/entrar" className="btn-primary"><LogIn size={16} /> Entrar / criar conta</Link>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="font-bold text-ink">{sessionUser.email ?? sessionUser.name ?? 'Conta'}{syncEnabled ? ' · sincronizada' : ' · sincronização desativada'}</p>
+                <button type="button" className="btn-ghost !py-2 text-xs" onClick={() => void authClient.signOut()}><LogOut size={14} /> Sair</button>
+              </div>
+
+              {!syncEnabled ? (
+                remoteFoundAt ? (
+                  <div className="rounded-2xl border border-line bg-cream p-4">
+                    <p className="font-bold text-ink">Encontrámos progresso na nuvem ({new Date(remoteFoundAt).toLocaleString('pt-PT')}).</p>
+                    <p className="mt-1 text-xs">Escolhe antes de ativares — só uma versão fica ativa:</p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button type="button" className="btn-primary !py-2 text-xs" onClick={() => void enableSync('use-cloud').then(() => { setRemoteFoundAt(null); setMessage('Progresso da nuvem aplicado neste dispositivo.'); })}><Cloud size={14} /> Usar a versão da nuvem</button>
+                      <button type="button" className="btn-ghost !py-2 text-xs" onClick={() => void enableSync('keep-local').then(() => { setRemoteFoundAt(null); setMessage('Este dispositivo substituiu a nuvem.'); })}>Enviar este dispositivo</button>
+                    </div>
+                    <button type="button" className="mt-3 text-xs font-extrabold text-muted underline hover:text-ink" onClick={() => setRemoteFoundAt(null)}>Cancelar</button>
+                  </div>
+                ) : (
+                  <button type="button" className="btn-primary" disabled={activating} onClick={() => void startActivation()}><Cloud size={16} /> {activating ? 'A verificar…' : 'Ativar sincronização'}</button>
+                )
+              ) : (
+                <div className="space-y-3">
+                  <p className="text-xs" role="status">
+                    {syncState === 'syncing' ? 'A sincronizar…' : syncState === 'error' ? (syncError ?? 'Erro ao sincronizar.') : `Tudo sincronizado${lastSyncedAt ? ` · última: ${new Date(lastSyncedAt).toLocaleString('pt-PT')}` : ''}.`}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className="btn-ghost !py-2 text-xs" onClick={() => void syncNow()}><RefreshCw size={14} /> Sincronizar agora</button>
+                    <button type="button" className="text-xs font-extrabold text-muted underline hover:text-ink" onClick={() => void disableSync()}>Desativar sincronização (fica neste browser)</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="mt-8">
         <SectionTitle title="Backup e restauro" />
         <div className="card">
           <div className="flex flex-wrap gap-3">
@@ -180,7 +249,7 @@ export default function SettingsPage() {
       <section className="mt-8">
         <SectionTitle title="Repor progresso" />
         <div className="rounded-3xl border border-danger/30 bg-danger-soft p-5">
-          <p className="text-sm font-bold">Apaga permanentemente o progresso guardado neste browser.</p>
+          <p className="text-sm font-bold">Apaga permanentemente o progresso guardado neste browser{syncEnabled ? ' — e também a cópia na nuvem' : ''}.</p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <label className="sr-only" htmlFor="confirm-reset">Confirmação</label>
             <input id="confirm-reset" className="input max-w-xs" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} placeholder="Escreve REDEFINIR" />

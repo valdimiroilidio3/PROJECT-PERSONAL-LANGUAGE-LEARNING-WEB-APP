@@ -17,6 +17,16 @@ import {
 import { getLanguage } from '@/lib/languages';
 import { calculateLessonXp } from '@/lib/scoring';
 import { vocabularyFromLesson } from '@/lib/vocabulary';
+import { authClient } from '@/lib/auth-client';
+import {
+  SYNC_CURSOR_KEY,
+  SYNC_FLAG_KEY,
+  decideSync,
+  deleteRemoteSnapshot,
+  fetchRemoteSnapshot,
+  pushRemoteSnapshot,
+  snapshotFromState,
+} from '@/lib/sync';
 import type {
   AppSnapshot,
   Attempt,
@@ -39,6 +49,8 @@ export const defaultProfile: Profile = {
   createdAt: new Date().toISOString(),
 };
 
+export type SyncState = 'idle' | 'syncing' | 'synced' | 'error';
+
 interface AppState {
   ready: boolean;
   profile: Profile;
@@ -48,6 +60,10 @@ interface AppState {
   sessions: TutorSession[];
   storageMode: StorageMode;
   error: string | null;
+  syncEnabled: boolean;
+  syncState: SyncState;
+  syncError: string | null;
+  lastSyncedAt: string | null;
 }
 
 interface CompleteLessonInput {
@@ -69,6 +85,12 @@ interface AppActions {
   importSnapshot: (snapshot: AppSnapshot) => Promise<void>;
   resetAll: () => Promise<void>;
   dismissError: () => void;
+  /** Ativar a sincronização: 'keep-local' envia o progresso local; 'use-cloud' substitui o local pela nuvem. */
+  enableSync: (choice: 'keep-local' | 'use-cloud') => Promise<void>;
+  /** Desativa a sincronização; o progresso local e a cópia na nuvem ficam intactos. */
+  disableSync: () => Promise<void>;
+  /** Força um ciclo de sincronização (puxa da nuvem se for mais recente, senão envia o local). */
+  syncNow: () => Promise<void>;
 }
 
 interface AppContextExtras {
@@ -92,7 +114,22 @@ const initialState: AppState = {
   sessions: [],
   storageMode: 'indexeddb',
   error: null,
+  syncEnabled: false,
+  syncState: 'idle',
+  syncError: null,
+  lastSyncedAt: null,
 };
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+  return Promise.race([promise, new Promise<null>((resolve) => setTimeout(() => resolve(null), ms))]);
+}
+
+/** Aceita os dois formatos que o auth client pode devolver. */
+function sessionUserId(session: unknown): string | null {
+  if (!session || typeof session !== 'object') return null;
+  const root = session as { data?: { user?: { id?: string } } | null; user?: { id?: string } };
+  return root.data?.user?.id ?? root.user?.id ?? null;
+}
 
 function uniqueBy<T>(items: T[], keyOf: (item: T) => string | number): T[] {
   const seen = new Map<string | number, T>();
@@ -119,33 +156,84 @@ function normalizeSnapshot(snapshot: AppSnapshot): AppSnapshot {
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(initialState);
+  const { data: authSession } = authClient.useSession();
+  const signedIn = !!authSession?.user?.id;
   const completingLessons = useRef(new Set<string>());
   const attemptSequence = useRef(0);
+  const latest = useRef(state);
+  latest.current = state;
 
   useEffect(() => {
     let active = true;
     async function load() {
       const mode = await getStorageMode();
       try {
-        const [profile, completions, attempts, vocabulary, sessions] = await Promise.all([
+        const [profile, completions, attempts, vocabulary, sessions, syncEnabled, lastSyncedAt] = await Promise.all([
           readKv<Profile>('profile'),
           getAll<LessonCompletion>('completions'),
           getAll<Attempt>('attempts'),
           getAll<VocabularyItem>('vocabulary'),
           getAll<TutorSession>('sessions'),
+          readKv<boolean>(SYNC_FLAG_KEY).catch(() => undefined),
+          readKv<string>(SYNC_CURSOR_KEY).catch(() => undefined),
         ]);
         if (!active) return;
         const withLanguage = <T extends { languageId?: string }>(items: T[]): T[] =>
           items.map((item) => ({ ...item, languageId: item.languageId ?? 'en' }));
-        setState({
-          ready: true,
+        let local = {
           profile: profile ?? defaultProfile,
           completions: withLanguage(completions),
           attempts: withLanguage(attempts).sort((a, b) => a.timestamp.localeCompare(b.timestamp)),
           vocabulary: withLanguage(vocabulary),
           sessions: withLanguage(sessions),
+        };
+        let syncState: SyncState = 'idle';
+        let syncError: string | null = null;
+        let cursor = lastSyncedAt ?? null;
+        // Sincronização na montagem: se a nuvem for mais recente que o cursor, ela vence
+        // (a base de dados é a fonte da verdade). Timeout de 4s para não bloquear a UI.
+        if (syncEnabled) {
+          try {
+            const session = await withTimeout(authClient.getSession().catch(() => null), 4000);
+            if (sessionUserId(session)) {
+              const remote = await withTimeout(fetchRemoteSnapshot().catch(() => null), 4000);
+              if (remote && decideSync(cursor, remote.updatedAt) === 'pull') {
+                const normalized = normalizeSnapshot(remote.snapshot);
+                await replaceAll({
+                  profile: normalized.profile,
+                  completions: withLanguage(normalized.completions),
+                  attempts: withLanguage(normalized.attempts).sort((a, b) => a.timestamp.localeCompare(b.timestamp)),
+                  vocabulary: withLanguage(normalized.vocabulary),
+                  sessions: withLanguage(normalized.sessions),
+                });
+                local = {
+                  profile: normalized.profile,
+                  completions: withLanguage(normalized.completions),
+                  attempts: withLanguage(normalized.attempts).sort((a, b) => a.timestamp.localeCompare(b.timestamp)),
+                  vocabulary: withLanguage(normalized.vocabulary),
+                  sessions: withLanguage(normalized.sessions),
+                };
+                cursor = remote.updatedAt;
+                await writeKv(SYNC_CURSOR_KEY, cursor).catch(() => undefined);
+                syncState = 'synced';
+              } else if (remote) {
+                syncState = 'synced';
+              }
+            }
+          } catch (error) {
+            syncState = 'error';
+            syncError = error instanceof Error ? error.message : 'Não foi possível sincronizar com a nuvem.';
+          }
+        }
+        setState({
+          ready: true,
+          ...local,
           storageMode: mode,
           error: mode === 'memory' ? 'O armazenamento local não está disponível. O progresso durará apenas esta sessão.' : null,
+          syncEnabled: Boolean(syncEnabled),
+          syncState,
+          syncError,
+          lastSyncedAt: cursor,
         });
       } catch (error) {
         if (!active) return;
@@ -319,6 +407,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const resetAll = useCallback(async () => {
+    const hadSync = latest.current.syncEnabled;
     await persist(() => replaceAll({
       profile: defaultProfile,
       completions: [],
@@ -333,10 +422,149 @@ export function AppProvider({ children }: { children: ReactNode }) {
       attempts: [],
       vocabulary: [],
       sessions: [],
+      ...(hadSync ? { lastSyncedAt: null } : {}),
     }));
+    if (hadSync) {
+      await writeKv(SYNC_CURSOR_KEY, null).catch(() => undefined);
+      try {
+        await deleteRemoteSnapshot();
+      } catch {
+        setState((previous) => ({
+          ...previous,
+          syncState: 'error',
+          syncError: 'Os dados locais foram apagados, mas não foi possível apagar a cópia na nuvem. Tenta novamente nas Definições.',
+        }));
+      }
+    }
   }, [persist]);
 
   const dismissError = useCallback(() => setState((previous) => ({ ...previous, error: null })), []);
+
+  const pushNow = useCallback(async () => {
+    const snapshot = snapshotFromState({
+      profile: latest.current.profile,
+      completions: latest.current.completions,
+      attempts: latest.current.attempts,
+      vocabulary: latest.current.vocabulary,
+      sessions: latest.current.sessions,
+    });
+    setState((previous) => ({ ...previous, syncState: 'syncing', syncError: null }));
+    try {
+      const updatedAt = await pushRemoteSnapshot(snapshot);
+      await writeKv(SYNC_CURSOR_KEY, updatedAt).catch(() => undefined);
+      setState((previous) => ({ ...previous, syncState: 'synced', syncError: null, lastSyncedAt: updatedAt }));
+    } catch (error) {
+      setState((previous) => ({
+        ...previous,
+        syncState: 'error',
+        syncError: error instanceof Error ? error.message : 'Não foi possível sincronizar com a nuvem.',
+      }));
+    }
+  }, []);
+
+  const applyRemoteSnapshot = useCallback(
+    async (rawSnapshot: AppSnapshot) => {
+      const snapshot = normalizeSnapshot(rawSnapshot);
+      await persist(() => replaceAll({
+        profile: snapshot.profile,
+        completions: snapshot.completions,
+        attempts: snapshot.attempts,
+        vocabulary: snapshot.vocabulary,
+        sessions: snapshot.sessions,
+      }));
+      setState((previous) => ({
+        ...previous,
+        profile: snapshot.profile,
+        completions: snapshot.completions,
+        attempts: snapshot.attempts,
+        vocabulary: snapshot.vocabulary,
+        sessions: snapshot.sessions,
+      }));
+    },
+    [persist],
+  );
+
+  const enableSync = useCallback(
+    async (choice: 'keep-local' | 'use-cloud') => {
+      const previousLast = latest.current.lastSyncedAt;
+      setState((prev) => ({ ...prev, syncState: 'syncing', syncError: null }));
+      try {
+        const remote = choice === 'use-cloud' ? await fetchRemoteSnapshot() : null;
+        if (choice === 'use-cloud' && remote) {
+          await applyRemoteSnapshot(remote.snapshot);
+          await writeKv(SYNC_FLAG_KEY, true);
+          await writeKv(SYNC_CURSOR_KEY, remote.updatedAt).catch(() => undefined);
+          setState((prev) => ({ ...prev, syncEnabled: true, syncState: 'synced', syncError: null, lastSyncedAt: remote.updatedAt }));
+          return;
+        }
+        // keep-local (ou nuvem vazia): o dispositivo envia o seu estado
+        const snapshot = snapshotFromState({
+          profile: latest.current.profile,
+          completions: latest.current.completions,
+          attempts: latest.current.attempts,
+          vocabulary: latest.current.vocabulary,
+          sessions: latest.current.sessions,
+        });
+        const updatedAt = await pushRemoteSnapshot(snapshot);
+        await writeKv(SYNC_FLAG_KEY, true);
+        await writeKv(SYNC_CURSOR_KEY, updatedAt).catch(() => undefined);
+        setState((prev) => ({ ...prev, syncEnabled: true, syncState: 'synced', syncError: null, lastSyncedAt: updatedAt ?? previousLast }));
+      } catch (error) {
+        setState((prev) => ({
+          ...prev,
+          syncState: 'error',
+          syncError: error instanceof Error ? error.message : 'Não foi possível ativar a sincronização.',
+        }));
+      }
+    },
+    [applyRemoteSnapshot],
+  );
+
+  const disableSync = useCallback(async () => {
+    await writeKv(SYNC_FLAG_KEY, false).catch(() => undefined);
+    setState((prev) => ({ ...prev, syncEnabled: false, syncState: 'idle', syncError: null }));
+  }, []);
+
+  const syncNow = useCallback(async () => {
+    if (!latest.current.syncEnabled) return;
+    setState((prev) => ({ ...prev, syncState: 'syncing', syncError: null }));
+    try {
+      const cursor = latest.current.lastSyncedAt;
+      const remote = await fetchRemoteSnapshot();
+      if (remote && decideSync(cursor, remote.updatedAt) === 'pull') {
+        await applyRemoteSnapshot(remote.snapshot);
+        await writeKv(SYNC_CURSOR_KEY, remote.updatedAt).catch(() => undefined);
+        setState((prev) => ({ ...prev, syncState: 'synced', syncError: null, lastSyncedAt: remote.updatedAt }));
+        return;
+      }
+      await pushNow();
+    } catch (error) {
+      setState((prev) => ({
+        ...prev,
+        syncState: 'error',
+        syncError: error instanceof Error ? error.message : 'Não foi possível sincronizar com a nuvem.',
+      }));
+    }
+  }, [applyRemoteSnapshot, pushNow]);
+
+  // Envio automático, com debounce de 1.5s, sempre que o estado muda e
+  // a sincronização está ativa. Erros ficam visíveis nas Definições; a UI
+  // local continua a funcionar normalmente (offline-first).
+  const syncEnabled = state.syncEnabled;
+  const syncSignature = [state.profile, state.completions, state.attempts, state.vocabulary, state.sessions];
+  const firstPushRef = useRef(true);
+  useEffect(() => {
+    if (!state.ready || !syncEnabled || !signedIn) return;
+    if (firstPushRef.current) {
+      firstPushRef.current = false; // a montagem já tratou do ciclo pull/push
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void pushNow();
+    }, 1500);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- syncSignature é o conteúdo relevante, não as referências
+  }, [state.ready, syncEnabled, signedIn, ...syncSignature]);
 
   const value = useMemo<AppContextValue>(() => {
     const languageId = state.profile.targetLanguage;
@@ -363,6 +591,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       importSnapshot,
       resetAll,
       dismissError,
+      enableSync,
+      disableSync,
+      syncNow,
     };
   }, [
     state,
@@ -376,6 +607,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     importSnapshot,
     resetAll,
     dismissError,
+    enableSync,
+    disableSync,
+    syncNow,
   ]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

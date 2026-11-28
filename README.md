@@ -2,7 +2,7 @@
 
 Lumio is a private, mobile-first learning app built with Next.js. It teaches several languages and two programming languages with separate curricula, a personal vocabulary notebook with spaced repetition, real-life scenarios, speech practice where it makes sense, and an offline-first tutor with an original yellow robot mascot (Nori).
 
-Everything works without registration, subscription or a paid API. Learning data stays in the browser (IndexedDB) unless you explicitly enable a remote AI model.
+Everything works without registration, subscription or a paid API. Learning data stays in the browser (IndexedDB) by default; an optional account (Neon Auth) can sync it to your Neon Postgres database across devices — nothing is sent until you explicitly enable it.
 
 ## Requirements
 
@@ -15,9 +15,12 @@ Everything works without registration, subscription or a paid API. Learning data
 ```bash
 git clone <repository-url>
 cd PROJECT-PERSONAL-LANGUAGE-LEARNING-WEB-APP
-npm install
 npm run dev
 ```
+
+> O repositório inclui `.npmrc` com `legacy-peer-deps=true`, porque `@neondatabase/auth` (beta)
+> declara `next >= 16` como peer opcional; o projeto mantém o Next 15 por estabilidade.
+> Sem ele, a resolução estrita falha com `ERESOLVE` (afetou a CI e os builds da Vercel).
 
 Open [http://localhost:3000](http://localhost:3000). The dev server binds to `0.0.0.0`, so it also works behind a proxied preview host.
 
@@ -37,7 +40,7 @@ npm start
 | `npm start` | Serves the production build |
 | `npm run typecheck` | Strict TypeScript check with no emit |
 | `npm run lint` | ESLint over `app`, `components`, `lib` and `tests` |
-| `npm test` | Runs 115 unit/integration tests (scoring, XP, analytics, SRS, backup, IndexedDB, full lesson flow, language packs, progress isolation, gamification, weekly and monthly routines, voice ranking, tutor fluency and characters, visual life, content catalogue, sample exams, achievements, the intro splash and the full onboarding flow) |
+| `npm test` | Runs 128 unit/integration tests (scoring, XP, analytics, SRS, backup, IndexedDB, full lesson flow, language packs, progress isolation, gamification, weekly and monthly routines, voice ranking, tutor fluency and characters, visual life, content catalogue, sample exams, achievements, the intro splash, the full onboarding flow and the cloud sync routes/rules) |
 
 ## What is included
 
@@ -79,6 +82,7 @@ npm start
 | Route | Purpose |
 | --- | --- |
 | `/` | Dashboard with real saved metrics, daily challenge and learning path |
+| `/entrar` | Optional account sign-in / sign-up (Neon Auth) — only needed for cloud sync |
 | `/onboarding` | Nine-step guided setup: welcome, target language (only packs with real lessons), goal, self-reported level, optional acquisition source and challenges, daily commitment (5–20 min), a plan generated from the actual choices with the real first lesson, and a completion screen — persisted locally first, with resume-after-reload and failure-safe completion |
 | `/learn` | Full learning path with locked/unlocked lessons |
 | `/lesson/[id]` | Interactive lesson player |
@@ -112,11 +116,34 @@ Notes:
 - If a provider is unavailable, the app shows a clear error and offers to continue the same conversation offline.
 - Ollama must be reachable from the server process. For local development `http://localhost:11434` works; on Vercel use a reachable endpoint or keep the offline mode.
 
+## Optional account and cloud sync (Neon Auth + Postgres)
+
+The app works fully without an account. If you want your progress on every device, sign in on **Settings → Conta e sincronização** (`/entrar`). This uses [Neon Auth](https://neon.tech/) (better-auth) and your own Neon Postgres database.
+
+How it works:
+
+- One row per user in the `lumio_snapshot` table (`user_id` primary key, `snapshot` jsonb with the same payload as a JSON backup, `updated_at`). The table is created idempotently on first use.
+- The cloud is the source of truth once sync is enabled: on load, a newer cloud snapshot replaces the local state; local changes are pushed with a 1.5s debounce. Conflicts are last-writer-wins via `updated_at` (documented in `lib/sync.ts`).
+- **Opt-in**: nothing leaves the browser until you click "Ativar sincronização". If the cloud already has a snapshot, you choose explicitly which side wins.
+- "Apagar todos os dados" (reset) also deletes the cloud copy when sync is active.
+- Sessions are proxied through `/api/auth/*` (your credentials never touch a third party beyond Neon itself).
+
+Environment variables (set in Vercel, never committed):
+
+```env
+NEON_AUTH_BASE_URL=https://<your-neon-auth-host>   # Neon console → branch → Auth
+NEON_AUTH_COOKIE_SECRET=<random-32+-char-secret>   # signs this app's session cookies
+DATABASE_URL=postgresql://...-pooler...neon.tech/...?sslmode=require
+```
+
+Without these, the app builds and runs exactly as before (local-only); `/api/snapshot` and `/api/auth/*` answer `503` and the sign-in page says the account is unavailable instead of failing cryptically.
+
 ## Data and privacy
 
 - IndexedDB stores preferences, lesson completions, exercise attempts, vocabulary, review schedules and tutor sessions in `components/AppContext.tsx` via `lib/db.ts`.
 - If IndexedDB is blocked, the app falls back to session-only memory storage and displays a warning.
 - No learning data is transmitted anywhere by default. Tutor offline mode is entirely local.
+- If you enable the optional account, the snapshot (profile, completions, attempts, vocabulary, sessions) is stored in **your** Neon Postgres, validated on upload by `lib/backup.ts` before anything is replaced.
 - Export/import lives in **Settings**. Imports are validated by `lib/backup.ts` before any data is replaced.
 - Reset requires typing `REDEFINIR`.
 
@@ -139,7 +166,7 @@ tests/               Unit tests
 
 ## CI
 
-GitHub Actions runs on every PR and push to `main` (`.github/workflows/ci.yml`): checkout, Node 22 with npm cache, `npm ci`, typecheck, lint, the 115 tests and a production build. Merging a PR is the only way to production; the CI job must be green first if branch protection is enabled.
+GitHub Actions runs on every PR and push to `main` (`.github/workflows/ci.yml`): checkout, Node 22 with npm cache, `npm ci`, typecheck, lint, the 128 tests and a production build. Merging a PR is the only way to production; the CI job must be green first if branch protection is enabled.
 
 ## Deployment on Vercel
 

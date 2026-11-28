@@ -26,6 +26,8 @@ jobs:
           node-version: 22
           cache: npm
 
+      # .npmrc (committed) sets legacy-peer-deps=true — @neondatabase/auth (beta)
+      # declares next>=16 as an optional peer; strict resolution fails with ERESOLVE.
       - name: Instalar dependências
         run: npm ci
 
