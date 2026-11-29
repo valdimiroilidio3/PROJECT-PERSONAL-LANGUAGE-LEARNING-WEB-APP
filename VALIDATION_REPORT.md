@@ -748,3 +748,30 @@ Branch `arena/7759d58b-project-personal-language-lear` sobre `904767b` (main pó
 - Sem browser: o comportamento de redirect verificado em jsdom (router mock) + revisão de código; não em dispositivo real.
 - `/entrar` permanece acessível por desenho (a sincronização pode restaurar um perfil já configurado).
 - Após concluir o onboarding, o gate abre automaticamente (o estado `onboarded` persiste no perfil local).
+
+---
+
+# A trigésima segunda validação — Auditoria + P0 do gate de onboarding (29 nov 2026)
+
+Rama `arena/7759d58b-project-personal-language-lear` (PR #24). Auditoria real da PR #24 antes de codar.
+
+## Achados da auditoria
+
+- **Defeito P0 confirmado**: com o gate introduzido na PR #24, uma falha de leitura do IndexedDB (bloqueado, cheio, privado) ou o modo memória do `lib/db` era indistinguível de "onboarding por concluir" — um utilizador **existente** com dados válidos caía no `/onboarding` a cada recarregamento. Viola os requisitos do megaprompt: “O onboarding deve ser obrigatório apenas quando a aplicação consegue confirmar que é necessário” e “Não considerar uma falha de leitura como prova de que o onboarding está incompleto”.
+- **Confirmado correto** (sem alterações): `completeLesson` com guarda dupla (ref + `getRecord`) e `commitCompletion` atómico; botão final do onboarding com `submittedRef`, `updateProfile` aguardado antes de navegar e rascunho mantido no modo memória; `/api/snapshot` DELETE com `requireUserId`; testes de clique duplo (`lesson-flow`), pausa de persistência (`persistence-failure`, `lesson-attempt-failure`) e retoma do rascunho (`onboarding-flow`).
+- PR #24 mergeable; CI principal verde (typecheck·lint·testes·build); Kilo fail = não bloqueante (política).
+
+## Corrigido nesta ronda
+
+- `AppContext`: novo estado verificável — `storageIssue` (true só quando o carregamento inicial **não** conseguiu verificar os dados: erro de leitura OU modo memória de arranque) e `memoryFallback` (true quando o aluno escolhe continuar sem armazenamento). `storageIssue` nunca é usado como prova de onboarding em falta.
+- `AppShell`: ecrã de recuperação dedicado (role="alert") — “Não conseguimos abrir o armazenamento local”, instruções claras, **Tentar novamente** (reload) e **Continuar mesmo assim (o progresso perde-se ao fechar)** via `continueInMemory()`. O gate só encaminha para `/onboarding` quando os dados foram lidos e o perfil está mesmo por concluir.
+- `tests/storage-issue.test.tsx` (2): falha de leitura → ecrã de recuperação, **sem** redirect para /onboarding; “Continuar mesmo assim” → sessão em memória + gate correto encaminha para o setup.
+
+## Testes executados (reais)
+
+- typecheck OK · lint 0 avisos · **`npm test`: 220/220 (39 ficheiros)** · build OK (14/14 páginas) · axe sem violações (a11y mantém perfil onboarded semeado + guarda de conteúdo).
+
+## Limitações honestas
+
+- Sem browser: recuperação e redirect verificados em jsdom + revisão de código; não em dispositivo real.
+- O modo memória de arranque (`getStorageMode`) nunca teve leitura real — o ecrã de recuperação é a confirmação pretendida; "Continuar mesmo assim" é explícito.

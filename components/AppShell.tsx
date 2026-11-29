@@ -8,6 +8,7 @@ import {
   ArrowRight,
   BarChart3,
   BookOpen,
+  RefreshCw,
   Flame,
   GraduationCap,
   Home,
@@ -58,12 +59,15 @@ const routeTitles: Array<{ prefix: string; title: string }> = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { ready, profile, completions, attempts, error, dismissError, updateProfile } = useApp();
+  const { ready, profile, completions, attempts, error, dismissError, updateProfile, storageIssue, memoryFallback, continueInMemory } = useApp();
   // Configuração SEMPRE primeiro: sem perfil concluído, nenhuma página interior
   // é mostrada — o aluno é encaminhado para o onboarding. /onboarding e /entrar
   // continuam acessíveis (a primeira é o destino; a segunda permite recuperar
   // a conta e restaurar o perfil sincronizado).
-  const needsSetup = ready && !profile.onboarded && pathname !== '/onboarding' && pathname !== '/entrar';
+  const showStorageIssue = ready && storageIssue && !memoryFallback;
+  // Onboarding só é obrigatório quando os dados foram de facto lidos e o perfil
+  // está em falta/incompleto — uma falha de leitura nunca prova que o setup falta.
+  const needsSetup = ready && !showStorageIssue && !profile.onboarded && pathname !== '/onboarding' && pathname !== '/entrar';
   const xp = completions.reduce((sum, item) => sum + item.xpAwarded, 0)
     + attempts.filter((item) => item.source === 'practice' || item.source === 'review').reduce((sum, item) => sum + item.xpAwarded, 0);
   const streakDays = calculateStreak(buildEvents(completions, attempts));
@@ -167,7 +171,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {!ready || needsSetup ? (
+      {showStorageIssue ? (
+        <div className="flex min-h-[60vh] items-center justify-center px-4" role="alert" aria-label="Armazenamento local indisponível">
+          <div className="max-w-md text-center">
+            <Mascot className="mx-auto h-24 w-24" mood="wink" />
+            <h1 className="mt-4 text-xl font-black">Não conseguimos abrir o armazenamento local</h1>
+            <p className="mt-2 text-sm leading-relaxed text-muted">
+              Os teus dados podem continuar guardados neste dispositivo — esta falha <strong>não apaga nada</strong>.
+              Fecha e reabre a app; se persistir, verifica o espaço disponível do browser ou sai do modo de navegação privada.
+            </p>
+            <button type="button" onClick={() => window.location.reload()} className="btn-primary mt-5 inline-flex">
+              <RefreshCw size={16} /> Tentar novamente
+            </button>
+            <div className="mt-3">
+              <button type="button" onClick={continueInMemory} className="text-xs font-bold text-muted underline hover:text-ink">
+                Continuar mesmo assim (o progresso perde-se ao fechar)
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : !ready || needsSetup ? (
         <div className="flex min-h-[60vh] items-center justify-center" role="status" aria-live="polite">
           <div className="text-center">
             <Mascot className="mx-auto h-24 w-24 animate-pulse" />
