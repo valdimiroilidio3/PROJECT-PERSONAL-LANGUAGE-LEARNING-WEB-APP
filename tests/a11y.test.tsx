@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, render, waitFor } from '@testing-library/react';
 import { useEffect, type ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import axe from 'axe-core';
-import { AppProvider, useApp } from '../components/AppContext';
+import { AppProvider, defaultProfile, useApp } from '../components/AppContext';
+import { replaceAll } from '../lib/db';
 import { AppShell } from '../components/AppShell';
 import HomePage from '../app/page';
 import LearnPage from '../app/learn/page';
@@ -48,6 +49,8 @@ async function waitForReady() {
 
 /** jsdom cannot compute layout, so colour-contrast is audited manually (see VALIDATION_REPORT). */
 async function expectNoViolations(container: HTMLElement) {
+  // Guarda contra auditorias vazias: a página auditada TEM de ter conteúdo real.
+  expect((container.textContent ?? '').trim().length).toBeGreaterThan(40);
   const results = await axe.run(container, {
     rules: { 'color-contrast': { enabled: false } },
   });
@@ -63,6 +66,17 @@ async function expectNoViolations(container: HTMLElement) {
 }
 
 describe('acessibilidade automática (axe-core)', () => {
+  // O gate de onboarding (setup primeiro) exige perfil concluído; semeamos um
+  // perfil onboarded para continuar a auditar as páginas reais — nunca páginas vazias.
+  beforeEach(async () => {
+    await replaceAll({
+      profile: { ...defaultProfile, onboarded: true, targetLanguage: 'en' },
+      completions: [],
+      attempts: [],
+      vocabulary: [],
+      sessions: [],
+    });
+  });
   afterEach(() => cleanup());
 
   it('dashboard não tem violações axe', async () => {

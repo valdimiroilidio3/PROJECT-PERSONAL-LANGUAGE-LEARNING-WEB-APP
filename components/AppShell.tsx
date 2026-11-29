@@ -2,9 +2,10 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
+  ArrowRight,
   BarChart3,
   BookOpen,
   Flame,
@@ -56,7 +57,13 @@ const routeTitles: Array<{ prefix: string; title: string }> = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { ready, profile, completions, attempts, error, dismissError, updateProfile } = useApp();
+  // Configuração SEMPRE primeiro: sem perfil concluído, nenhuma página interior
+  // é mostrada — o aluno é encaminhado para o onboarding. /onboarding e /entrar
+  // continuam acessíveis (a primeira é o destino; a segunda permite recuperar
+  // a conta e restaurar o perfil sincronizado).
+  const needsSetup = ready && !profile.onboarded && pathname !== '/onboarding' && pathname !== '/entrar';
   const xp = completions.reduce((sum, item) => sum + item.xpAwarded, 0)
     + attempts.filter((item) => item.source === 'practice' || item.source === 'review').reduce((sum, item) => sum + item.xpAwarded, 0);
   const streakDays = calculateStreak(buildEvents(completions, attempts));
@@ -67,6 +74,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const match = routeTitles.find((item) => pathname.startsWith(item.prefix));
     document.title = match ? match.title : 'Lumio — Aprende todos os dias';
   }, [pathname]);
+
+  useEffect(() => {
+    if (needsSetup) router.replace('/onboarding');
+  }, [needsSetup, router]);
 
   return (
     <div className="min-h-screen lg:pl-64">
@@ -156,23 +167,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {!ready ? (
+      {!ready || needsSetup ? (
         <div className="flex min-h-[60vh] items-center justify-center" role="status" aria-live="polite">
           <div className="text-center">
             <Mascot className="mx-auto h-24 w-24 animate-pulse" />
-            <p className="mt-3 text-sm font-bold text-muted">A preparar o teu espaço…</p>
+            <p className="mt-3 text-sm font-bold text-muted">{needsSetup ? 'Vamos configurar o teu Lumio — são só 2 minutos…' : 'A preparar o teu espaço…'}</p>
+            {needsSetup && (
+              <Link href="/onboarding" className="btn-primary mt-4 inline-flex">Configurar agora <ArrowRight size={16} /></Link>
+            )}
           </div>
         </div>
       ) : (
-        <>
-          {!profile.onboarded && pathname !== '/onboarding' && (
-            <div className="mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-sun-soft px-4 py-3 text-sm lg:mx-8">
-              <p className="font-semibold">Ainda não configuraste o teu perfil. Leva menos de 2 minutos.</p>
-              <Link href="/onboarding" className="btn-primary !py-2">Configurar agora</Link>
-            </div>
-          )}
-          <main id="conteudo-principal" tabIndex={-1} className="mx-auto w-full max-w-5xl px-4 pb-28 pt-6 outline-none sm:px-6 lg:pb-12 lg:pt-10">{children}</main>
-        </>
+        <main id="conteudo-principal" tabIndex={-1} className="mx-auto w-full max-w-5xl px-4 pb-28 pt-6 outline-none sm:px-6 lg:pb-12 lg:pt-10">{children}</main>
       )}
 
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-white/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Navegação inferior">

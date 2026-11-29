@@ -724,3 +724,27 @@ Branch `arena/dc925e4a-project-personal-language-lear` sobre `b1dcc26` (main pó
 - A classificação de erros usa apenas `exerciseType`; sub-categorias sem suporte de dados (ex.: “listening vs. vocabulário auditivo”) ficam de fora por desenho.
 - `/progress` e o cartão “O teu próximo passo” do dashboard partilham a mesma lógica; o dashboard não foi redesenhado nesta ronda (fora do âmbito pedido).
 - Sem alterações a dados guardados: itens antigos sem `history` continuam válidos (estado conservador).
+
+---
+
+# A trigésima primeira validação — Configuração primeiro (gate de onboarding) (29 nov 2026)
+
+Branch `arena/7759d58b-project-personal-language-lear` sobre `904767b` (main pós-PR #23). Pedido do utilizador (screenshot mobile de `/review` com o aviso "Ainda não configuraste o teu perfil"): a configuração — a escolha de o que quer estudar, o porquê e o nível — tem de vir primeiro.
+
+## Implementado
+
+- **Gate obrigatório no `AppShell`**: sem `profile.onboarded`, nenhuma página interior renderiza — o aluno é encaminhado (`router.replace`) para `/onboarding`. Só `/onboarding` (destino) e `/entrar` (recuperar a conta e restaurar o perfil sincronizado) ficam acessíveis.
+- O aviso dispensável no topo foi substituído por um estado de ecrã inteiro acessível (`role="status"`) com CTA "Configurar agora" (funciona mesmo sem navegação SPA).
+- A ordem do wizard do onboarding já corresponde ao pedido (idioma — o que quer estudar → objetivo — o porquê → nível), pelo que não foi alterada; o passo de boas-vindas mantém-se como entrada do próprio setup.
+- Testes axe continuam a auditar as páginas reais: perfil onboarded semeado antes de cada auditoria (`replaceAll`) e **guarda contra auditorias vazias** (`textContent` mínimo > 40 caracteres) em `expectNoViolations`.
+- Novo teste `tests/onboarding-gate.test.tsx` (4): redirect com conteúdo protegido escondido + CTA funcional; `/onboarding` e `/entrar` acessíveis; com perfil concluído tudo renderiza.
+
+## Testes executados (reais)
+
+- typecheck OK · lint 0 avisos · **`npm test`: 218/218 (38 ficheiros)** · `next build` OK (14/14 páginas) · axe 7 superfícies sem violações (com a nova guarda de conteúdo).
+
+## Limitações honestas
+
+- Sem browser: o comportamento de redirect verificado em jsdom (router mock) + revisão de código; não em dispositivo real.
+- `/entrar` permanece acessível por desenho (a sincronização pode restaurar um perfil já configurado).
+- Após concluir o onboarding, o gate abre automaticamente (o estado `onboarded` persiste no perfil local).

@@ -83,7 +83,7 @@ npm start
 | --- | --- |
 | `/` | Dashboard with real saved metrics, daily challenge and learning path |
 | `/entrar` | Optional account sign-in / sign-up (Neon Auth) — only needed for cloud sync |
-| `/onboarding` | Nine-step guided setup: welcome, target language (only packs with real lessons), goal, self-reported level, optional acquisition source and challenges, daily commitment (5–20 min), a plan generated from the actual choices with the real first lesson, and a completion screen — persisted locally first, with resume-after-reload and failure-safe completion |
+| `/onboarding` | Nine-step guided setup: welcome, target language (only packs with real lessons), goal, self-reported level, optional acquisition source and challenges, daily commitment (5–20 min), a plan generated from the actual choices with the real first lesson, and a completion screen — persisted locally first, with resume-after-reload and failure-safe completion. **Mandatory first:** until the profile is configured, every interior page redirects here (only `/onboarding` and `/entrar` stay reachable) |
 | `/learn` | Gamified learning map (“Mapa do curso”): etapas/unidades numeradas com estado, secções expansíveis, winding path with lesson nodes (locked/current/available/completed with real stars), Lumi guidance, next verifiable achievement, unit chests unlocked by completion — plus the Smart Learning strip (“Continuar aprendizagem” / “Rever palavras” / “Consolidar uma dificuldade”, with the mandatory lesson always visible) |
 | `/lesson/[id]` | Interactive lesson player |
 | `/practice` | Real-life scenarios |
