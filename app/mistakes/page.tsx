@@ -234,7 +234,7 @@ export default function MistakesPage() {
   return (
     <div className="mx-auto max-w-2xl">
       <div className="mb-5 flex items-center gap-4">
-        <button type="button" onClick={() => setPhase('setup')} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-white hover:bg-cream" aria-label="Sair da prática"><X size={17} /></button>
+        <button type="button" onClick={() => setPhase('setup')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-white hover:bg-cream" aria-label="Sair da prática"><X size={17} /></button>
         <div className="flex-1"><ProgressBar value={index} max={queue.length} label="Progresso da prática" /></div>
       </div>
       <p className="mb-3 text-xs font-extrabold uppercase tracking-wider text-muted" aria-live="polite">{progressLabel}</p>
@@ -276,14 +276,14 @@ export default function MistakesPage() {
             <div className="flex min-h-14 flex-wrap items-center gap-2 rounded-2xl border border-dashed border-line bg-cream p-3">
               {order.length === 0 && <span className="text-xs text-muted">Toca nas palavras para montar a frase…</span>}
               {order.map((wordIndex) => (
-                <button key={wordIndex} type="button" disabled={!!feedback} onClick={() => setOrder((previous) => previous.filter((value) => value !== wordIndex))} className="rounded-xl border border-line bg-white px-3 py-2 text-sm font-bold">
+                <button key={wordIndex} type="button" disabled={!!feedback} onClick={() => setOrder((previous) => previous.filter((value) => value !== wordIndex))} className="rounded-xl border border-line bg-white px-3 py-3 text-sm font-bold">
                   {exercise.words[wordIndex]}
                 </button>
               ))}
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               {shuffledWords.map(({ word, wordIndex }) => (
-                <button key={wordIndex} type="button" disabled={!!feedback || order.includes(wordIndex)} onClick={() => setOrder((previous) => [...previous, wordIndex])} className="rounded-2xl border border-line bg-white px-4 py-2.5 text-sm font-bold transition hover:border-ink/40 disabled:opacity-40">
+                <button key={wordIndex} type="button" disabled={!!feedback || order.includes(wordIndex)} onClick={() => setOrder((previous) => [...previous, wordIndex])} className="rounded-2xl border border-line bg-white px-4 py-3 text-sm font-bold transition hover:border-ink/40 disabled:opacity-40">
                   {word}
                 </button>
               ))}
@@ -324,7 +324,7 @@ export default function MistakesPage() {
 
         {'options' in exercise && (
           <div className="mt-5 space-y-2">
-            {exercise.options.map((option) => {
+            {exercise.options.map((option, optionIndex) => {
               const chosenRight = feedback && option === feedback.correctAnswer;
               return (
                 <button
@@ -336,8 +336,11 @@ export default function MistakesPage() {
                     feedback && chosenRight ? 'border-success bg-success-soft text-success' : 'border-line bg-white hover:border-ink/40'
                   }`}
                 >
-                  {option}
-                  {feedback && chosenRight && <CheckCircle2 size={17} />}
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current text-[11px] font-black opacity-70">{String.fromCharCode(65 + optionIndex)}</span>
+                    <span>{option}</span>
+                  </span>
+                  {feedback && chosenRight && <CheckCircle2 size={17} className="shrink-0" />}
                 </button>
               );
             })}

@@ -13,6 +13,7 @@ import TutorPage from '../app/tutor/page';
 import SettingsPage from '../app/settings/page';
 import OnboardingPage from '../app/onboarding/page';
 import { LessonPlayer } from '../components/LessonPlayer';
+import MistakesPage from '../app/mistakes/page';
 import { getLesson } from '../lib/content';
 import type { Lesson } from '../lib/types';
 
@@ -96,6 +97,43 @@ describe('acessibilidade automática (axe-core)', () => {
   it('revisão de vocabulário não tem violações axe', async () => {
     currentPath = '/review';
     const { container } = renderAudited(<ReviewPage />);
+    await waitForReady();
+    await expectNoViolations(container);
+  }, 20_000);
+
+  it('praticar erros (/mistakes) sem erros pendentes não tem violações axe', async () => {
+    currentPath = '/mistakes';
+    const { container } = renderAudited(<MistakesPage />);
+    await waitForReady();
+    await expectNoViolations(container);
+  }, 20_000);
+
+  it('praticar erros (/mistakes) com fila pendente não tem violações axe', async () => {
+    await replaceAll({
+      profile: { ...defaultProfile, onboarded: true, targetLanguage: 'en' },
+      completions: [],
+      attempts: [
+        {
+          id: 1,
+          languageId: 'en',
+          lessonId: 'greetings',
+          exerciseId: 'greetings-e1',
+          exerciseType: 'multiple-choice',
+          category: 'Conversação',
+          timestamp: '2026-11-29T10:00:00.000Z',
+          correct: false,
+          userAnswer: 'Good night',
+          correctAnswer: 'Good morning',
+          durationMs: 1200,
+          xpAwarded: 0,
+          source: 'lesson',
+        },
+      ],
+      vocabulary: [],
+      sessions: [],
+    });
+    currentPath = '/mistakes';
+    const { container } = renderAudited(<MistakesPage />);
     await waitForReady();
     await expectNoViolations(container);
   }, 20_000);

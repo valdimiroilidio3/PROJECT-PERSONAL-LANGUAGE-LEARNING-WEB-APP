@@ -81,11 +81,11 @@ body {
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-sun px-5 py-3 text-sm font-extrabold text-ink transition hover:bg-sun-deep active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-sun px-5 py-3 text-sm font-extrabold text-ink transition hover:bg-sun-deep active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-full border border-line bg-white px-5 py-2.5 text-sm font-bold text-ink transition hover:border-ink/30 hover:bg-cream disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-line bg-white px-5 py-3 text-sm font-bold text-ink transition hover:border-ink/30 hover:bg-cream disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .pill {

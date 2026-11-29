@@ -899,3 +899,31 @@ Rama `arena/779eccd1-project-personal-language-lear` (base `7651f7e`, main atual
 - Sessão de prática não atribui XP por desenho (é revisão); também não atualiza o SRS de vocabulário (opera ao nível do exercício, não da palavra).
 - Os padrões de interação foram adaptados (não extraídos) de `LessonPlayer` — um componente partilhado `ExerciseAnswer` evitaria duplicação, mas tocar o ficheiro crítico sem benefício direto foi evitado; ficou documentado como dívida técnica.
 - `/practice` (cenários de roleplay) e `/mistakes` (re-prática de exercícios) são complementares, não duplicados.
+
+---
+
+# A trigésima sétima validação — Polimento de exercícios e estados (FASE 2/7) (29 nov 2026)
+
+Rama `arena/209b446e-project-personal-language-lear` (base `d607e2e`, main atual). Fatia 3 do MEGAPROMPT 3. Mudanças pequenas, verificáveis e sem reconstrução.
+
+## Melhorias
+
+- **Alvos de toque ≥44px**: `.btn-primary` e `.btn-ghost` com `min-h-[44px]` (btn-ghost era ~36–40px); botões X de saída da lição/prática passaram de `h-9 w-9` para `h-11 w-11`; chips de ordem das palavras `py-2/py-2.5` → `py-3`.
+- **Opções com letra (A, B, C…)**: distintivo decorativo (`aria-hidden`, fica fora do nome acessível — o nome do botão continua a ser a opção), melhor hierarquia e "varredura" visual nas escolhas (lição e `/mistakes`, sempre a primeira coluna).
+- **Reduced-motion coerente**: animações framer restantes (cartão do exercício, painel de feedback, corações, barras de competência no resumo) passam a respeitar `useReducedMotion()` (o `Confetti` já regressava `null` sozinho).
+- **Estado de gravação visível**: no passo final, "Ver resultado" mostra **"A guardar…"** e desativa-se enquanto a conclusão persiste — o guard de reentrada (`finishing`) já existia; agora é percetível. O ecrã de falha ("Não conseguimos guardar a lição") permanece com "Tentar novamente".
+- **axe-core em `/mistakes`**: 2 auditorias novas (fila vazia e fila com 1 erro pendente). A suíte a11y passou de 7 para 9 testes.
+
+## Não mudou (deliberado)
+
+- Design system (`:focus-visible` 3px ink, reduced-motion global, skip-link, `prefers-reduced-motion`) já era sólido — auditado, sem alterações.
+- Sem confetti em repetições (xp = 0) mantém-se; sem animações com delays artificiais; sem alterações de conteúdo ou XP.
+
+## Testes executados (reais)
+
+- typecheck OK · lint 0 avisos · **`npm test`: 260/260 (45 ficheiros)** (258 + 2 a11y) · build OK (15/15).
+
+## Limitações honestas
+
+- **Sem browser/screenshots** — foco visível, distintivos e estados foram verificados por testes e build, não por dispositivo real; confirmar 44px reais e contraste em ecrã físico continua recomendado.
+- O distintivo de letra é visual — quem usa leitor de ecrã navega pelas opções normalmente (por desenho, não há letras duplicadas no nome acessível).
