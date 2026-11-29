@@ -181,12 +181,26 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
       const completedIds = new Set(completions.map((item) => item.lessonId));
       const closingUnit = buildJourney(lessonsFor(profile.targetLanguage))
         .find((unit) => unit.lessons.some((item) => item.id === lesson.id));
+      let milestoneUnitId: string | null = null;
       if (closingUnit) {
         const wasComplete = closingUnit.lessons.every((item) => completedIds.has(item.id));
         const isComplete = closingUnit.lessons.every((item) => completedIds.has(item.id) || item.id === lesson.id);
-        setUnitMilestone(!wasComplete && isComplete ? closingUnit.title : null);
+        const justClosed = !wasComplete && isComplete;
+        milestoneUnitId = justClosed ? closingUnit.id : null;
+        setUnitMilestone(justClosed ? closingUnit.title : null);
       } else {
         setUnitMilestone(null);
+      }
+      // Celebração da vez no percurso: só quando esta conclusão foi mesmo
+      // guardada (xp > 0, nunca em revisão/repetição nem em falha de escrita).
+      try {
+        if (xp > 0) {
+          window.sessionStorage.setItem('lumio.justCompleted', lesson.id);
+          if (milestoneUnitId) window.sessionStorage.setItem('lumio.justCompletedUnit', milestoneUnitId);
+          else window.sessionStorage.removeItem('lumio.justCompletedUnit');
+        }
+      } catch {
+        /* sem sessionStorage — o percurso funciona na mesma */
       }
       const labels: Record<Exercise['type'], string> = {
         'multiple-choice': 'Escolha',

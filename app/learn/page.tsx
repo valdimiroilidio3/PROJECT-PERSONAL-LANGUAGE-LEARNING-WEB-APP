@@ -34,6 +34,26 @@ export default function LearnPage() {
   const filters = language.kind === 'programming' ? codeFilters : naturalFilters;
   const [filter, setFilter] = useState<LessonLevel | 'all'>('all');
   useEffect(() => setFilter('all'), [profile.targetLanguage]);
+  // Marca de celebração deixada pelo /lesson — lida e apagada uma única vez,
+  // para a festa nunca repetir ao revisitar o percurso.
+  const [celebrateId, setCelebrateId] = useState<string | null>(null);
+  const [celebrateUnitId, setCelebrateUnitId] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      const just = window.sessionStorage.getItem('lumio.justCompleted');
+      const justUnit = window.sessionStorage.getItem('lumio.justCompletedUnit');
+      if (just) {
+        window.sessionStorage.removeItem('lumio.justCompleted');
+        setCelebrateId(just);
+      }
+      if (justUnit) {
+        window.sessionStorage.removeItem('lumio.justCompletedUnit');
+        setCelebrateUnitId(justUnit);
+      }
+    } catch {
+      /* armazenamento indisponível — percurso funciona na mesma */
+    }
+  }, []);
   const recommended = recommendLesson(profile, lessons, completions);
   // Count only completions inside the current pack (other packs must not inflate the bar).
   const doneInPack = useMemo(() => {
@@ -185,6 +205,8 @@ export default function LearnPage() {
         completions={completions}
         currentId={completions.some((item) => item.lessonId === recommended.id) ? null : recommended.id}
         onRevealCurrent={() => setFilter('all')}
+        celebrateId={celebrateId}
+        celebrateUnitId={celebrateUnitId}
       />
 
       <section className="mt-9">
