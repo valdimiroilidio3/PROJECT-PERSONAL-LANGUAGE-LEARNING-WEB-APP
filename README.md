@@ -125,7 +125,6 @@ How it works:
 - One row per user in the `lumio_snapshot` table (`user_id` primary key, `snapshot` jsonb with the same payload as a JSON backup, `updated_at`). The table is created idempotently on first use.
 - The cloud is the source of truth once sync is enabled: on load, a newer cloud snapshot replaces the local state; local changes are pushed with a 1.5s debounce. Conflicts are last-writer-wins via `updated_at` (documented in `lib/sync.ts`).
 - **Opt-in**: nothing leaves the browser until you click "Ativar sincronização". If the cloud already has a snapshot, you choose explicitly which side wins.
-- "Apagar todos os dados" (reset) also deletes the cloud copy when sync is active.
 - Sessions are proxied through `/api/auth/*` (your credentials never touch a third party beyond Neon itself).
 
 Environment variables (set in Vercel, never committed):
@@ -144,8 +143,7 @@ Without these, the app builds and runs exactly as before (local-only); `/api/sna
 - If IndexedDB is blocked, the app falls back to session-only memory storage and displays a warning.
 - No learning data is transmitted anywhere by default. Tutor offline mode is entirely local.
 - If you enable the optional account, the snapshot (profile, completions, attempts, vocabulary, sessions) is stored in **your** Neon Postgres, validated on upload by `lib/backup.ts` before anything is replaced.
-- Export/import lives in **Settings**. Imports are validated by `lib/backup.ts` before any data is replaced.
-- Reset requires typing `REDEFINIR`.
+- The settings page is intentionally limited to learning preferences and optional account sync; the backup/restore and danger-zone UI is not exposed. Snapshots are still validated by `lib/backup.ts` before any data is replaced (cloud sync path).
 
 ## Project structure
 

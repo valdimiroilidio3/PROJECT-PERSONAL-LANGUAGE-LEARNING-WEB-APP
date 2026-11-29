@@ -248,7 +248,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
           <p className="mt-2 text-xs font-extrabold uppercase tracking-[0.18em] text-muted">Falha ao guardar</p>
           <h1 className="mt-2 text-2xl font-black">Não conseguimos guardar a lição</h1>
           <p className="mt-3 text-sm leading-relaxed text-muted" role="alert">{saveError}</p>
-          <p className="mt-2 text-xs leading-relaxed text-muted">As tuas respostas desta sessão não se perderam — tenta guardar novamente. Se o problema continuar, exporta um backup nas Definições assim que possível.</p>
+          <p className="mt-2 text-xs leading-relaxed text-muted">As tuas respostas desta sessão não se perderam — tenta guardar novamente. Se o problema continuar, o progresso fica apenas em memória até conseguires guardar.</p>
           <div className="mt-6 flex flex-col gap-2 sm:flex-row">
             <button type="button" className="btn-primary flex-1" onClick={() => void finish()}>Tentar novamente</button>
             <Link href="/learn" className="btn-ghost flex-1">Voltar ao percurso</Link>
@@ -334,7 +334,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
           </motion.div>
           <p className="mt-2 text-xs font-extrabold uppercase tracking-[0.18em] text-muted">Lição concluída</p>
           <h1 className="mt-2 text-3xl font-black">Muito bem!</h1>
-          <p className="mt-2 text-sm text-muted">{storageMode === 'indexeddb' ? 'Os teus resultados ficaram guardados neste browser.' : 'Os teus resultados ficam apenas em memória nesta sessão — exporta um backup nas Definições antes de fechar.'}</p>
+          <p className="mt-2 text-sm text-muted">{storageMode === 'indexeddb' ? 'Os teus resultados ficaram guardados neste browser.' : 'Os teus resultados ficam apenas em memória nesta sessão e perdem-se ao fechar.'}</p>
           {attemptWarning !== null && (
             <p className="mt-3 rounded-2xl bg-sun-soft px-4 py-2 text-xs leading-relaxed text-ink" role="status">
               {attemptWarning === 1

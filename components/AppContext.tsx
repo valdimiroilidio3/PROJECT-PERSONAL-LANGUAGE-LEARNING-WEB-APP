@@ -262,7 +262,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setState((previous) => ({
         ...previous,
         storageMode: 'memory',
-        error: `Não foi possível guardar no armazenamento local (${detail}). O progresso desta sessão fica apenas em memória; exporta um backup antes de fechar.`,
+        error: `Não foi possível guardar no armazenamento local (${detail}). O progresso desta sessão fica apenas em memória e perde-se ao fechar.`,
       }));
       try {
         await operation();

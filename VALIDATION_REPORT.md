@@ -638,3 +638,31 @@ Branch `arena/c6ede140-project-personal-language-lear` sobre o merge `1d2613e` (
 - Indicador “Meta de hoje” mede XP (não minutos), por paridade com o painel inicial.
 - `<title>` por rota atualiza após hidratação (efeito client), não no SSR inicial.
 - Neon sync ponta-a-ponta continua por verificar; password exposta continua por rodar (responsabilidade do utilizador).
+
+---
+
+# A vigésima oitava validação — Definições sem opções técnicas (26 nov 2026)
+
+Branch `arena/c6ede140-project-personal-language-lear` (PR #21), a pedido do utilizador com imagem de referência.
+
+## O que foi removido de `/settings`
+
+- Secção **Backup e restauro**: botões `Exportar dados` e `Importar backup` (+ input de ficheiro, `fileRef`).
+- Secção **Repor progresso**: campo de confirmação `REDEFINIR` e botão `Apagar todos os dados`.
+- Secção **Vozes de leitura**: personas com pré-escuta, seletor de voz por língua (`voice-select`) e o efeito `voiceschanged`.
+- Código morto resultante: `exportData`, `importFile`, `reset`, estados `confirmation`, `voices`, `currentPersona`, `preferredUri`, `samplePhrase`, e imports correspondentes (`Download`, `Upload`, `Trash2`, `Volume2`, `useRef`, `useEffect`, `createSnapshot`, `parseSnapshot`, `getStorageMode`, `lessonsFor`, `VOICE_PERSONAS`, `listVoicesFor`, `preferredVoiceURI`, `setPreferredVoice`, `setVoicePersona`, `speak`, `voicePersona`, `VoiceDescriptor`, `VoicePersonaId`, `allCompletions`, `allAttempts`, `allVocabulary`, `allSessions`, `importSnapshot`, `resetAll`).
+
+## O que ficou
+
+- **Plano de aprendizagem**: língua-alvo, nível, objetivo principal, português de apoio, meta diária.
+- **Privacidade**: cartão equilibrado em altura (`flex-1`) a explicar que os dados ficam no browser (e Neon só com sincronização opcional).
+- **Conta e sincronização**: entrar/criar conta, ativar/desativar sincronização, sincronizar agora, estado e data da última sincronização — inalterados.
+
+## Notas honestas e âmbito
+
+- Persistência, IndexedDB, gestão de estado e recuperação de erros mantidos: `lib/db`, `lib/backup`, `lib/sync`, `AppContext` intactos; a API de contexto `importSnapshot`/`resetAll` já não é referenciada por nenhuma UI (mantida por integridade da camada de persistência/sync, conforme instruído).
+- `/api/snapshot` (DELETE) permanece no servidor — endpoint destrutivo sem UI exposta; comentário atualizado.
+- A voz de leitura continua a funcionar com seleção automática (`lib/speech` escolhe a melhor voz disponível + persona Automática); apenas deixou de ser configurável.
+- Textos que apontavam para a UI removida foram corrigidos (LessonPlayer, onboarding, AppContext, /entrar, README).
+- Sem browser neste ambiente: confirmação visual/mobile por revisão de código e axe (7 superfícies incluindo `/settings`, 0 violações); smoke check no dev server: `GET /settings` → HTTP 200.
+- Testes executados: typecheck OK, lint 0 avisos, **180/180 (34 ficheiros)**, build OK (`/settings` 3,63 kB / 187 kB, antes 7,5 kB / 223 kB).

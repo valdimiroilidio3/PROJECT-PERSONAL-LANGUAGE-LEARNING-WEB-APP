@@ -67,7 +67,7 @@ export async function pushRemoteSnapshot(snapshot: AppSnapshot): Promise<string>
   return data.updatedAt ?? new Date().toISOString();
 }
 
-/** DELETE /api/snapshot — apaga a cópia na nuvem (usado por “Apagar todos os dados”). */
+/** DELETE /api/snapshot — apaga a cópia na nuvem (destrutivo; a interface de definições já não expõe este fluxo). */
 export async function deleteRemoteSnapshot(): Promise<void> {
   const response = await fetch('/api/snapshot', { method: 'DELETE', credentials: 'same-origin' });
   if (!response.ok && response.status !== 404) {
