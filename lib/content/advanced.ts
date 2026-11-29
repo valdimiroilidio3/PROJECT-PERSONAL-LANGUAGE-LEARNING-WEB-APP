@@ -28,7 +28,7 @@ export const laterLessons = [
       read('Last Saturday, I went to the market with my sister. We bought fruit and bread, then we had coffee near the station. The weather was sunny and we enjoyed the day.', 'O que fizeram depois de comprar fruta e pão?', ['Foram ao cinema', 'Tomaram café perto da estação', 'Visitaram os avós'], 1, 'O texto diz “then we had coffee near the station”.'),
       fill('We ____ a great film last night.', ['saw', 'see', 'seen'], '“Last night” pede o passado simples: “saw”.'),
       translate('Traduza: “Visitei os meus avós no domingo.”', ['I visited my grandparents on Sunday', 'I visited my grandparents Sunday'], 'Use “on” antes do dia da semana.'),
-      sentence('Escreva sobre algo que comprou ontem.', 'Use “I bought … yesterday.”', ['I bought a book yesterday', 'I buyed a book yesterday', 'I have bought a book yesterday'], '“Buy” é irregular: bought. Com “yesterday”, use o passado simples.'),
+      sentence('Escreva sobre algo que comprou ontem.', 'Use “I bought … yesterday.”', ['I bought a book yesterday'], '“Buy” é irregular: bought. Com “yesterday”, use o passado simples.'),
     ],
   ),
 
@@ -65,7 +65,7 @@ export const laterLessons = [
         ],
         'Palavras para uma consulta médica.',
       ),
-      sentence('Diga que a sua cabeça dói.', 'Use “My head …”', ['My head hurts', 'My head hurt', 'I hurt my head yesterday'], '“My head hurts” descreve a dor atual.'),
+      sentence('Diga que a sua cabeça dói.', 'Use “My head …”', ['My head hurts'], '“My head hurts” descreve a dor atual.'),
       translate('Traduza: “Preciso de uma marcação.”', ['I need an appointment', 'I need a appointment'], '“Appointment” começa com vogal, logo usa-se “an”.'),
       read('Doctor: How do you feel? Patient: I feel tired and I have a headache. Doctor: Take this medicine and rest for two days. Patient: Thank you.', 'O que o médico recomendou?', ['Fazer exercício', 'Tomar remédio e descansar', 'Beber café'], 1, 'O médico diz: “Take this medicine and rest for two days.”'),
     ],
@@ -95,7 +95,7 @@ export const laterLessons = [
     [
       mc('O que significa “How was your weekend?”', ['Como foi o seu fim de semana?', 'Quando é o fim de semana?', 'Onde fica o escritório?'], 0, 'É uma pergunta comum de small talk.'),
       dialogue(['Hi Alex, how was your weekend?', '____', 'That sounds nice! See you at the meeting.'], ['It was good, thanks. I visited friends.', 'It is Monday.', 'I will send the deadline.'], 0, 'Responda com uma frase curta sobre o fim de semana.'),
-      sentence('Diga ao colega que está ocupado hoje.', 'Comece com “I’m …”', ["I'm busy today", 'I busy today', 'I am busy today thanks'], 'A forma correta é “I’m busy today”.'),
+      sentence('Diga ao colega que está ocupado hoje.', 'Comece com “I’m …”', ["I'm busy today", 'I am busy today'], 'A forma correta é “I’m busy today”.'),
       read('Hi Sara, the project meeting is at 10:30 in room two. Please bring your notes. The deadline is Friday, but we can discuss the plan tomorrow. Thanks, Miguel.', 'Onde é a reunião?', ['Sala 2', 'Sala 10', 'Sexta-feira'], 0, 'O texto diz “in room two”.'),
       translate('Traduza: “Estou ansioso pela reunião.”', ["I'm looking forward to the meeting", 'I look forward the meeting'], 'A expressão exige “to” e um substantivo ou gerúndio depois.'),
       fill('Let’s ____ after the meeting.', ['catch up', 'catch', 'meet up with'], '“Catch up” significa conversar para se pôr a par.'),
@@ -126,7 +126,7 @@ export const laterLessons = [
     [
       mc('Qual frase exprime um plano já decidido?', ['I will maybe study.', 'I am going to study.', 'I study yesterday.'], 1, '“Going to” exprime um plano; “will” exprime uma decisão mais espontânea.'),
       word(['going', 'I', 'to', 'am', 'travel'], 'I am going to travel', 'Estrutura: sujeito + am/is/are + going to + verbo.'),
-      sentence('Diga que vai ligar amanhã.', 'Use “I will …”', ['I will call you tomorrow', 'I will to call you tomorrow', 'I am call tomorrow'], 'Depois de “will”, use o verbo sem “to”.'),
+      sentence('Diga que vai ligar amanhã.', 'Use “I will …”', ['I will call you tomorrow'], 'Depois de “will”, use o verbo sem “to”.'),
       listen('I am going to book a hotel tomorrow.', 'Qual é o plano?', ['Comprar um bilhete', 'Reservar um hotel', 'Visitar amigos'], 1, 'O áudio diz “book a hotel”.'),
       translate('Traduza: “Talvez eu fique em casa.”', ['Maybe I will stay at home', 'Maybe I stay at home tomorrow'], '“Maybe” combina naturalmente com “will” para incerteza.'),
       read('Next week, Mark is going to visit Lisbon. He will stay for three days and he is going to try the local food. Maybe he will visit Coimbra too.', 'Quanto tempo vai ficar Mark em Lisboa?', ['Dois dias', 'Três dias', 'Uma semana'], 1, 'O texto diz “He will stay for three days”.'),
@@ -157,7 +157,7 @@ export const laterLessons = [
     [
       mc('Qual conector introduz uma razão?', ['although', 'because', 'however'], 1, '“Because” responde a “porquê?”; os outros indicam contraste.'),
       read('In my opinion, learning a language every day is better than studying once a week. Although short sessions can feel difficult, they help you remember words. However, you also need time to rest.', 'Qual é a opinião do autor?', ['Estudar uma vez por semana é melhor', 'Estudar todos os dias é melhor', 'O descanso não é necessário'], 1, 'A frase inicial diz que aprender todos os dias é melhor.'),
-      sentence('Dê uma opinião com uma razão.', 'Use “I think … because …”', ['I think it is useful because it saves time', 'I think is useful because saves time', 'I think it useful because it saves time'], 'Depois de “think”, use uma oração completa: “it is useful”.'),
+      sentence('Dê uma opinião com uma razão.', 'Use “I think … because …”', ['I think it is useful because it saves time'], 'Depois de “think”, use uma oração completa: “it is useful”.'),
       translate('Traduza: “Embora seja caro, vale a pena.”', ['Although it is expensive, it is worth it', 'Although it expensive, it worth'], '“Although” é seguido de sujeito e verbo.'),
       dialogue(['What do you think about remote work?', '____', 'I see your point. I think it depends on the job.'], ['In my opinion, it is useful because it saves time.', 'It is remote work.', 'I have a meeting at ten.'], 0, 'A resposta apresenta opinião e razão.'),
       word(['opinion', 'In', 'is', 'my', 'important', 'it'], 'In my opinion, it is important', 'A expressão fixa é “In my opinion”.'),
@@ -189,7 +189,7 @@ export const laterLessons = [
       dialogue(['Tell me about your experience.', '____', 'That is interesting. What is your main strength?'], ['I have three years of experience in customer service.', 'I am available on Monday.', 'The salary is good.'], 0, 'A pergunta pede experiência, não disponibilidade.'),
       mc('Qual resposta é mais profissional?', ['I want money.', 'I am interested because I enjoy solving problems.', 'I don’t know.'], 1, 'Ligue o interesse à função e dê uma razão concreta.'),
       read('Dear Ms Silva, I am writing to apply for the customer support position. I have two years of experience in a similar role and I am available from September. I would be happy to discuss my responsibilities in more detail. Best regards, João.', 'Para que vaga é a candidatura?', ['Customer support', 'Manager', 'Teacher'], 0, 'O texto menciona “the customer support position”.'),
-      sentence('Descreva um ponto forte.', 'Use “My main strength is …”', ['My main strength is communication', 'My main strength communication', 'I am strong main'], 'A estrutura é “My main strength is + substantivo”.'),
+      sentence('Descreva um ponto forte.', 'Use “My main strength is …”', ['My main strength is communication'], 'A estrutura é “My main strength is + substantivo”.'),
       translate('Traduza: “Gostaria de saber mais detalhes sobre a função.”', ["I would like to know more details about the role", 'I would like know more details about role'], 'Depois de “would like”, use “to + verbo”.'),
       fill('I am ____ from Monday.', ['available', 'availability', 'avail'], '“Available” é o adjetivo correto depois de “am”.'),
     ],
