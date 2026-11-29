@@ -505,7 +505,12 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
             <p className="text-xs text-muted">{summary.mistakes.length} {summary.mistakes.length === 1 ? 'ponto guardado' : 'pontos guardados'} para revisar mais tarde.</p>
-            <Link href="/review" className="btn-ghost !py-2 text-xs">Ir para revisão <ArrowRight size={14} /></Link>
+            <span className="flex flex-wrap items-center gap-2">
+              {summary.mistakes.length > 0 && (
+                <Link href="/mistakes" className="btn-ghost !py-2 text-xs">Praticar os erros <ArrowRight size={14} /></Link>
+              )}
+              <Link href="/review" className="btn-ghost !py-2 text-xs">Ir para revisão <ArrowRight size={14} /></Link>
+            </span>
           </div>
         </section>
 
