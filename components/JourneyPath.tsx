@@ -6,6 +6,8 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { BookOpen, Check, CheckCircle2, ChevronDown, ChevronUp, Circle, Gift, GraduationCap, Lock, Navigation, Play, Rocket, Star, Trophy } from 'lucide-react';
 import {
   buildJourney,
+  buildSmoothPath,
+  walkedRouteEnd,
   completionIdSet,
   isCheckpoint,
   nodeState,
@@ -14,6 +16,7 @@ import {
   unitProgress,
   type JourneyNode,
   type JourneyUnit,
+  type RoutePoint,
   type UnitAccent,
 } from '@/lib/journey';
 import { ProgressBar } from '@/components/ui';
@@ -63,43 +66,51 @@ function NodeCircle({ node, state }: { node: JourneyNode; state: NodeState }) {
   const base = 'relative z-10 flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 transition-transform duration-200 sm:h-[4.5rem] sm:w-[4.5rem]';
   if (state === 'locked') {
     return (
-      <span aria-hidden className={`${base} border-transparent bg-cream text-muted`}>
+      <span aria-hidden data-node-circle data-done="false" data-lesson-id={node.lesson.id} className={`${base} border-transparent bg-cream text-muted`}>
         <Lock size={22} />
       </span>
     );
   }
   if (state === 'completed') {
     return (
-      <span aria-hidden className={`${base} border-success/40 bg-success-soft text-success`}>
+      <span aria-hidden data-node-circle data-done="true" data-lesson-id={node.lesson.id} className={`${base} border-success/40 bg-success-soft text-success`}>
         <Check size={26} strokeWidth={3} />
       </span>
     );
   }
   if (state === 'current') {
     return (
-      <span aria-hidden className={`${base} border-sun-ink/30 bg-sun text-ink shadow-lift ${checkpoint ? 'ring-4 ring-sun-soft' : ''}`}>
+      <span aria-hidden data-node-circle data-done="false" data-lesson-id={node.lesson.id} className={`${base} border-sun-ink/30 bg-sun text-ink shadow-lift ${checkpoint ? 'ring-4 ring-sun-soft' : ''}`}>
         {checkpoint ? <GraduationCap size={26} /> : <Play size={24} fill="currentColor" />}
       </span>
     );
   }
   return (
-    <span aria-hidden className={`${base} border-line bg-white text-ink shadow-card group-hover:-translate-y-0.5 group-hover:border-ink/30 group-focus-visible:-translate-y-0.5 ${checkpoint ? 'ring-4 ring-sun-soft' : ''}`}>
+    <span aria-hidden data-node-circle data-done="false" data-lesson-id={node.lesson.id} className={`${base} border-line bg-white text-ink shadow-card group-hover:-translate-y-0.5 group-hover:border-ink/30 group-focus-visible:-translate-y-0.5 group-active:scale-95 ${checkpoint ? 'ring-4 ring-sun-soft' : ''}`}>
       {checkpoint ? <GraduationCap size={24} /> : <Play size={24} fill="currentColor" />}
     </span>
   );
 }
 
 function Stars({ earned }: { earned: number }) {
+  const reduce = useReducedMotion();
   return (
     <span className="mt-1 flex items-center gap-0.5" role="img" aria-label={`${earned} de 3 estrelas`}>
       {[0, 1, 2].map((index) => (
-        <Star
-          key={index}
-          size={12}
-          aria-hidden
-          className={index < earned ? 'fill-sun-ink text-sun-ink' : 'text-line'}
-          strokeWidth={2}
-        />
+        <motion.span
+          // A chave remontar só quando as estrelas ganhas mudam — nunca por re-render.
+          key={`${earned}-${index}`}
+          initial={reduce || earned === 0 || index >= earned ? false : { scale: 0.2, opacity: 0, rotate: -30 }}
+          animate={{ scale: 1, opacity: 1, rotate: 0 }}
+          transition={{ type: 'spring', stiffness: 380, damping: 16, delay: reduce ? 0 : index * 0.09 }}
+        >
+          <Star
+            size={12}
+            aria-hidden
+            className={index < earned ? 'fill-sun-ink text-sun-ink' : 'text-line'}
+            strokeWidth={2}
+          />
+        </motion.span>
       ))}
     </span>
   );
@@ -133,7 +144,7 @@ function JourneyNodeRow({
             <span className="mt-1 line-clamp-2 text-[11px] leading-snug text-muted">{node.lesson.objective}</span>
           )}
           <span className="mt-1.5 text-[10px] font-bold text-muted">{node.lesson.minutes} min · {node.lesson.xp} XP</span>
-          <span className="btn-primary mt-2 w-full !px-4 !py-1.5 text-[11px]">Começar</span>
+          <span className="btn-primary mt-2 w-full !px-4 !py-1.5 text-[11px] shadow-lift group-active:translate-y-0.5 group-active:shadow-none">Começar</span>
         </span>
       ) : (
         <>
@@ -173,7 +184,7 @@ function JourneyNodeRow({
         <Link
           href={`/lesson/${node.lesson.id}`}
           aria-current={state === 'current' ? 'step' : undefined}
-          className="group relative flex flex-col items-center rounded-3xl outline-none focus-visible:ring-4 focus-visible:ring-ink/25"
+          className="group relative flex flex-col items-center rounded-3xl outline-none transition-transform duration-150 focus-visible:ring-4 focus-visible:ring-ink/25 active:scale-[0.97]"
         >
           {inner}
         </Link>
@@ -183,15 +194,31 @@ function JourneyNodeRow({
   );
 }
 
-function SectionDivider({ label, topic, completed, total }: { label: string; topic: string; completed: number; total: number }) {
+function SectionDivider({ label, topic, completed, total, active = false, next = false }: { label: string; topic: string; completed: number; total: number; active?: boolean; next?: boolean }) {
   const done = total > 0 && completed === total;
+  const palette = done
+    ? 'border-success/30 bg-success-soft text-success'
+    : active
+      ? 'border-sun-ink/40 bg-sun-soft text-sun-ink'
+      : 'border-line bg-white text-muted';
   return (
     <div className="relative z-10 my-3 flex flex-col items-center gap-1">
-      <div className={`flex items-center gap-2 rounded-full border px-4 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.14em] shadow-card ${done ? 'border-success/30 bg-success-soft text-success' : 'border-line bg-white text-muted'}`}>
+      <div className={`flex items-center gap-2 rounded-full border px-4 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.14em] shadow-card ${palette}`}>
         {done && <CheckCircle2 size={13} aria-hidden />}
         <span>{label}</span>
         <span aria-hidden>·</span>
         <span className="normal-case tracking-normal">{completed}/{total}</span>
+        {active && !done && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-sun px-2 py-0.5 text-[9px] font-black normal-case tracking-normal text-ink">
+            <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-ink" />
+            Estás aqui
+          </span>
+        )}
+        {next && !active && !done && (
+          <span className="inline-flex items-center gap-1 rounded-full border border-line bg-cream px-2 py-0.5 text-[9px] font-black normal-case tracking-normal text-muted">
+            A seguir
+          </span>
+        )}
       </div>
       {topic && <p className="max-w-[280px] text-center text-[10px] leading-snug text-muted">{topic}</p>}
     </div>
@@ -199,8 +226,14 @@ function SectionDivider({ label, topic, completed, total }: { label: string; top
 }
 
 function UnitChest({ earnedXp }: { earnedXp: number }) {
+  const reduce = useReducedMotion();
   return (
-    <li className="relative z-10 flex flex-col items-center py-2">
+    <motion.li
+      className="relative z-10 flex flex-col items-center py-2"
+      initial={reduce ? false : { scale: 0.55, opacity: 0, y: 12 }}
+      animate={{ scale: 1, opacity: 1, y: 0 }}
+      transition={{ type: 'spring', stiffness: 300, damping: 17 }}
+    >
       <div className="flex flex-col items-center" aria-label={`Unidade concluída. Ganhaste ${earnedXp} XP nesta unidade.`}>
         <Mascot className="h-14 w-14" mood="celebrate" />
         <span aria-hidden className="mt-1 flex h-14 w-14 items-center justify-center rounded-2xl border border-success/40 bg-success-soft text-success">
@@ -209,13 +242,14 @@ function UnitChest({ earnedXp }: { earnedXp: number }) {
         <span className="mt-2 text-xs font-extrabold text-success">Caixa da unidade aberta</span>
         <span className="mt-0.5 text-[10px] font-bold text-muted">{earnedXp} XP desta unidade ganhos</span>
       </div>
-    </li>
+    </motion.li>
   );
 }
 
 function ClosedChest({ remaining }: { remaining: number }) {
   return (
-    <li className="relative z-10 flex flex-col items-center py-2">
+    <li className="relative z-10 flex flex-col items-center py-2" data-chest="locked">
+      <span className="sr-only">Requisito: conclui todas as lições desta unidade para abrires a caixa.</span>
       <div className="flex flex-col items-center" title="Conclui todas as lições da unidade para abrires a caixa" aria-label={`Caixa da unidade fechada. Faltam ${remaining} ${remaining === 1 ? 'lição' : 'lições'} para a abrires.`}>
         <span aria-hidden className="flex h-14 w-14 items-center justify-center rounded-2xl border border-line bg-cream text-muted">
           <Gift size={24} />
@@ -239,11 +273,14 @@ export function JourneyPath({
   visibleLevel,
   completions,
   currentId,
+  onRevealCurrent,
 }: {
   lessons: Lesson[];
   visibleLevel: LessonLevel | 'all';
   completions: LessonCompletion[];
   currentId: string | null;
+  /** Limpa o filtro para a lição atual voltar a ser visível (opcional). */
+  onRevealCurrent?: () => void;
 }) {
   const reduceMotion = Boolean(useReducedMotion());
   const completedIds = useMemo(() => completionIdSet(completions), [completions]);
@@ -287,12 +324,85 @@ export function JourneyPath({
   };
 
   const nodeRefs = useRef(new Map<string, HTMLLIElement>());
+  const olRefs = useRef(new Map<string, HTMLOListElement>());
+  const pendingRevealRef = useRef(false);
+  const routesSignature = useRef('');
   const [currentVisible, setCurrentVisible] = useState(true);
+  const [routes, setRoutes] = useState<Map<string, { width: number; height: number; points: RoutePoint[] }>>(new Map());
 
   const registerRef = (id: string, el: HTMLLIElement | null) => {
     if (el) nodeRefs.current.set(id, el);
     else nodeRefs.current.delete(id);
   };
+
+  const setOlRef = (unitId: string) => (el: HTMLOListElement | null) => {
+    if (el) olRefs.current.set(unitId, el);
+    else olRefs.current.delete(unitId);
+  };
+
+  // A rota é desenhada a partir das posições MEDIDAS dos círculos dos nós —
+  // se o ecrã muda de tamanho, a <ol> se redimensiona ou uma animação desloca
+  // o conteúdo, a rota acompanha. jsdom/SSR (geometria zero) não desenha nada.
+  useEffect(() => {
+    let cancelled = false;
+    const pending = { raf2: 0 };
+    const measure = () => {
+      if (cancelled) return;
+      const next = new Map<string, { width: number; height: number; points: RoutePoint[] }>();
+      for (const [unitId, ol] of olRefs.current) {
+        if (!ol.isConnected) continue;
+        const olRect = ol.getBoundingClientRect();
+        if (olRect.width <= 0 || olRect.height <= 0) continue;
+        const circles = Array.from(ol.querySelectorAll<HTMLElement>('[data-node-circle]'));
+        const points: RoutePoint[] = circles.map((circle) => {
+          const rect = circle.getBoundingClientRect();
+          return {
+            x: rect.left + rect.width / 2 - olRect.left,
+            y: rect.top + rect.height / 2 - olRect.top,
+            done: circle.dataset.done === 'true',
+          };
+        });
+        if (points.length < 2 || points.every((point) => point.x === 0 && point.y === 0)) continue;
+        next.set(unitId, { width: Math.round(olRect.width), height: Math.round(olRect.height), points });
+      }
+      const signature = JSON.stringify([...next].map(([id, data]) => [id, data.width, data.height, data.points.map((p) => [Math.round(p.x), Math.round(p.y), p.done])]));
+      if (signature !== routesSignature.current) {
+        routesSignature.current = signature;
+        setRoutes(next);
+      }
+    };
+    const raf1 = requestAnimationFrame(() => { pending.raf2 = requestAnimationFrame(measure); });
+    window.addEventListener('resize', measure);
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    for (const ol of olRefs.current.values()) observer?.observe(ol);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(pending.raf2);
+      window.removeEventListener('resize', measure);
+      observer?.disconnect();
+    };
+  }, [collapsed, visibleLevel, completedIds, currentId, journey]);
+
+  // Depois de "Mostrar a lição atual", limpa-se o filtro e faz-se scroll
+  // para o nó — a única vez em que esta ação move a página.
+  useEffect(() => {
+    if (!pendingRevealRef.current) return undefined;
+    pendingRevealRef.current = false;
+    const raf = requestAnimationFrame(() => {
+      const target = currentId ? nodeRefs.current.get(currentId) : undefined;
+      target?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [visibleLevel, currentId, reduceMotion]);
+
+  const currentUnitId = useMemo(
+    () => (currentId ? (journey.find((unit) => unit.lessons.some((lesson) => lesson.id === currentId))?.id ?? null) : null),
+    [journey, currentId],
+  );
+  // A lição atual nunca pode ficar escondida dentro de uma unidade recolhida.
+  const isCollapsedNow = (unitId: string) => collapsed.has(unitId) && unitId !== currentUnitId;
+  const currentInFilter = currentId === null || visibleLevel === 'all' || units.some((unit) => unit.lessons.some((lesson) => lesson.id === currentId));
 
   useEffect(() => {
     if (!currentId || typeof IntersectionObserver === 'undefined') {
@@ -310,18 +420,7 @@ export function JourneyPath({
     );
     observer.observe(target);
     return () => observer.disconnect();
-  }, [currentId, visibleLevel, lessons.length]);
-
-  const routePath = useMemo(() => {
-    let path = 'M 50 -2';
-    const segments = 18;
-    const step = 1000 / segments;
-    for (let index = 0; index < segments; index += 1) {
-      const direction = index % 2 === 0 ? 1 : -1;
-      path += ` Q ${50 + 30 * direction} ${(step * (index + 0.5)).toFixed(1)}, 50 ${(step * (index + 1)).toFixed(1)}`;
-    }
-    return path;
-  }, []);
+  }, [currentId, visibleLevel, lessons.length, collapsed]);
 
   const scrollToCurrent = () => {
     const behavior = reduceMotion ? 'auto' : 'smooth';
@@ -340,8 +439,8 @@ export function JourneyPath({
       <p className="sr-only" role="status" aria-live="polite">{currentId ? 'O percurso marca a tua próxima lição.' : 'Todas as lições estão concluídas.'}</p>
 
       {/* Compact unit navigator */}
-      <nav aria-label="Mapa do curso" className="relative z-10 mb-4 flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted">Mapa do curso</span>
+      <nav aria-label="Mapa do curso" className="no-scrollbar relative z-10 mb-4 flex snap-x items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+        <span className="mr-1 shrink-0 text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted">Mapa do curso</span>
         {units.map((unit) => {
           const state = unitStates.get(unit.id) ?? 'upcoming';
           const index = journey.findIndex((item) => item.id === unit.id);
@@ -349,8 +448,9 @@ export function JourneyPath({
             <a
               key={unit.id}
               href={`#journey-unit-${unit.id}`}
-              className={`flex min-h-[44px] items-center gap-1.5 rounded-full border px-3 py-2 text-[11px] font-extrabold transition hover:-translate-y-0.5 ${unitStateStyles[state]}`}
+              className={`flex min-h-[44px] shrink-0 snap-start items-center gap-1.5 rounded-full border px-3 py-2 text-[11px] font-extrabold transition hover:-translate-y-0.5 ${unitStateStyles[state]}`}
               aria-label={`Etapa ${index + 1}: ${unit.title} — ${unitStateLabels[state]}`}
+              aria-current={unit.id === currentUnitId ? 'location' : undefined}
               title={`Etapa ${index + 1}: ${unit.title}`}
             >
               {state === 'completed' ? <Check size={12} strokeWidth={3} aria-hidden /> : state === 'locked' ? <Lock size={11} aria-hidden /> : <Circle size={9} aria-hidden fill="currentColor" />}
@@ -367,13 +467,15 @@ export function JourneyPath({
         const Icon = unitIcon(unit);
         const accent = accentStyles[unit.accent];
         const isComplete = state === 'completed';
-        const isCollapsed = collapsed.has(unit.id);
+        const isCurrentUnit = unit.id === currentUnitId;
+        const isCollapsed = isCollapsedNow(unit.id);
         const earnedXp = earnedXpByUnit.get(unit.id) ?? 0;
         const checkpointNodes = unit.lessons.filter(isCheckpoint);
         const challengeBeaten = checkpointNodes.length > 0 && checkpointNodes.every((lesson) => completedIds.has(lesson.id));
         return (
           <section key={unit.id} id={`journey-unit-${unit.id}`} aria-labelledby={`journey-unit-title-${unit.id}`} className="mb-10 scroll-mt-6">
-            <header className={`relative z-10 mb-4 flex flex-wrap items-center justify-between gap-4 rounded-3xl border p-4 sm:p-5 ${accent.banner}`}>
+            <header className={`relative z-10 mb-4 flex flex-wrap items-center justify-between gap-4 overflow-hidden rounded-3xl border p-4 sm:p-5 ${accent.banner}`}>
+              <span aria-hidden className="pointer-events-none absolute -right-2 -top-5 select-none text-[6.5rem] font-black leading-none text-ink/5">{String(unitNumber).padStart(2, '0')}</span>
               <div className="flex min-w-0 items-center gap-3">
                 <span aria-hidden className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${accent.box}`}>
                   <Icon size={22} />
@@ -449,24 +551,55 @@ export function JourneyPath({
                   <button
                     type="button"
                     onClick={() => toggleUnit(unit.id)}
-                    aria-expanded
+                    aria-expanded={true}
                     aria-controls={`path-${unit.id}`}
-                    className="btn-ghost inline-flex min-h-[44px] items-center gap-1.5 !px-3 !py-2 text-[11px]"
+                    disabled={isCurrentUnit}
+                    title={isCurrentUnit ? 'A lição atual está nesta unidade — conclui-a para poderes recolher' : undefined}
+                    className="btn-ghost inline-flex min-h-[44px] items-center gap-1.5 !px-3 !py-2 text-[11px] disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <ChevronUp size={13} aria-hidden /> {isComplete ? 'Ocultar lições concluídas' : 'Ocultar lições'}
                   </button>
                 </div>
-                <ol className="relative mx-auto flex max-w-md flex-col items-center">
-                  <svg className="pointer-events-none absolute inset-y-0 left-1/2 h-full w-44 -translate-x-1/2 text-line" viewBox="0 0 100 1000" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                    <path d={routePath} fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeDasharray="0.5 24" vectorEffect="non-scaling-stroke" />
-                  </svg>
+                <ol ref={setOlRef(unit.id)} className="relative mx-auto flex w-full max-w-md flex-col items-center">
+                  {(() => {
+                    const route = routes.get(unit.id);
+                    if (!route) return null;
+                    const total = buildSmoothPath(route.points);
+                    const end = walkedRouteEnd(route.points);
+                    const walked = end >= 1 ? buildSmoothPath(route.points.slice(0, end + 1)) : '';
+                    const gradientId = `route-walk-${unit.id}`;
+                    return (
+                      <svg data-testid="unit-route" width={route.width} height={route.height} viewBox={`0 0 ${route.width} ${route.height}`} className="pointer-events-none absolute inset-0" aria-hidden="true" focusable="false">
+                        <defs>
+                          <linearGradient id={gradientId} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={route.height}>
+                            <stop offset="0%" stopColor="#E8CE00" />
+                            <stop offset="55%" stopColor="#FFE500" />
+                            <stop offset="100%" stopColor="#2C7A4E" />
+                          </linearGradient>
+                        </defs>
+                        {total && <path d={total} fill="none" stroke="#E9E6DD" strokeWidth={5} strokeLinecap="round" strokeDasharray="0.5 15" />}
+                        {walked && <path data-kind="walked" d={walked} fill="none" stroke={`url(#${gradientId})`} strokeWidth={6} strokeLinecap="round" />}
+                      </svg>
+                    );
+                  })()}
 
-                  {unit.sections.map((section) => {
+                  {(() => {
+                    const activeIndex = unit.sections.findIndex((section) => currentId !== null && section.nodes.some((node) => node.lesson.id === currentId));
+                    const firstOpenIndex = unit.sections.findIndex((section) => section.nodes.some((node) => !completedIds.has(node.lesson.id)));
+                    // "A seguir": próxima etapa depois da atual — só faz sentido
+                    // onde o aluno está em progresso (lição atual ou conclusões).
+                    const unitEngaged = isCurrentUnit || unit.lessons.some((lesson) => completedIds.has(lesson.id));
+                    const nextIndex = activeIndex >= 0
+                      ? unit.sections.findIndex((section, index) => index > activeIndex && section.nodes.some((node) => !completedIds.has(node.lesson.id)))
+                      : firstOpenIndex;
+                    return unit.sections.map((section, sectionIndex) => {
                     const sectionCompleted = section.nodes.filter((node) => completedIds.has(node.lesson.id)).length;
                     const topic = [...new Set(section.nodes.map((node) => node.lesson.category))].join(' · ');
+                    const sectionHasCurrent = currentId !== null && section.nodes.some((node) => node.lesson.id === currentId);
+                    const isNext = unitEngaged && !sectionHasCurrent && sectionIndex === nextIndex && nextIndex >= 0;
                     return (
                       <li key={section.id} className="flex w-full flex-col items-center">
-                        <SectionDivider label={section.label} topic={topic} completed={sectionCompleted} total={section.nodes.length} />
+                        <SectionDivider label={section.label} topic={topic} completed={sectionCompleted} total={section.nodes.length} active={sectionHasCurrent} next={isNext} />
                         <ol className="flex w-full flex-col items-center">
                           {section.nodes.map((node) => (
                             <JourneyNodeRow
@@ -480,7 +613,8 @@ export function JourneyPath({
                         </ol>
                       </li>
                     );
-                  })}
+                    });
+                  })()}
 
                   {isComplete ? <UnitChest earnedXp={earnedXp} /> : <ClosedChest remaining={progress.total - progress.completed} />}
                 </ol>
@@ -490,7 +624,41 @@ export function JourneyPath({
         );
       })}
 
-      {currentId && !currentVisible && (visibleLevel === 'all' || units.some((unit) => unit.lessons.some((lesson) => lesson.id === currentId))) && (
+      {units.length === 0 && (
+        <div className="card flex flex-col items-center gap-2 py-10 text-center" role="status">
+          <BookOpen size={28} className="text-muted" aria-hidden />
+          <p className="text-sm font-extrabold">{lessons.length === 0 ? 'Ainda não há lições neste percurso.' : 'Sem lições para este nível.'}</p>
+          <p className="max-w-xs text-xs leading-relaxed text-muted">{lessons.length === 0 ? 'Quando o pack de lições estiver disponível, aparece aqui.' : 'Escolhe outro nível ou volta a ver o percurso completo.'}</p>
+          {lessons.length > 0 && onRevealCurrent && (
+            <button type="button" onClick={onRevealCurrent} className="btn-primary mt-1 !px-4 !py-2 text-xs">Ver todas as lições</button>
+          )}
+        </div>
+      )}
+
+      {currentId === null && units.length > 0 && (
+        <div className="card mb-2 flex flex-wrap items-center gap-4 border-success/30 bg-success-soft !py-4" role="status">
+          <Mascot className="h-16 w-16 shrink-0" mood="celebrate" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-black text-success">Percurso completo!</p>
+            <p className="text-xs leading-snug text-ink">Todas as lições deste percurso foram concluídas com base nos teus registos guardados.</p>
+          </div>
+          <Link href="/review" className="btn-ghost inline-flex min-h-[44px] shrink-0 items-center gap-1.5 !px-4 !py-2 text-xs">
+            Ir para revisão <Navigation size={12} aria-hidden />
+          </Link>
+        </div>
+      )}
+
+      {currentId && !currentInFilter && onRevealCurrent && (
+        <button
+          type="button"
+          onClick={() => { pendingRevealRef.current = true; onRevealCurrent(); }}
+          className="btn-primary fixed bottom-24 right-4 z-40 inline-flex min-h-[44px] items-center gap-1.5 !px-4 !py-2 text-xs shadow-lift lg:bottom-8 lg:right-8"
+        >
+          <Navigation size={14} aria-hidden /> Mostrar a lição atual
+        </button>
+      )}
+
+      {currentId && currentInFilter && !currentVisible && (
         <button
           type="button"
           onClick={scrollToCurrent}

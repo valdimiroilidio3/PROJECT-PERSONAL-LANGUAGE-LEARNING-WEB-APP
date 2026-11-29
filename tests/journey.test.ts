@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildJourney,
+  buildSmoothPath,
+  walkedRouteEnd,
   completionIdSet,
   isCheckpoint,
   nodeState,
@@ -122,5 +124,59 @@ describe('starsFor (estrelas a partir de desempenho real)', () => {
     expect(starsFor(6, 7)).toBe(2);
     expect(starsFor(6, 6)).toBe(3);
     expect(starsFor(10, 10)).toBe(3);
+  });
+});
+
+describe('buildSmoothPath (rota medida dos nós)', () => {
+  const pt = (x: number, y: number, done = false) => ({ x, y, done });
+
+  it('devolve vazio para menos de 2 pontos', () => {
+    expect(buildSmoothPath([])).toBe('');
+    expect(buildSmoothPath([pt(10, 10)])).toBe('');
+  });
+
+  it('a curva passa exatamente por todos os nós (sem desalinhamento fixo)', () => {
+    const pts = [pt(24, 0, true), pt(80, 140, true), pt(30, 300), pt(75, 460)];
+    const d = buildSmoothPath(pts);
+    expect(d.startsWith('M 24 0')).toBe(true);
+    // Cada ponto termina um segmento C — a linha liga os centros medidos.
+    expect(d).toContain('C ');
+    expect(d).toContain('80 140');
+    expect(d).toContain('30 300');
+    expect(d.endsWith('75 460') || d.includes('75 460')).toBe(true);
+    expect(d.split('C ').length - 1).toBe(pts.length - 1);
+  });
+
+  it('funciona com 2 pontos (curva degenerada mas válida)', () => {
+    const d = buildSmoothPath([pt(0, 0, true), pt(50, 100)]);
+    expect(d.startsWith('M 0 0')).toBe(true);
+    expect(d).toContain('50 100');
+  });
+
+  it('é determinístico — os mesmos pontos produzem sempre o mesmo caminho', () => {
+    const pts = [pt(10, 5, true), pt(90, 120), pt(40, 260, true), pt(60, 400)];
+    expect(buildSmoothPath(pts)).toBe(buildSmoothPath(pts));
+  });
+});
+
+describe('walkedRouteEnd (parte percorrida da rota)', () => {
+  const pt = (x: number, y: number, done: boolean) => ({ x, y, done });
+
+  it('tudo por concluir → fim 0 (sem falso progresso na linha)', () => {
+    expect(walkedRouteEnd([pt(0, 0, false), pt(0, 100, false)])).toBe(0);
+  });
+
+  it('estende-se até ao primeiro nó não concluído (alcança a lição atual)', () => {
+    const pts = [pt(0, 0, true), pt(0, 100, true), pt(0, 200, false), pt(0, 300, false)];
+    expect(walkedRouteEnd(pts)).toBe(2);
+  });
+
+  it('tudo concluído → percurso inteiro percorrido', () => {
+    const pts = [pt(0, 0, true), pt(0, 100, true), pt(0, 200, true)];
+    expect(walkedRouteEnd(pts)).toBe(2);
+  });
+
+  it('lista vazia → -1', () => {
+    expect(walkedRouteEnd([])).toBe(-1);
   });
 });

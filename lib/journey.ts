@@ -153,3 +153,59 @@ export function starsFor(correctCount: number, totalExercises: number): number {
   if (ratio >= 0.4) return 1;
   return 0;
 }
+
+/* ------------------------------------------------------------------ */
+/* Rota contínua do percurso (medição real + curva suave)              */
+/* ------------------------------------------------------------------ */
+
+export interface RoutePoint {
+  x: number;
+  y: number;
+  /** true quando o nó correspondente já tem conclusão persistida. */
+  done: boolean;
+}
+
+const round1 = (value: number) => Math.round(value * 10) / 10;
+
+/**
+ * Converte pontos medidos (centro do círculo de cada nó, relativos ao
+ * contentor do percurso) numa curva cúbica suave (Catmull-Rom → Bézier).
+ *
+ * Propriedade importante: a curva PASSA exatamente por todos os pontos —
+ * a rota nunca "desliga" dos nós, ao contrário de uma onda decorativa
+ * fixa que pode desalinhar com o número real de lições ou com a
+ * largura do ecrã. Devolve string vazia para menos de 2 pontos.
+ */
+export function buildSmoothPath(points: readonly RoutePoint[]): string {
+  if (points.length < 2) return '';
+  const first = points[0];
+  let d = `M ${round1(first.x)} ${round1(first.y)}`;
+  for (let index = 0; index < points.length - 1; index += 1) {
+    const p0 = points[index - 1] ?? points[index];
+    const p1 = points[index];
+    const p2 = points[index + 1];
+    const p3 = points[index + 2] ?? p2;
+    const c1x = p1.x + (p2.x - p0.x) / 6;
+    const c1y = p1.y + (p2.y - p0.y) / 6;
+    const c2x = p2.x - (p3.x - p1.x) / 6;
+    const c2y = p2.y - (p3.y - p1.y) / 6;
+    d += ` C ${round1(c1x)} ${round1(c1y)}, ${round1(c2x)} ${round1(c2y)}, ${round1(p2.x)} ${round1(p2.y)}`;
+  }
+  return d;
+}
+
+/**
+ * Índice do último ponto da parte "percorrida" da rota: cobre todos os
+ * nós concluídos E estende-se até ao primeiro nó ainda não concluído —
+ * a linha alcança visualmente a lição atual. Se estiver tudo concluído,
+ * devolve o último índice.
+ */
+export function walkedRouteEnd(points: readonly RoutePoint[]): number {
+  if (points.length === 0) return -1;
+  const firstOpen = points.findIndex((point) => !point.done);
+  if (firstOpen === -1) return points.length - 1;
+  // Sem nós concluídos: a rota começa no primeiro nó — mostrar apenas o
+  // traço base (não "falso progresso" na linha).
+  if (firstOpen === 0) return 0;
+  return firstOpen;
+}

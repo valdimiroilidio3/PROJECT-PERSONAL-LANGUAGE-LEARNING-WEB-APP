@@ -775,3 +775,41 @@ Rama `arena/7759d58b-project-personal-language-lear` (PR #24). Auditoria real da
 
 - Sem browser: recuperação e redirect verificados em jsdom + revisão de código; não em dispositivo real.
 - O modo memória de arranque (`getStorageMode`) nunca teve leitura real — o ecrã de recuperação é a confirmação pretendida; "Continuar mesmo assim" é explícito.
+
+---
+
+# A trigésima terceira validação — Learning Journey 3.1 (29 nov 2026)
+
+Rama `arena/b535ee6f-project-personal-language-lear` (base `bfa64e6`, main atual). Evolução direta do percurso existente — sem componente paralelo.
+
+## Defeitos confirmados e corrigidos
+
+- **Rota decorativa desligada dos nós**: SVG fixo (onda seno com `viewBox` 1000 esticado e `preserveAspectRatio="none"`) que nunca acompanhou a altura/largura reais dos nós → substituído por **rota medida**: `getBoundingClientRect()` dos círculos dos nós relativos à `<ol>` unidade, curva Catmull-Rom→Bézier (`buildSmoothPath`, pura e testada), parte percorrida (nós com conclusão persistida → primeiro nó aberto) traçada a gradiente sol→verde, restante pontilhada. Recalcula em `resize` e via `ResizeObserver`; jsdom/SSR (geometria zero) não desenha nada.
+- **Lição atual escondida em unidade recolhida**: a unidade que contém `currentId` já não pode ser recolhida (botão desativado com explicação) e permanece expandida — a lição atual nunca fica invisível.
+- **IntersectionObserver do CTA flutuante com deps desatualizadas** (não re-observava após recolher/expandir) → `collapsed` adicionado às deps.
+- **Lição atual escondida por filtro**: novo CTA "Mostrar a lição atual" que limpa o filtro e faz scroll para o nó (antes o botão simplesmente desaparecia).
+- **Estado colapsado errado ao completar uma unidade durante a sessão**: `isCollapsedNow` força a unidade com a lição atual expandida; as concluídas começam recolhidas no arranque.
+- **`aria-expanded` sem valor** no botão de recolher → explícito `true`/`false`.
+- **Sem estados vazios**: filtro sem unidades e percurso sem lições têm cartão honesto; percurso 100% concluído mostra banner de celebração ligado a /review.
+- **`A seguir` ambíguo**: marca a próxima secção incompleta DEPOIS da secção atual, só em unidades com atividade real. Secção com a lição atual mostra "Estás aqui".
+- **Caixas**: caixa aberta da unidade entra com pop (spring) e mantém XP acumulado das conclusões reais; caixa fechada mantém anúncio textual do requisito ("Faltam N lições").
+- **Estrelas**: pop incremental ao serem ganhas (display apenas — nada é atribuído por animação).
+- **Navegador do curso**: scroll horizontal em mobile (snap), `aria-current="location"` na etapa com a lição atual.
+
+## Ficheiros
+
+- `lib/journey.ts` — `buildSmoothPath`, `walkedRouteEnd`, `RoutePoint` (puras, determinísticas).
+- `components/JourneyPath.tsx` — rota medida + correções acima.
+- `app/learn/page.tsx` — `onRevealCurrent` limpa o filtro.
+- `tests/journey.test.ts` (+8) — curvas e parte percorrida.
+- `tests/learn-path.test.tsx` — teste de recolher reajustado (B1; requisito novo: unidade atual não recolhe).
+- `tests/journey-upgrade.test.tsx` (novo, 9) — vazios, completo, "Estás aqui"/"A seguir", descoberta com filtro, aria-current, requisitos da caixa, XP da caixa.
+
+## Testes executados (reais)
+
+- typecheck OK · lint 0 avisos · **`npm test`: 238/238 (40 ficheiros)** · build OK (14/14) · prod server HTTP 200 (sem crashes; /learn é client-side).
+
+## Limitações honestas
+
+- **Sem browser neste ambiente** (jsdom apenas): a rota medida é verificada por funções puras + lógica de medição, não por screenshots; animações (pop das estrelas/caixa) não foram vistas a correr — apenas não quebram os testes e respeitam reduced-motion.
+- Unidade concluída **durante** a sessão permanece expandida (decisão deliberada: o aluno vê a celebração); recolhe-se no próximo arranque.
