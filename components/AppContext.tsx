@@ -22,6 +22,7 @@ import { vocabularyFromLesson } from '@/lib/vocabulary';
 import { authClient } from '@/lib/auth-client';
 import { createSnapshot, validateSnapshot } from '@/lib/backup';
 import { reconcileSnapshots, snapshotDataSignatureOf, type SyncConflict, type ReconcileReport } from '@/lib/reconcile';
+import { TOMBSTONE_KEY, mergeTombstones } from '@/lib/tombstones';
 import { LESSON_SESSION_PREFIX } from '@/lib/lesson-session';
 import {
   SYNC_CURSOR_KEY,
@@ -38,6 +39,7 @@ import type {
   LessonCompletion,
   LessonMistake,
   Profile,
+  Tombstone,
   TutorSession,
   VocabularyItem,
 } from '@/lib/types';
@@ -50,7 +52,7 @@ function buildSyncNotice(report: ReconcileReport): string {
 }
 
 /** Assinatura do conteúdo de dados (ignora exportedAt); usada para não reescrever estado nem a nuvem quando nada mudou. */
-function dataSignatureOf(state: Pick<AppState, 'profile' | 'completions' | 'attempts' | 'vocabulary' | 'sessions'>): string {
+function dataSignatureOf(state: Pick<AppState, 'profile' | 'completions' | 'attempts' | 'vocabulary' | 'sessions' | 'tombstones'>): string {
   return snapshotDataSignatureOf({
     version: 1,
     exportedAt: '',
@@ -59,6 +61,7 @@ function dataSignatureOf(state: Pick<AppState, 'profile' | 'completions' | 'atte
     attempts: state.attempts,
     vocabulary: state.vocabulary,
     sessions: state.sessions,
+    deletions: state.tombstones,
   });
 }
 
@@ -100,6 +103,8 @@ interface AppState {
   syncNotice: string | null;
   /** Detalhes estruturados dos conflitos resolvidos na última sincronização. */
   syncConflicts: SyncConflict[];
+  /** Eliminações explícitas de vocabulário (tombstones) — persistidas em kv e sincronizadas no snapshot. */
+  tombstones: Tombstone[];
 }
 
 export interface CompleteLessonInput {
@@ -121,8 +126,8 @@ interface AppActions {
   importSnapshot: (snapshot: AppSnapshot) => Promise<void>;
   resetAll: () => Promise<void>;
   dismissError: () => void;
-  /** Ativar a sincronização: 'keep-local' envia o progresso local; 'use-cloud' substitui o local pela nuvem. */
-  enableSync: (choice: 'keep-local' | 'use-cloud') => Promise<void>;
+  /** Ativar a sincronização: 'keep-local' FUNDE local com a nuvem (nada é descartado); 'use-cloud' substitui o local pela nuvem (escolha destrutiva explícita). Devolve true apenas quando a sincronização ficou ativa. */
+  enableSync: (choice: 'keep-local' | 'use-cloud') => Promise<boolean>;
   /** Desativa a sincronização; o progresso local e a cópia na nuvem ficam intactos. */
   disableSync: () => Promise<void>;
   /** Força um ciclo de reconciliação (une local e nuvem; nenhum dos lados é descartado). */
@@ -162,6 +167,7 @@ const initialState: AppState = {
   lastSyncedAt: null,
   syncNotice: null,
   syncConflicts: [],
+  tombstones: [],
 };
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
@@ -191,14 +197,15 @@ function normalizeSnapshot(snapshot: AppSnapshot): AppSnapshot {
   })) as Attempt[];
   return {
     ...snapshot,
-    completions: uniqueBy(withLanguage(snapshot.completions), (item) => item.lessonId),
+    completions: uniqueBy(withLanguage(snapshot.completions), (item) => `${item.languageId ?? 'en'} ${item.lessonId}`),
     attempts: uniqueBy(attempts, (item) => item.id as number),
     vocabulary: uniqueBy(withLanguage(snapshot.vocabulary), (item) => item.id),
     sessions: uniqueBy(withLanguage(snapshot.sessions), (item) => item.id),
+    deletions: mergeTombstones(snapshot.deletions, undefined),
   };
 }
 
-type LocalRecords = Pick<AppSnapshot, 'profile' | 'completions' | 'attempts' | 'vocabulary' | 'sessions'>;
+type LocalRecords = Pick<AppSnapshot, 'profile' | 'completions' | 'attempts' | 'vocabulary' | 'sessions' | 'deletions'>;
 
 const withLanguageLocal = <T extends { languageId?: string }>(items: T[]): T[] =>
   items.map((item) => ({ ...item, languageId: item.languageId ?? 'en' }));
@@ -210,6 +217,7 @@ function toLocalRecords(snapshot: AppSnapshot): LocalRecords & { attempts: Attem
     attempts: withLanguageLocal(snapshot.attempts).sort((a, b) => a.timestamp.localeCompare(b.timestamp)),
     vocabulary: withLanguageLocal(snapshot.vocabulary),
     sessions: withLanguageLocal(snapshot.sessions),
+    deletions: snapshot.deletions ?? [],
   };
 }
 
@@ -231,6 +239,7 @@ const withLanguageLocalAll = (local: LocalRecords): LocalRecords => ({
   attempts: withLanguageLocal(local.attempts),
   vocabulary: withLanguageLocal(local.vocabulary),
   sessions: withLanguageLocal(local.sessions),
+  deletions: local.deletions ?? [],
 });
 
 /**
@@ -269,7 +278,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     async function load() {
       const mode = await getStorageMode();
       try {
-        const [profile, completions, attempts, vocabulary, sessions, syncEnabled, lastSyncedAt] = await Promise.all([
+        const [profile, completions, attempts, vocabulary, sessions, syncEnabled, lastSyncedAt, storedTombstones] = await Promise.all([
           readKv<Profile>('profile'),
           getAll<LessonCompletion>('completions'),
           getAll<Attempt>('attempts'),
@@ -277,16 +286,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
           getAll<TutorSession>('sessions'),
           readKv<boolean>(SYNC_FLAG_KEY).catch(() => undefined),
           readKv<string>(SYNC_CURSOR_KEY).catch(() => undefined),
+          readKv<Tombstone[]>(TOMBSTONE_KEY).catch(() => undefined),
         ]);
         if (!active) return;
         const withLanguage = <T extends { languageId?: string }>(items: T[]): T[] =>
           items.map((item) => ({ ...item, languageId: item.languageId ?? 'en' }));
-        let local = {
+        let local: LocalRecords = {
           profile: profile ?? defaultProfile,
           completions: withLanguage(completions),
           attempts: withLanguage(attempts).sort((a, b) => a.timestamp.localeCompare(b.timestamp)),
           vocabulary: withLanguage(vocabulary),
           sessions: withLanguage(sessions),
+          deletions: mergeTombstones(storedTombstones, undefined),
         };
         let syncState: SyncState = 'idle';
         let syncError: string | null = null;
@@ -303,7 +314,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
               if (remote) {
                 const remoteNormalized = normalizeSnapshot(validateSnapshot(remote.snapshot));
                 const { snapshot: finalSnap, report } = await reconcileRemote(local, remoteNormalized);
-                local = toLocalRecords(finalSnap);
+                local = { ...toLocalRecords(finalSnap), deletions: finalSnap.deletions ?? [] };
                 if (report.conflicts.length > 0) {
                   syncNotice = buildSyncNotice(report);
                   syncConflicts = report.conflicts;
@@ -323,9 +334,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
             syncError = error instanceof Error ? error.message : 'Não foi possível sincronizar com a nuvem.';
           }
         }
+        const { deletions, ...restLocal } = local;
         setState({
           ready: true,
-          ...local,
+          ...restLocal,
+          tombstones: deletions ?? [],
           storageMode: mode,
           storageIssue: mode !== 'indexeddb',
           memoryFallback: false,
@@ -401,15 +414,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const completeLesson = useCallback(
     async ({ lesson, correctCount, totalExercises, durationMs, mistakes }: CompleteLessonInput) => {
-      if (completingLessons.current.has(lesson.id)) return 0;
-      completingLessons.current.add(lesson.id);
+      // Identidade da conclusão é (idioma, lição) — a mesma lição noutro idioma é outra conclusão.
+      const completionLanguage = lesson.languageId ?? state.profile.targetLanguage;
+      const completionKey = `${completionLanguage} ${lesson.id}`;
+      if (completingLessons.current.has(completionKey)) return 0;
+      completingLessons.current.add(completionKey);
       try {
-        const stored = await getRecord<LessonCompletion>('completions', lesson.id).catch(() => undefined);
-        if (stored || state.completions.some((item) => item.lessonId === lesson.id)) return 0;
+        const stored = await getRecord<LessonCompletion>('completions', [completionLanguage, lesson.id]).catch(() => undefined);
+        const existsLocally = state.completions.some(
+          (item) => item.lessonId === lesson.id && (item.languageId ?? 'en') === completionLanguage,
+        );
+        if (stored || existsLocally) return 0;
 
         const xpAwarded = calculateLessonXp({ totalExercises, correctCount, firstCompletion: true });
         const completion: LessonCompletion = {
-          languageId: lesson.languageId,
+          languageId: completionLanguage,
           lessonId: lesson.id,
           completedAt: new Date().toISOString(),
           correctCount,
@@ -425,7 +444,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         });
         if (outcome === 'exists') return 0;
         setState((previous) => {
-          if (previous.completions.some((item) => item.lessonId === lesson.id)) return previous;
+          if (previous.completions.some((item) => item.lessonId === lesson.id && (item.languageId ?? 'en') === completionLanguage)) return previous;
           return {
             ...previous,
             completions: [...previous.completions, completion],
@@ -437,10 +456,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         });
         return xpAwarded;
       } finally {
-        completingLessons.current.delete(lesson.id);
+        completingLessons.current.delete(completionKey);
       }
     },
-    [persist, state.completions],
+    [persist, state.completions, state.profile.targetLanguage],
   );
 
   const addVocabulary = useCallback(
@@ -470,8 +489,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const deleteVocabulary = useCallback(
     async (id: string) => {
-      await persist(() => deleteRecord('vocabulary', id));
-      setState((previous) => ({ ...previous, vocabulary: previous.vocabulary.filter((item) => item.id !== id) }));
+      const deleted = latest.current.vocabulary.find((item) => item.id === id);
+      const tombstone: Tombstone = { entity: 'vocabulary', id, languageId: deleted?.languageId, deletedAt: new Date().toISOString() };
+      const nextTombstones = mergeTombstones(latest.current.tombstones, [tombstone]);
+      // Eliminação explícita: tombstone persistido ANTES/JUNTAMENTE com a remoção.
+      // Falhas nesta operação revertem tudo (persist) — nunca fica "eliminado" sem marcador.
+      await persist(async () => {
+        await writeKv(TOMBSTONE_KEY, nextTombstones);
+        await deleteRecord('vocabulary', id);
+      });
+      setState((previous) => ({
+        ...previous,
+        vocabulary: previous.vocabulary.filter((item) => item.id !== id),
+        tombstones: nextTombstones,
+      }));
     },
     [persist],
   );
@@ -493,13 +524,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const importSnapshot = useCallback(
     async (rawSnapshot: AppSnapshot) => {
       const snapshot = normalizeSnapshot(validateSnapshot(rawSnapshot));
-      await persist(() => replaceAll({
-        profile: snapshot.profile,
-        completions: snapshot.completions,
-        attempts: snapshot.attempts,
-        vocabulary: snapshot.vocabulary,
-        sessions: snapshot.sessions,
-      }, { preserveKvKeys: [SYNC_FLAG_KEY, SYNC_CURSOR_KEY], preserveKvPrefixes: [LESSON_SESSION_PREFIX] }));
+      // Tombstones unidos (atuais ∪ do snapshot): nenhum caminho ressuscita
+      // palavras eliminadas explicitamente neste dispositivo.
+      const deletions = mergeTombstones(latest.current.tombstones, snapshot.deletions);
+      await persist(async () => {
+        await replaceAll({
+          profile: snapshot.profile,
+          completions: snapshot.completions,
+          attempts: snapshot.attempts,
+          vocabulary: snapshot.vocabulary,
+          sessions: snapshot.sessions,
+        }, { preserveKvKeys: [SYNC_FLAG_KEY, SYNC_CURSOR_KEY, TOMBSTONE_KEY], preserveKvPrefixes: [LESSON_SESSION_PREFIX] });
+        await writeKv(TOMBSTONE_KEY, deletions);
+      });
       setState((previous) => ({
         ...previous,
         profile: snapshot.profile,
@@ -507,6 +544,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         attempts: snapshot.attempts,
         vocabulary: snapshot.vocabulary,
         sessions: snapshot.sessions,
+        tombstones: deletions,
       }));
     },
     [persist],
@@ -514,13 +552,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const resetAll = useCallback(async () => {
     const hadSync = latest.current.syncEnabled;
-    await persist(() => replaceAll({
-      profile: defaultProfile,
-      completions: [],
-      attempts: [],
-      vocabulary: [],
-      sessions: [],
-    }));
+    const tombstones = latest.current.tombstones;
+    await persist(async () => {
+      await replaceAll({
+        profile: defaultProfile,
+        completions: [],
+        attempts: [],
+        vocabulary: [],
+        sessions: [],
+      });
+      // Os tombstones sobrevivem à reposição: apenas suprimem palavras
+      // eliminadas explicitamente — sem eles, a cópia em outros dispositivos
+      // ressuscitaria o vocabulário eliminado nesta conta.
+      await writeKv(TOMBSTONE_KEY, tombstones);
+    });
     setState((previous) => ({
       ...previous,
       profile: defaultProfile,
@@ -528,6 +573,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       attempts: [],
       vocabulary: [],
       sessions: [],
+      tombstones,
       ...(hadSync ? { lastSyncedAt: null } : {}),
     }));
     if (hadSync) {
@@ -554,13 +600,37 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const dismissError = useCallback(() => setState((previous) => ({ ...previous, error: null })), []);
 
+  const syncInFlight = useRef(false);
+  const syncQueued = useRef(false);
+
   const pushNow = useCallback(async () => {
+    // Duas sincronizações em simultâneo não se sobrepõem: a segunda fica à
+    // espera e corre UMA vez no fim (fusão é idempotente — nada se perde).
+    if (syncInFlight.current) {
+      syncQueued.current = true;
+      return;
+    }
+    syncInFlight.current = true;
+    try {
+      await pushNowInner();
+    } finally {
+      syncInFlight.current = false;
+      if (syncQueued.current) {
+        syncQueued.current = false;
+        void pushNow();
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- pushNowInner é estável (usa apenas refs)
+  }, []);
+
+  const pushNowInner = useCallback(async () => {
     const snapshot = snapshotFromState({
       profile: latest.current.profile,
       completions: latest.current.completions,
       attempts: latest.current.attempts,
       vocabulary: latest.current.vocabulary,
       sessions: latest.current.sessions,
+      deletions: latest.current.tombstones,
     });
     setState((previous) => ({ ...previous, syncState: 'syncing', syncError: null }));
     try {
@@ -579,6 +649,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           attempts: snapshot.attempts,
           vocabulary: snapshot.vocabulary,
           sessions: snapshot.sessions,
+          deletions: snapshot.deletions ?? latest.current.tombstones,
         },
         remoteNormalized,
       );
@@ -595,6 +666,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             attempts: finalSnap.attempts,
             vocabulary: finalSnap.vocabulary,
             sessions: finalSnap.sessions,
+            tombstones: finalSnap.deletions ?? [],
           }
           : previous;
         return { ...base, syncState: 'syncing', syncError: null, syncNotice: notice ?? previous.syncNotice, syncConflicts: conflicts.length > 0 ? conflicts : previous.syncConflicts };
@@ -623,13 +695,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const applyRemoteSnapshot = useCallback(
     async (rawSnapshot: AppSnapshot) => {
       const snapshot = normalizeSnapshot(validateSnapshot(rawSnapshot));
-      await persist(() => replaceAll({
-        profile: snapshot.profile,
-        completions: snapshot.completions,
-        attempts: snapshot.attempts,
-        vocabulary: snapshot.vocabulary,
-        sessions: snapshot.sessions,
-      }, { preserveKvKeys: [SYNC_FLAG_KEY, SYNC_CURSOR_KEY], preserveKvPrefixes: [LESSON_SESSION_PREFIX] }));
+      // Tombstones unidos (atuais ∪ do snapshot): nenhum caminho ressuscita
+      // palavras eliminadas explicitamente neste dispositivo.
+      const deletions = mergeTombstones(latest.current.tombstones, snapshot.deletions);
+      await persist(async () => {
+        await replaceAll({
+          profile: snapshot.profile,
+          completions: snapshot.completions,
+          attempts: snapshot.attempts,
+          vocabulary: snapshot.vocabulary,
+          sessions: snapshot.sessions,
+        }, { preserveKvKeys: [SYNC_FLAG_KEY, SYNC_CURSOR_KEY, TOMBSTONE_KEY], preserveKvPrefixes: [LESSON_SESSION_PREFIX] });
+        await writeKv(TOMBSTONE_KEY, deletions);
+      });
       setState((previous) => ({
         ...previous,
         profile: snapshot.profile,
@@ -637,6 +715,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         attempts: snapshot.attempts,
         vocabulary: snapshot.vocabulary,
         sessions: snapshot.sessions,
+        tombstones: deletions,
       }));
     },
     [persist],
@@ -647,32 +726,76 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const previousLast = latest.current.lastSyncedAt;
       setState((prev) => ({ ...prev, syncState: 'syncing', syncError: null }));
       try {
-        const remote = choice === 'use-cloud' ? await fetchRemoteSnapshot() : null;
-        if (choice === 'use-cloud' && remote) {
-          await applyRemoteSnapshot(remote.snapshot);
-          await writeKv(SYNC_FLAG_KEY, true);
-          await writeKv(SYNC_CURSOR_KEY, remote.updatedAt).catch(() => undefined);
-          setState((prev) => ({ ...prev, syncEnabled: true, syncState: 'synced', syncError: null, lastSyncedAt: remote.updatedAt }));
-          return;
+        const remote = await fetchRemoteSnapshot();
+        if (choice === 'use-cloud') {
+          if (remote) {
+            await applyRemoteSnapshot(remote.snapshot);
+            await writeKv(SYNC_FLAG_KEY, true);
+            await writeKv(SYNC_CURSOR_KEY, remote.updatedAt).catch(() => undefined);
+            setState((prev) => ({ ...prev, syncEnabled: true, syncState: 'synced', syncError: null, lastSyncedAt: remote.updatedAt }));
+            return true;
+          }
+          // A nuvem ficou vazia desde a deteção — não há nada para o utilizador "usar";
+          // comporta-se como keep-local (funde/envia o estado local) e nada se perde.
         }
-        // keep-local (ou nuvem vazia): o dispositivo envia o seu estado
+        if (remote) {
+          // keep-local: funda com a nuvem (união por identidade) — o progresso
+          // de outros dispositivos NUNCA é descartado em silêncio.
+          const remoteNormalized = normalizeSnapshot(validateSnapshot(remote.snapshot));
+          const { snapshot: finalSnap, report } = await reconcileRemote(
+            {
+              profile: latest.current.profile,
+              completions: latest.current.completions,
+              attempts: latest.current.attempts,
+              vocabulary: latest.current.vocabulary,
+              sessions: latest.current.sessions,
+              deletions: latest.current.tombstones,
+            },
+            remoteNormalized,
+          );
+          const notice = report.conflicts.length > 0 ? buildSyncNotice(report) : null;
+          const conflicts = report.conflicts;
+          const updatedAt = await confirmCloud(finalSnap, remoteNormalized, remote.updatedAt);
+          await writeKv(SYNC_FLAG_KEY, true);
+          const { deletions, ...restSnap } = finalSnap;
+          setState((prev) => ({
+            ...prev,
+            syncEnabled: true,
+            syncState: 'synced',
+            syncError: null,
+            lastSyncedAt: updatedAt,
+            profile: restSnap.profile,
+            completions: restSnap.completions,
+            attempts: restSnap.attempts,
+            vocabulary: restSnap.vocabulary,
+            sessions: restSnap.sessions,
+            tombstones: deletions ?? [],
+            syncNotice: notice ?? prev.syncNotice,
+            syncConflicts: conflicts.length > 0 ? conflicts : prev.syncConflicts,
+          }));
+          return true;
+        }
+        // Nuvem vazia — o estado local é enviado tal e qual.
         const snapshot = snapshotFromState({
           profile: latest.current.profile,
           completions: latest.current.completions,
           attempts: latest.current.attempts,
           vocabulary: latest.current.vocabulary,
           sessions: latest.current.sessions,
+          deletions: latest.current.tombstones,
         });
         const updatedAt = await pushRemoteSnapshot(snapshot);
         await writeKv(SYNC_FLAG_KEY, true);
         await writeKv(SYNC_CURSOR_KEY, updatedAt).catch(() => undefined);
         setState((prev) => ({ ...prev, syncEnabled: true, syncState: 'synced', syncError: null, lastSyncedAt: updatedAt ?? previousLast }));
+        return true;
       } catch (error) {
         setState((prev) => ({
           ...prev,
           syncState: 'error',
           syncError: error instanceof Error ? error.message : 'Não foi possível ativar a sincronização.',
         }));
+        return false;
       }
     },
     [applyRemoteSnapshot],

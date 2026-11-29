@@ -1065,3 +1065,79 @@ QA físico Android/iPhone (`docs/qa-mobile-checklist.md`) · revisão humana de 
 3. Conclusões com o mesmo `lessonId` em idiomas diferentes partilham a chave do IndexedDB (reportado; nuvem mantém ambas).
 4. Fusão inválida aborta a sync inteira (fail-safe) em vez de escrever parcialmente.
 5. Sem CAS no PUT — convergência garantida em ciclos de sync subsequentes, não atomicidade entre linhas de dois dispositivos.
+
+---
+
+# 41.ª Validação — FASE 5: Sincronização robusta, eliminações distribuídas e integridade do progresso (2026-11-26)
+
+Fase dedicada a endurecer a sincronização sem a reconstruir: tombstones de eliminação, chave composta de conclusões com migração v1→v2, e verificação integral dos caminhos de sync. Tudo executado de facto: `npm ci` ✔ · typecheck ✔ · lint **0 problemas** ✔ · **`npm test`: 340/340 (55 ficheiros)** ✔ · build ✔.
+
+## Problemas confirmados (antes de alterar)
+
+1. **Eliminação não propagava** — `deleteVocabulary` apagava o registo; em qualquer sincronização seguinte a cópia antiga (outro dispositivo/nuvem) ressuscitava a palavra.
+2. **Conclusões indexadas por `lessonId`** no IndexedDB (keyPath) — duas conclusões com o mesmo lessonId em idiomas diferentes colidiam no armazenamento (a fusão reportava o conflito; a persistência não guardava ambos).
+3. **`keep-local` sobrescrevia a nuvem sem reconciliar** — `enableSync('keep-local')` fazia `PUT` direto do estado local sobre a nuvem, descartando progresso remoto ainda não fundido, exatamente no ecrã onde foi detetado progresso na nuvem.
+4. **Duas sincronizações simultâneas sem guardia** — `pushNow` podia correr em paralelo com outra passagem (clique manual + debounce automático).
+5. **Mensagem de ativação não distinguia sucesso de falha** — o ecrã mostrava "Sincronização ativada" mesmo quando o envio falhava.
+
+## O que foi implementado
+
+### 1. Tombstones de eliminação (vocabulário)
+
+- Novo `lib/tombstones.ts`: `parseTombstone` (validação estrita), `mergeTombstones` (união por (entidade, id), vence o `deletedAt` mais recente, ordenação estável, idempotente), `tombstoneIdSet`, chave kv `vocab-tombstones`. **Nenhuma purga automática** — a retenção é indefinida até existir política explícita com confirmação de sincronização.
+- `AppSnapshot.deletions?: Tombstone[]` — propagada na sincronização; `validateSnapshot` aceita backups **antigos sem** o campo (tratados como "sem eliminações") e valida estritamente quando presente (ficheiro inválido é rejeitado por inteiro — nunca apaga em silêncio).
+- `reconcileSnapshots`: une os tombstones dos dois lados e **suprime os registos vivos** correspondentes na fusão; reporta `report.deletionsApplied`; a assinatura de conteúdo passa a incluir `deletions`. Backups sem tombstones não contribuem eliminações, mas os seus registos vivos continuam sujeitos aos tombstones do outro lado — uma eliminação explícita nunca é desfeita por uma cópia antiga.
+- `applyReconciled`: a transação read-merge-write passou a ler também a kv `vocab-tombstones` (união defensiva no merge) e a **gravar os tombstones fundidos na mesma transação** — uma eliminação explícita não se perde mesmo que o chamador construa o snapshot sem eles.
+- `deleteVocabulary`: escreve o tombstone associado à eliminação (falha reverte tudo via `persist`); `importSnapshot`/`applyRemoteSnapshot`/`resetAll` unem tombstones (nunca ressemeiam palavras eliminadas; sobrevivem à reposição local).
+- `commitCompletion`, `completeLesson` e `replaceAll`/`writeMemorySnapshot`: conclusões normalizadas (idioma ausente → `'en'`) na fronteira de escrita.
+
+### 2. Identidade composta das conclusões (IndexedDB v2)
+
+- `DB_VERSION` 1 → 2. `onupgradeneeded`: cria o store `completions` com **keyPath composto `['languageId', 'lessonId']`** (bases novas) ou **migra** o store v1 existente na mesma transação de upgrade: lê tudo, normaliza idioma ausente → `'en'`, deduplica por (idioma, lição) mantendo a de maior XP (determinístico: XP, acertos, `completedAt`), recria o store e regrava. Registos de idiomas diferentes com o mesmo lessonId passam a coexistir.
+- `getRecord`/`deleteRecord`/`putRecord`: chave composta; chamadas legacy `getRecord('completions', 'id')` mapeiam string → `('en', id)` (compatibilidade com dados/testes existentes); arrays passam tal e qual. `normalizeSnapshot` e o resto dos consumidores passam a chave composta; `commitCompletion` usa `add` sobre a chave composta.
+- O conflito artificial `completion-cross-language` deixou de existir (a limitação desapareceu); teste de reconciliação atualizado para afirmar as duas conclusões mantidas, sem conflito.
+
+### 3. Fluxo de sincronização (verificado, com correções)
+
+- `cursor: null` confirmado como "sincronização por confirmar" — nunca "a nuvem vence" (a reconciliação real não depende de `decideSync`; `decideSync` permanece apenas legacy/testes).
+- **`keep-local` passou a fundir** (mesma reconciliação read-merge-write) em vez de sobrescrever a nuvem; **`use-cloud` mantém-se a escolha explícita e distinta**, agora com confirmação inline em dois passos e texto de consequências inequívoco (o conteúdo da nuvem substitui o progresso local ainda não sincronizado).
+- **Guardia de concorrência**: no máximo uma sincronização em voo; chamadas durante outra passagem ficam à espera e correm uma vez no fim (união idempotente — nada se perde).
+- Falha de rede não apaga dados locais (coberto por testes de integração com o provider real: GET 503 e PUT 500 → estado `error`, cursor **não** avança, progresso local íntegro, retry seguro).
+- Ecrã de ativação devolve estado real: `enableSync` passa a devolver `boolean`; a mensagem de sucesso/erro reflete o resultado efetivo.
+
+### 4. Integridade de XP e conclusões
+
+- Inalterado no núcleo (union por identidade; divergente → maior XP; nunca soma) e reforçado na persistência: conclusões únicas por (idioma, lição) inclusive entre re-sincronizações repetidas.
+- Tentativas preservadas por impressão digital; em conflito sem dados suficientes, o conflito é registado explicitamente (`report.conflicts`), nunca descartado em silêncio.
+
+## Testes obrigatórios — cobertura (todos a correr, resultados na secção "Resultados reais")
+
+| Cenário | Onde |
+|---|---|
+| Eliminação local + sync (reconcile/DB/provider) | `reconcile-tombstones.test.ts`, `apply-reconciled-tombstones.test.ts`, `sync-integrity.test.tsx` |
+| Eliminação remota + sync | `reconcile-tombstones.test.ts` |
+| Registos antigos sem tombstones | `reconcile-tombstones.test.ts`, `backup-deletions.test.ts` |
+| Migração de conclusões p/ chave composta (v1 real simulada) | `completions-migration.test.ts` |
+| Duas línguas com o mesmo lessonId | `completions-migration.test.ts`, `apply-reconciled-tombstones.test.ts`, `reconcile-tombstones.test.ts` |
+| Repetição de conclusão / XP duplicado em syncs repetidos | `completions-migration.test.ts`, `reconcile-tombstones.test.ts` |
+| Falha durante a reconciliação (transação abortada) | `apply-reconciled-tombstones.test.ts` |
+| Falha após persistência local, antes da confirmação remota | `sync-integrity.test.tsx` (PUT 500: cursor não avança; retry converge) |
+| Duas sincronizações concorrentes | `sync-integrity.test.tsx` (máx. 1 PUT em voo) |
+| Cursor nulo | `sync-integrity.test.tsx` (reconcilia, não substitui) |
+| Backups antigos e novos | `backup-deletions.test.ts` |
+| Idempotência e determinismo do merge | `reconcile-tombstones.test.ts` |
+
+## Resultados reais
+
+- `npm test`: **340/340 testes · 55 ficheiros** (304 anteriores + 36 novos). `typecheck` ✔ · `lint` 0 problemas ✔ · `build` ✔.
+- Migração v1→v2 verificada em fake-indexeddb com a base v1 real simulada (registos sem `languageId`, registos com idioma explícito, duplicados pós-normalização).
+- Verificação contra a base Neon real: **não executada** (sem testes de escrita em produção).
+
+## Limitações residuais
+
+1. Sem CAS no PUT (`if-match updated_at`) — duas sincronizações entre dispositivos convergem nos ciclos seguintes; nenhuma destrói dados locais.
+2. Tombstones retidos para sempre por decisão de segurança (sem política de retenção confirmada).
+3. Conteúdo divergente de vocabulário resolve para o dispositivo atual (reportado).
+4. `resetAll` preserva tombstones de propósito (propagação de eliminações); outros dispositivos ressuscitam dados não eliminados via as próprias sincronizações (comportamento esperado da união).
+5. Conflito de preferências do perfil resolve para o dispositivo atual (reportado).
+6. Sem verificação física Android/iPhone; pendentes de `sentence`/`listening` intocados.

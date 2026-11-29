@@ -1,5 +1,5 @@
 import { createSnapshot, parseSnapshot } from './backup';
-import type { AppSnapshot, Attempt, LessonCompletion, Profile, TutorSession, VocabularyItem } from './types';
+import type { AppSnapshot, Attempt, LessonCompletion, Profile, TutorSession, VocabularyItem, Tombstone } from './types';
 
 /** Chaves kv locais para a sincronização com a nuvem. */
 export const SYNC_FLAG_KEY = 'sync-enabled';
@@ -28,8 +28,9 @@ export function snapshotFromState(state: {
   attempts: Attempt[];
   vocabulary: VocabularyItem[];
   sessions: TutorSession[];
+  deletions?: Tombstone[];
 }): AppSnapshot {
-  return createSnapshot(state);
+  return createSnapshot({ ...state, deletions: state.deletions ?? [] });
 }
 
 interface RemotePayload {
