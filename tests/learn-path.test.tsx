@@ -13,6 +13,7 @@ vi.mock('next/navigation', () => ({
 
 const en = lessonsFor('en');
 const a1 = en.filter((lesson) => lesson.level === 'A1');
+const b1 = en.filter((lesson) => lesson.level === 'B1');
 
 const completions = (ids: string[]): LessonCompletion[] =>
   ids.map((lessonId) => ({
@@ -107,16 +108,27 @@ describe('percurso de aprendizagem (JourneyPath)', () => {
     expect(within(current as HTMLElement).getByText('Começar')).toBeTruthy();
   });
 
-  it('qualquer unidade pode ser recolhida e desdobrada (aria-expanded correto)', () => {
+  it('qualquer unidade sem a lição atual pode ser recolhida e desdobrada (aria-expanded correto)', () => {
+    render(<JourneyPath lessons={en} visibleLevel="all" completions={[]} currentId={en[0].id} />);
+    // B1 não contém a lição atual → pode ser recolhida e reaberta.
+    const b1Section = screen.getByRole('heading', { name: 'B1 · Intermédio' }).closest('section') as HTMLElement;
+    const hide = within(b1Section).getByRole('button', { name: /Ocultar lições/ });
+    expect(hide.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(hide);
+    // B1 está bloqueada (nada concluído) — verificar pelo texto do nó, não por link.
+    expect(within(b1Section).queryByText(b1[0].title)).toBeNull();
+    const show = within(b1Section).getByRole('button', { name: /Mostrar lições/ });
+    expect(show.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(show);
+    expect(within(b1Section).getByText(b1[0].title)).toBeTruthy();
+  });
+
+  it('a unidade com a lição atual nunca pode ser recolhida — a lição atual nunca fica escondida', () => {
     render(<JourneyPath lessons={en} visibleLevel="all" completions={[]} currentId={en[0].id} />);
     const a1Section = screen.getByRole('heading', { name: 'A1 · Bases' }).closest('section') as HTMLElement;
     const hide = within(a1Section).getByRole('button', { name: /Ocultar lições/ });
-    expect(hide.getAttribute('aria-expanded')).toBe('true');
-    fireEvent.click(hide);
-    expect(within(a1Section).queryByRole('link', { name: new RegExp(en[0].title) })).toBeNull();
-    const show = within(a1Section).getByRole('button', { name: /Mostrar lições/ });
-    expect(show.getAttribute('aria-expanded')).toBe('false');
-    fireEvent.click(show);
+    expect(hide.hasAttribute('disabled')).toBe(true);
+    fireEvent.click(hide); // não faz nada
     expect(within(a1Section).getByRole('link', { name: new RegExp(en[0].title) })).toBeTruthy();
   });
 

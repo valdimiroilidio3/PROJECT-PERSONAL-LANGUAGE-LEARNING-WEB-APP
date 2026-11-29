@@ -184,6 +184,7 @@ export default function LearnPage() {
         visibleLevel={filter}
         completions={completions}
         currentId={completions.some((item) => item.lessonId === recommended.id) ? null : recommended.id}
+        onRevealCurrent={() => setFilter('all')}
       />
 
       <section className="mt-9">
