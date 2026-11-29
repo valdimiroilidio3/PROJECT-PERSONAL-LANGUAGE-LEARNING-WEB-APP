@@ -836,3 +836,41 @@ Rama `arena/1f7135b8-project-personal-language-lear` (base `855ac1b`, main atual
 - **Sem browser**: a animação foi verificada por atributos `data-kind="reveal"` / `[data-celebrate-ring]` + funções puras, não por vídeo/screenshot em dispositivo real; a suavidade percebida deve ser confirmada manualmente no telemóvel/tablet após deploy.
 - A passagem de testemunho lição→percurso usa sessionStorage: se o aluno forçar um refresh **a meio** do ecrã de resumo, a marca é lida uma única vez na página de learn (sem festa dupla) mas o pop pode ocorrer numa visita posterior — comportamento aceitável e determinístico.
 - `prefers-reduced-motion` coberto por teste de módulo isolado (o framer-motion cacheia a preferência na primeira leitura do módulo).
+
+---
+
+# A trigésima quinta validação — Lumio English: lição interrompida e integridade da experiência (29 nov 2026)
+
+Rama `arena/ce069e18-project-personal-language-lear` (base `d1a5414`, main atual). Primeira fatia da grande revisão da experiência de aprendizagem (MEGAPROMPT 3). Persistência e integridade antes de qualquer animação nova.
+
+## Problemas da auditoria (confirmados no código, por prioridade)
+
+1. **Lição interrompida não era recuperável** (FASE 5): `LessonPlayer` não guardava qualquer estado entre refresh/fecho — todo o progresso da sessão perdia-se em silêncio.
+2. **Repetição após erro deixaria registo incoerente** (defeito potencial de dados): o erro ficava em `wrongAnswers` mesmo que o aluno acertasse no segundo tentativo — ao restaurar, a invariante erro⇔errado quebraria.
+3. **Abalo de erro ignorava reduced-motion** (FASE 7): `cardControls.start` disparava sempre.
+4. **Celebração no resumo mesmo em repetição (xp = 0)** (FASE 3/Regra de honestidade): confetti + saltito da mascote mesmo quando a lição já estava concluída e nenhum XP foi atribuído.
+5. **Sessão não preservada em restauro/sync** (FASE 5/6): `replaceAll` limpava todo o `kv` exceto sync — um "Repor progresso" intencional apaga tudo (correto), mas um **backup/restore ou sync de nuvem** apagaria em silêncio lições a meio.
+6. **Reduzido risco, não corrigido nesta fatia** (documentado em Limitações): repetição de erros ao nível do *exercício* não tem modo de re-prática dedicado; a revisão personalizada existente opera ao nível do vocabulário (SRS determinístico, testado).
+7. Experiência de resposta, painel de progresso, resumo com XP/precisão/estrelas reais, `/review` com SRS — **já existiam e foram preservados** (não foram reconstruídos).
+
+## O que foi implementado (verificação incremental)
+
+- **`lib/lesson-session.ts` (novo)**: sessão mínima por lição em `kv` (`lesson-session:<id>`) — índice do próximo exercício, resultados confirmados (exercício→certo/errado), erros confirmados, `savedAt` (TTL 24h). `parseLessonSession` valida tudo contra a lição atual (ids, booleans, índice == nº de respostas — invariante de respostas em ordem, erros só de respostas erradas, sem duplicados, data plausível). **Qualquer inconsistência → registo descartado e apagado; nunca bloqueia a lição.** `saveLessonSession` é best-effort (falha não bloqueia a aula).
+- **`LessonPlayer.tsx`**: após **cada resposta confirmada**, guarda a sessão (best-effort). No arranque, carrega uma candidata e mostra cartão honesto "Tens uma sessão por terminar — Continuar sessão / Recomeçar do zero" (nunca aplicada sem o aluno escolher). Restaura corações (3 − erros) e os erros confirmados; o índice retoma na posição certa. **Respostas já confirmadas não são re-registadas** (`pendingAttempts` começa vazio) — sem tentativas duplicadas. Concluir a partir de uma sessão completa chama o mesmo `finish()` (XP/conclusão sempre via `completeLesson` com o guard único existente). Ao persistir com sucesso, a sessão é apagada (`clearLessonSession`); na falha de escrita, mantém-se para o aluno recuperar (o resumo de erro mostra a mensagem e o retry de sempre funciona — sem XP duplo, porque `completeLesson` recusa a segunda conclusão). Acertar no segundo tentativo apaga o erro dessa questão (coerência).
+- **Restauro/sync preservam sessões**: `replaceAll` aceita `preserveKvPrefixes`; import e os dois `applyRemoteSnapshot`/sync passam `preserveKvPrefixes: ['lesson-session:']`. "Repor progresso" continua a apagar tudo (intencional).
+- **Resumo honesto**: confetti e saltito da mascote só quando `xp > 0` (celebração real, não teatral); mascote `happy` em repetição.
+- **Acessibilidade**: o `<h1>` do exercício recebe foco (`tabIndex={-1}`, `outline-none`) a cada exercício; o contador "Exercício X de Y" é `aria-live="polite"`; abalo de erro respeita `prefers-reduced-motion`.
+- **4 testes novos** (`tests/lesson-session.test.tsx`): continuar sessão com posição/corações reais + XP só no fim; recomeçar do zero limpa o registo; sessão corrompida é descartada e apagada; errar→retentar→acertar mantém sessão válida e corações intactos.
+
+## Testes executados (reais)
+
+- typecheck OK · lint 0 avisos · **`npm test`: 249/249 (43 ficheiros)** (245 anteriores + 4 novos) · build OK (14/14).
+
+## Limitações honestas
+
+- **Sem browser/screenshots** (jsdom apenas): o fluxo de recuperação foi verificado por testes de componente (montar → responder → desmontar → remontar → continuar), não por fecho real de separador num dispositivo.
+- **Re-prática de exercícios errados**: as tentativas erradas ficam persistidas, mas não existe modo dedicado de
+  re-praticar o exercício específico — a revisão personalizada disponível é a de **vocabulário** (`/review`, SRS determinístico estilo SM-2 com histórico de eventos por item, `nextReviewAt`, ordenação por prioridade de atraso/erro/familiaridade 0 — revisão simples e testável, **sem alegar adaptatividade que não existe**).
+- Sessões de lição **não entram no backup/export** (por design: são transitórias, TTL 24h, recriáveis) — mas também não são apagadas por ele: continuam válidas no dispositivo.
+- Áudio continua dependente do `speechSynthesis` local (sem downloads, sem APIs pagas); sem suporte, a transcrição e as opções textuais continuam a funcionar.
+- Se o aluno fechar **no ecrã de resumo** antes de concluir, a próxima visita oferece continuar diretamente no passo de conclusão (sem repetir respostas nem XP).
