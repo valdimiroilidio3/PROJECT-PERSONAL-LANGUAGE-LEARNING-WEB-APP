@@ -55,7 +55,7 @@ export const pythonLessons = [
     [
       mc('Qual palavra inicia uma condição em Python?', ['if', 'when', 'check'], 0, 'Python usa “if” para condições.'),
       fill('Se a condição falha, usamos ____.', ['else'], '“else” é o caminho alternativo.', 'Se a condição falha, usamos else.'),
-      word(['print', 'maior', 'Ana'], 'print("Ana é maior")', 'A chamada “print” vem antes do texto.'),
+      word(['print', 'Ana', 'é', 'maior'], 'print("Ana é maior")', 'A chamada “print” vem antes do texto.'),
       match([
         { term: 'if', translation: 'se' },
         { term: 'else', translation: 'senão' },

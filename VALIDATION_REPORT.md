@@ -927,3 +927,43 @@ Rama `arena/209b446e-project-personal-language-lear` (base `d607e2e`, main atual
 
 - **Sem browser/screenshots** — foco visível, distintivos e estados foram verificados por testes e build, não por dispositivo real; confirmar 44px reais e contraste em ecrã físico continua recomendado.
 - O distintivo de letra é visual — quem usa leitor de ecrã navega pelas opções normalmente (por desenho, não há letras duplicadas no nome acessível).
+
+---
+
+# A trigésima oitava validação — Auditoria de conteúdo: cobertura e integridade por lição (29 nov 2026)
+
+Rama `arena/5e578d21-project-personal-language-lear` (base `e22ed68`, main atual). Fatia 4 do MEGAPROMPT 3. Sem inventar conteúdo pedagógico; um único defeito real corrigido.
+
+## Resultado do pente fino (44 lições, 8 packs)
+
+| Pack | Lições | Exercícios | MC | LIS | DIA | REA | TRA | SEN | FIL | ORD | MAT |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| en | 17 | 104 | 17 | 8 | 8 | 12 | 17 | 10 | 12 | 10 | 10 |
+| es | 5 | 32 | 5 | 3 | 2 | 4 | 5 | 1 | 3 | 4 | 5 |
+| nl | 4 | 27 | 4 | 2 | 1 | 4 | 3 | 2 | 3 | 4 | 4 |
+| fr | 4 | 26 | 4 | 3 | 1 | 4 | 3 | 0 | 3 | 4 | 4 |
+| de | 4 | 26 | 4 | 3 | 1 | 4 | 3 | 0 | 3 | 4 | 4 |
+| it | 4 | 26 | 4 | 2 | 2 | 4 | 3 | 0 | 3 | 4 | 4 |
+| javascript | 4 | 25 | 6 | 0 | 0 | 4 | 1 | 2 | 5 | 3 | 4 |
+| python | 4 | 25 | 6 | 0 | 0 | 4 | 1 | 2 | 5 | 3 | 4 |
+
+Todos os packs: ≥5 tipos distintos por lição (mínimo real: 4 no pack de exame js/py), ≥1 exercício **recetivo** + ≥1 **produtivo** por lição, vocabulário e exemplos preenchidos. `validateLessons` (load-time) já garantia explicações, limites de índice e respostas; a auditoria acrescentou o que faltava verificar.
+
+## Defeito real encontrado e corrigido
+
+- **`py-condicoes-e3` era sempre marcada como errada**: chips `[print, maior, Ana]`, resposta `print("Ana é maior")` — a normalização reduz a resposta a `print ana e maior` (o português "é" sobrevive como "e"), token ausente dos chips. Acrescentado o chip `é` em falta (único ajuste; nada de conteúdo pedagógico novo).
+
+## Padrões agora garantidos por teste (`tests/content-coverage.test.ts`, 9 testes)
+
+≥4 tipos distintos por lição · ≥1 recetivo + ≥1 produtivo · opções duplicadas (normalizadas) detetadas · vocabulário único por lição + exemplo/tradução preenchidos · `audioText`/`passage` não vazios · `blankIndex` no intervalo e linhas de diálogo preenchidas · termos/traduções de `matching` únicos · `word-order`: resposta = permutação exata dos chips · cada pack ≥4 lições e sem ids duplicados · todos os tipos são usados (nenhum órfão).
+
+## Inventário honesto (o que NÃO foi feito e porquê)
+
+- **Listening ausente em 9/17 lições EN** (e outros packs têm cobertura parcial): a fala sintetizada funciona com qualquer `audioText`, mas **autorar novas frases de escuta seria inventar conteúdo** — fica como recomendação futura com revisão pedagógica.
+- **`sentence` escassa fora do EN** (fr/de/it: 0) e inexistente nas lições de exame: decisão de coerência dos packs, não defeito; documentado.
+- Packs de programação (js/py) sem LIS/DIA por desenho (audição de código não é objetivo pedagógico aqui).
+- **Sem browser/screenshots**: a integridade é estrutural (testes de módulo); não mede carga cognitiva real — avaliação com alunos continua necessária.
+
+## Testes executados (reais)
+
+- typecheck OK · lint 0 avisos · **`npm test`: 269/269 (46 ficheiros)** (260 + 9 novos) · build OK (15/15).
