@@ -152,6 +152,24 @@ export interface SnapshotRecords {
 export interface ReplaceAllOptions {
   /** Kv keys to carry over (e.g. the sync preference) so a data restore never silently drops the account link. */
   preserveKvKeys?: string[];
+  /** Kv key prefixes to carry over (e.g. 'lesson-session:') so a restore never silently drops in-progress work. */
+  preserveKvPrefixes?: string[];
+}
+
+async function readKvRecordsByPrefix(prefixes: string[]): Promise<Map<string, unknown>> {
+  const preserved = new Map<string, unknown>();
+  if (prefixes.length === 0) return preserved;
+  if (await getStorageMode() === 'memory') {
+    for (const [key, record] of memory.kv) {
+      if (prefixes.some((prefix) => key.startsWith(prefix))) preserved.set(key, record);
+    }
+    return preserved;
+  }
+  const records = await getAll<KvRecord<unknown>>('kv').catch(() => [] as KvRecord<unknown>[]);
+  for (const record of records) {
+    if (prefixes.some((prefix) => record.key.startsWith(prefix))) preserved.set(record.key, { key: record.key, value: record.value });
+  }
+  return preserved;
 }
 
 async function readKvRecords(keys: string[]): Promise<Map<string, unknown>> {
@@ -182,6 +200,7 @@ async function readKvRecords(keys: string[]): Promise<Map<string, unknown>> {
 /** Replaces all local data in one transaction so a failed import cannot leave a partial restore. */
 export async function replaceAll(data: SnapshotRecords, options: ReplaceAllOptions = {}): Promise<void> {
   const preserved = await readKvRecords(options.preserveKvKeys ?? []);
+  for (const [key, record] of await readKvRecordsByPrefix(options.preserveKvPrefixes ?? [])) preserved.set(key, record);
   if (await getStorageMode() === 'memory') {
     const next = {
       kv: new Map<string, unknown>([['profile', { key: 'profile', value: data.profile }]]),

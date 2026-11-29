@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion, useAnimation, useReducedMotion } from 'framer-motion';
@@ -8,6 +8,7 @@ import { ArrowLeft, ArrowRight, CheckCircle2, Heart, RotateCcw, Star, Trophy, X 
 import { useApp } from './AppContext';
 import { Mascot } from './Mascot';
 import { SpeakControl } from './Speech';
+import { clearLessonSession, loadLessonSession, saveLessonSession, type LessonSessionSnapshot } from '@/lib/lesson-session';
 import { ProgressBar, Tag } from './ui';
 import { Confetti, CountUp, popIn } from './effects';
 import { levelLabel } from '@/lib/languages';
@@ -84,8 +85,38 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const cardControls = useAnimation();
 
   const exercise = lesson.exercises[index];
+  // Recuperação de sessão (24h max): candidata oferecida no intro, nunca aplicada sem o aluno escolher.
+  const [resumeCandidate, setResumeCandidate] = useState<LessonSessionSnapshot | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const mistakesMade = Object.values(results.current).filter((correct) => !correct).length;
   const hearts = Math.max(0, 3 - mistakesMade);
+
+  useEffect(() => {
+    let cancelled = false;
+    setResumeCandidate(null);
+    void loadLessonSession(lesson).then((snapshot) => {
+      if (!cancelled) setResumeCandidate(snapshot);
+    });
+    return () => { cancelled = true; };
+  }, [lesson]);
+
+  // Foco na pergunta a cada exercício (leitores de ecrã acompanham a transição).
+  useEffect(() => {
+    headingRef.current?.focus({ preventScroll: true });
+  }, [index]);
+
+  const persistSession = (nextIndex: number) => {
+    const snapshot: LessonSessionSnapshot = {
+      version: 1,
+      lessonId: lesson.id,
+      index: nextIndex,
+      results: { ...results.current },
+      wrongAnswers: [...wrongAnswers.current.entries()].map(([exerciseId, value]) => ({ exerciseId, ...value })),
+      savedAt: new Date().toISOString(),
+    };
+    // Best-effort: falha de escrita não bloqueia a lição (o XP/conclusão têm o seu próprio fluxo).
+    void saveLessonSession(snapshot).catch(() => undefined);
+  };
 
   const shuffledWords = useMemo(() => {
     if (!exercise || exercise.type !== 'word-order') return [];
@@ -115,9 +146,11 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
     answerLock.current = true;
     const correct = isExerciseCorrect(exercise, answer);
     results.current[exercise.id] = correct;
+    // Numa repetição após erro: acertar apaga o erro registado desta questão.
+    if (correct) wrongAnswers.current.delete(exercise.id);
     if (!correct) {
       // Abalo curto no cartão do exercício — feedback físico sem punir.
-      void cardControls.start({ x: [0, -14, 12, -9, 6, 0], transition: { duration: 0.45 } });
+      if (!reduceMotion) void cardControls.start({ x: [0, -14, 12, -9, 6, 0], transition: { duration: 0.45 } });
       wrongAnswers.current.set(exercise.id, {
         prompt: promptOf(exercise),
         userAnswer: answerLabel(answer),
@@ -132,6 +165,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
       correctAnswer: correctAnswerOf(exercise),
       praise: PRAISE[Math.floor(Math.random() * PRAISE.length)],
     });
+    persistSession(index + 1);
     pendingAttempts.current.push(recordAttempt({
       lessonId: lesson.id,
       exerciseId: exercise.id,
@@ -223,6 +257,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
         if (result) stat.correct += 1;
         skillMap.set(label, stat);
       }
+      void clearLessonSession(lesson.id);
       setSummary({ xp, correct, total, durationMs, mistakes, skills: [...skillMap.values()] });
       setPhase('summary');
     } catch (error) {
@@ -318,22 +353,79 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
               </div>
             ))}
           </div>
-          <button
-            type="button"
-            className="btn-primary mt-7 w-full"
-            onClick={() => {
-              startedAt.current = Date.now();
-              lessonStartedAt.current = Date.now();
-              results.current = {};
-              pendingAttempts.current = [];
-              setAttemptWarning(null);
-              setIndex(0);
-              setPhase('playing');
-              resetExerciseState();
-            }}
-          >
-            Começar lição <ArrowRight size={16} />
-          </button>
+          {resumeCandidate && (
+            <div className="mt-6 rounded-3xl border border-sun-ink/25 bg-sun-soft p-4" role="status">
+              <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-sun-ink">Tens uma sessão por terminar</p>
+              <p className="mt-1 text-sm leading-snug">
+                {Object.keys(resumeCandidate.results).length} {Object.keys(resumeCandidate.results).length === 1 ? 'resposta confirmada' : 'respostas confirmadas'} — próxima é o exercício{' '}
+                <strong>{Math.min(resumeCandidate.index + 1, lesson.exercises.length)} de {lesson.exercises.length}</strong>.
+              </p>
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                <button
+                  type="button"
+                  className="btn-primary flex-1 !py-2.5 text-xs"
+                  onClick={() => {
+                    results.current = { ...resumeCandidate.results };
+                    wrongAnswers.current = new Map(resumeCandidate.wrongAnswers.map((entry) => [entry.exerciseId, { prompt: entry.prompt, userAnswer: entry.userAnswer, correctAnswer: entry.correctAnswer, explanation: entry.explanation }]));
+                    pendingAttempts.current = [];
+                    setAttemptWarning(null);
+                    startedAt.current = Date.now();
+                    lessonStartedAt.current = Date.now();
+                    const allAnswered = resumeCandidate.index >= lesson.exercises.length;
+                    setIndex(resumeCandidate.index);
+                    setResumeCandidate(null);
+                    if (allAnswered) {
+                      // A sessão fechou no "Ver resultado" — conclui o que faltava sem repetir respostas.
+                      setPhase('playing');
+                      void finish();
+                      return;
+                    }
+                    setPhase('playing');
+                    resetExerciseState();
+                  }}
+                >
+                  <RotateCcw size={15} aria-hidden /> Continuar sessão
+                </button>
+                <button
+                  type="button"
+                  className="btn-ghost flex-1 !py-2.5 text-xs"
+                  onClick={() => {
+                    void clearLessonSession(lesson.id);
+                    setResumeCandidate(null);
+                    startedAt.current = Date.now();
+                    lessonStartedAt.current = Date.now();
+                    results.current = {};
+                    wrongAnswers.current = new Map();
+                    pendingAttempts.current = [];
+                    setAttemptWarning(null);
+                    setIndex(0);
+                    setPhase('playing');
+                    resetExerciseState();
+                  }}
+                >
+                  Recomeçar do zero
+                </button>
+              </div>
+            </div>
+          )}
+          {!resumeCandidate && (
+            <button
+              type="button"
+              className="btn-primary mt-7 w-full"
+              onClick={() => {
+                startedAt.current = Date.now();
+                lessonStartedAt.current = Date.now();
+                results.current = {};
+                pendingAttempts.current = [];
+                setAttemptWarning(null);
+                setIndex(0);
+                setPhase('playing');
+                resetExerciseState();
+              }}
+            >
+              Começar lição <ArrowRight size={16} />
+            </button>
+          )}
         </div>
       </div>
     );
@@ -343,9 +435,9 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
     return (
       <div className="mx-auto max-w-2xl">
         <div className="card relative overflow-hidden text-center">
-          <Confetti mode="rain" />
-          <motion.div animate={{ y: [0, -16, 0] }} transition={{ duration: 0.65, repeat: 2, ease: 'easeOut' }}>
-            <Mascot className="mx-auto h-32 w-32" mood="celebrate" />
+          {summary.xp > 0 && <Confetti mode="rain" />}
+          <motion.div animate={!reduceMotion && summary.xp > 0 ? { y: [0, -16, 0] } : { y: 0 }} transition={{ duration: 0.65, repeat: summary.xp > 0 ? 2 : 0, ease: 'easeOut' }}>
+            <Mascot className="mx-auto h-32 w-32" mood={summary.xp > 0 ? 'celebrate' : 'happy'} />
           </motion.div>
           <p className="mt-2 text-xs font-extrabold uppercase tracking-[0.18em] text-muted">Lição concluída</p>
           <h1 className="mt-2 text-3xl font-black">Muito bem!</h1>
@@ -448,11 +540,11 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
           {[0, 1, 2].map((value) => <Heart key={value} size={18} className={value < hearts ? 'fill-danger text-danger' : 'text-line'} />)}
         </motion.div>
       </div>
-      <p className="mb-3 text-xs font-extrabold uppercase tracking-wider text-muted">Exercício {index + 1} de {lesson.exercises.length}</p>
+      <p className="mb-3 text-xs font-extrabold uppercase tracking-wider text-muted" aria-live="polite">Exercício {index + 1} de {lesson.exercises.length}</p>
 
       <motion.div animate={cardControls}>
       <motion.div key={exercise.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="card relative">
-        <h1 className="text-xl font-black leading-snug">{exercise.prompt}</h1>
+        <h1 ref={headingRef} tabIndex={-1} className="text-xl font-black leading-snug outline-none">{exercise.prompt}</h1>
 
         {exercise.type === 'listening' && language.speech && (
           <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl bg-cream p-4">

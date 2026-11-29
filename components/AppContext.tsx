@@ -20,6 +20,7 @@ import { calculateLessonXp } from '@/lib/scoring';
 import { vocabularyFromLesson } from '@/lib/vocabulary';
 import { authClient } from '@/lib/auth-client';
 import { validateSnapshot } from '@/lib/backup';
+import { LESSON_SESSION_PREFIX } from '@/lib/lesson-session';
 import {
   SYNC_CURSOR_KEY,
   SYNC_FLAG_KEY,
@@ -219,7 +220,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
                   attempts: withLanguage(normalized.attempts).sort((a, b) => a.timestamp.localeCompare(b.timestamp)),
                   vocabulary: withLanguage(normalized.vocabulary),
                   sessions: withLanguage(normalized.sessions),
-                }, { preserveKvKeys: [SYNC_FLAG_KEY, SYNC_CURSOR_KEY] });
+                }, { preserveKvKeys: [SYNC_FLAG_KEY, SYNC_CURSOR_KEY], preserveKvPrefixes: [LESSON_SESSION_PREFIX] });
                 local = {
                   profile: normalized.profile,
                   completions: withLanguage(normalized.completions),
@@ -413,7 +414,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         attempts: snapshot.attempts,
         vocabulary: snapshot.vocabulary,
         sessions: snapshot.sessions,
-      }, { preserveKvKeys: [SYNC_FLAG_KEY, SYNC_CURSOR_KEY] }));
+      }, { preserveKvKeys: [SYNC_FLAG_KEY, SYNC_CURSOR_KEY], preserveKvPrefixes: [LESSON_SESSION_PREFIX] }));
       setState((previous) => ({
         ...previous,
         profile: snapshot.profile,
@@ -499,7 +500,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         attempts: snapshot.attempts,
         vocabulary: snapshot.vocabulary,
         sessions: snapshot.sessions,
-      }, { preserveKvKeys: [SYNC_FLAG_KEY, SYNC_CURSOR_KEY] }));
+      }, { preserveKvKeys: [SYNC_FLAG_KEY, SYNC_CURSOR_KEY], preserveKvPrefixes: [LESSON_SESSION_PREFIX] }));
       setState((previous) => ({
         ...previous,
         profile: snapshot.profile,
