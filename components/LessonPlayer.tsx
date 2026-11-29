@@ -70,6 +70,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [attemptWarning, setAttemptWarning] = useState<number | null>(null);
+  const [isFinishing, setIsFinishing] = useState(false);
   const [unitMilestone, setUnitMilestone] = useState<string | null>(null);
   const reduceMotion = useReducedMotion();
   const results = useRef<Record<string, boolean>>({});
@@ -186,6 +187,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const finish = async () => {
     if (finishing.current) return;
     finishing.current = true;
+    setIsFinishing(true);
     setSaveError(null);
     try {
       // Attempt failures are reported, never used to fail the lesson.
@@ -266,6 +268,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
         : 'Não foi possível guardar a lição neste dispositivo. Verifica o espaço disponível e tenta novamente.');
     } finally {
       finishing.current = false;
+      setIsFinishing(false);
     }
   };
 
@@ -496,7 +499,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
                       className={`h-full rounded-full ${skill.correct === skill.total ? 'bg-success' : 'bg-sun'}`}
                       initial={{ width: 0 }}
                       animate={{ width: `${percent}%` }}
-                      transition={{ duration: 0.7, delay: 0.3 + index * 0.09, ease: 'easeOut' }}
+                      transition={reduceMotion ? { duration: 0 } : { duration: 0.7, delay: 0.3 + index * 0.09, ease: 'easeOut' }}
                     />
                   </div>
                 </div>
@@ -539,16 +542,16 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   return (
     <div className="mx-auto max-w-2xl">
       <div className="mb-5 flex items-center gap-4">
-        <Link href="/learn" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-white hover:bg-cream" aria-label="Sair da lição"><X size={17} /></Link>
+        <Link href="/learn" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-white hover:bg-cream" aria-label="Sair da lição"><X size={17} /></Link>
         <div className="flex-1"><ProgressBar value={index} max={lesson.exercises.length} label="Progresso da lição" /></div>
-        <motion.div key={hearts} className="flex items-center gap-1 text-sm font-extrabold" aria-label={`${hearts} corações restantes`} initial={{ scale: 1.45 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 15 }}>
+        <motion.div key={hearts} className="flex items-center gap-1 text-sm font-extrabold" aria-label={`${hearts} corações restantes`} initial={reduceMotion ? false : { scale: 1.45 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 15 }}>
           {[0, 1, 2].map((value) => <Heart key={value} size={18} className={value < hearts ? 'fill-danger text-danger' : 'text-line'} />)}
         </motion.div>
       </div>
       <p className="mb-3 text-xs font-extrabold uppercase tracking-wider text-muted" aria-live="polite">Exercício {index + 1} de {lesson.exercises.length}</p>
 
       <motion.div animate={cardControls}>
-      <motion.div key={exercise.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="card relative">
+      <motion.div key={exercise.id} initial={reduceMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="card relative">
         <h1 ref={headingRef} tabIndex={-1} className="text-xl font-black leading-snug outline-none">{exercise.prompt}</h1>
 
         {exercise.type === 'listening' && language.speech && (
@@ -582,14 +585,14 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
             <div className="flex min-h-14 flex-wrap items-center gap-2 rounded-2xl border border-dashed border-line bg-cream p-3">
               {order.length === 0 && <span className="text-xs text-muted">Toca nas palavras para montar a frase…</span>}
               {order.map((wordIndex) => (
-                <button key={wordIndex} type="button" disabled={!!feedback} onClick={() => setOrder((previous) => previous.filter((value) => value !== wordIndex))} className="rounded-xl border border-line bg-white px-3 py-2 text-sm font-bold">
+                <button key={wordIndex} type="button" disabled={!!feedback} onClick={() => setOrder((previous) => previous.filter((value) => value !== wordIndex))} className="rounded-xl border border-line bg-white px-3 py-3 text-sm font-bold">
                   {exercise.words[wordIndex]}
                 </button>
               ))}
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               {shuffledWords.map(({ word, i }) => (
-                <button key={i} type="button" disabled={!!feedback || order.includes(i)} onClick={() => setOrder((previous) => [...previous, i])} className="rounded-2xl border border-line bg-white px-4 py-2.5 text-sm font-bold transition hover:border-ink/40 disabled:opacity-40">
+                <button key={i} type="button" disabled={!!feedback || order.includes(i)} onClick={() => setOrder((previous) => [...previous, i])} className="rounded-2xl border border-line bg-white px-4 py-3 text-sm font-bold transition hover:border-ink/40 disabled:opacity-40">
                   {word}
                 </button>
               ))}
@@ -630,7 +633,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
 
         {'options' in exercise && (
           <div className="mt-5 space-y-2">
-            {exercise.options.map((option) => {
+            {exercise.options.map((option, optionIndex) => {
               const chosen = feedback?.answer === option;
               const right = feedback && option === feedback.correctAnswer;
               return (
@@ -643,9 +646,14 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
                     feedback && right ? 'border-success bg-success-soft text-success' : chosen && !feedback?.correct ? 'border-danger bg-danger-soft text-danger' : 'border-line bg-white hover:border-ink/40'
                   }`}
                 >
-                  {option}
-                  {feedback && right && <CheckCircle2 size={17} />}
-                  {chosen && !feedback?.correct && <X size={17} />}
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current text-[11px] font-black opacity-70">{String.fromCharCode(65 + optionIndex)}</span>
+                    <span>{option}</span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-1">
+                    {feedback && right && <CheckCircle2 size={17} />}
+                    {chosen && !feedback?.correct && <X size={17} />}
+                  </span>
                 </button>
               );
             })}
@@ -674,7 +682,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
 
         {feedback && (
           <motion.div
-            initial={{ opacity: 0, y: 6, scale: feedback.correct ? 0.92 : 1 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 6, scale: feedback.correct ? 0.92 : 1 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ type: 'spring', stiffness: 320, damping: 20 }}
             className={`relative mt-5 overflow-hidden rounded-2xl border p-4 ${feedback.correct ? 'border-success/30 bg-success-soft' : 'border-danger/30 bg-danger-soft'}`}
@@ -700,8 +708,8 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
                   <RotateCcw size={15} /> Tentar novamente
                 </button>
               )}
-              <button type="button" className="btn-primary flex-1" onClick={next}>
-                {index + 1 === lesson.exercises.length ? 'Ver resultado' : 'Próximo exercício'} <ArrowRight size={16} />
+              <button type="button" className="btn-primary flex-1" onClick={next} disabled={isFinishing} aria-busy={isFinishing}>
+                {isFinishing ? 'A guardar…' : index + 1 === lesson.exercises.length ? 'Ver resultado' : 'Próximo exercício'} <ArrowRight size={16} />
               </button>
             </div>
           </motion.div>
