@@ -813,3 +813,26 @@ Rama `arena/b535ee6f-project-personal-language-lear` (base `bfa64e6`, main atual
 
 - **Sem browser neste ambiente** (jsdom apenas): a rota medida é verificada por funções puras + lógica de medição, não por screenshots; animações (pop das estrelas/caixa) não foram vistas a correr — apenas não quebram os testes e respeitam reduced-motion.
 - Unidade concluída **durante** a sessão permanece expandida (decisão deliberada: o aluno vê a celebração); recolhe-se no próximo arranque.
+
+---
+
+# A trigésima quarta validação — Percurso reativo 3.2 (29 nov 2026)
+
+Rama `arena/1f7135b8-project-personal-language-lear` (base `855ac1b`, main atual).
+
+## O que muda — o percurso responde a ações reais
+
+- **Revelação do troço recém-conquistado**: enquanto o aluno estava na lição, a rota percorrida só crescia uma path estática; agora, quando os registos persistidos fazem o troço crescer, apenas o último segmento é desenhado (stroke-drawing via `pathLength`, 0.7s). A primeira medição é baseline silenciosa — refresh/resize/filtro **nunca** repetem a animação. Se a conclusão falha, nada cresce na rota (a falha já bloqueia o fluxo antes do percurso).
+- **Celebração única e ligada à persistência**: `LessonPlayer` grava `lumio.justCompleted`/`lumio.justCompletedUnit` em sessionStorage **só depois** de `completeLesson` devolver xp > 0 (nunca em repetição nem falha). `/learn` lê e apaga a marca uma única vez e passa-a ao percurso: pop do nó recém-concluído (anel success), estrelas com pop apenas nesse nó, check da secção a ganhar vida, peito da unidade com pop + XP acumulado real + CTA "Seguir para a próxima unidade" (ou "Ir para revisão" na última). Ao revisitar, tudo fica estático — **sem celebrações repetidas**.
+- **Caminho estável e legível**: secções expostas com `data-section-state` (done/active/next/upcoming) para testes e debug; nós de checkpoint disponíveis ganharam identidade própria (fundo sun-soft + texto sun-ink); acento lateral por unidade nos cartões (sun/sky/lilac) coerente com o banner.
+- **Reduzir o risco de regressão**: 7 testes novos em 2 ficheiros (`journey-motion.test.tsx`, `journey-motion-reduced.test.tsx`) — geometria sintética em jsdom torna a rota medida testável: baseline sem animação, reveal só no crescimento, sem re-render duplo, reduced-motion estático, caixa da unidade (fechada→aberta com XP real e CTA só na celebração), estado done da secção.
+
+## Testes executados (reais)
+
+- typecheck OK · lint 0 avisos · **`npm test`: 245/245 (42 ficheiros)** · build OK (14/14).
+
+## Limitações honestas
+
+- **Sem browser**: a animação foi verificada por atributos `data-kind="reveal"` / `[data-celebrate-ring]` + funções puras, não por vídeo/screenshot em dispositivo real; a suavidade percebida deve ser confirmada manualmente no telemóvel/tablet após deploy.
+- A passagem de testemunho lição→percurso usa sessionStorage: se o aluno forçar um refresh **a meio** do ecrã de resumo, a marca é lida uma única vez na página de learn (sem festa dupla) mas o pop pode ocorrer numa visita posterior — comportamento aceitável e determinístico.
+- `prefers-reduced-motion` coberto por teste de módulo isolado (o framer-motion cacheia a preferência na primeira leitura do módulo).
