@@ -61,6 +61,14 @@ interface AppState {
   vocabulary: VocabularyItem[];
   sessions: TutorSession[];
   storageMode: StorageMode;
+  /**
+   * true quando o carregamento inicial NÃO conseguiu verificar os dados guardados
+   * (IndexedDB indisponível ou leitura falhou). Nunca é usado como prova de que
+   * o onboarding está por concluir — o AppShell mostra um ecrã de recuperação.
+   */
+  storageIssue: boolean;
+  /** true quando o aluno escolheu continuar nesta sessão sem armazenamento. */
+  memoryFallback: boolean;
   error: string | null;
   syncEnabled: boolean;
   syncState: SyncState;
@@ -93,6 +101,8 @@ interface AppActions {
   disableSync: () => Promise<void>;
   /** Força um ciclo de sincronização (puxa da nuvem se for mais recente, senão envia o local). */
   syncNow: () => Promise<void>;
+  /** Continuar nesta sessão sem armazenamento (o progresso perde-se ao fechar). */
+  continueInMemory: () => void;
 }
 
 interface AppContextExtras {
@@ -115,6 +125,8 @@ const initialState: AppState = {
   vocabulary: [],
   sessions: [],
   storageMode: 'indexeddb',
+  storageIssue: false,
+  memoryFallback: false,
   error: null,
   syncEnabled: false,
   syncState: 'idle',
@@ -231,6 +243,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
           ready: true,
           ...local,
           storageMode: mode,
+          storageIssue: mode !== 'indexeddb',
+          memoryFallback: false,
           error: mode === 'memory' ? 'O armazenamento local não está disponível. O progresso durará apenas esta sessão.' : null,
           syncEnabled: Boolean(syncEnabled),
           syncState,
@@ -243,6 +257,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           ...initialState,
           ready: true,
           storageMode: mode,
+          storageIssue: true,
           error: `Não foi possível ler os dados guardados: ${describeStorageError(error)}`,
         });
       }
@@ -443,6 +458,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [persist]);
 
+  const continueInMemory = useCallback(() => {
+    setState((previous) => ({
+      ...previous,
+      memoryFallback: true,
+      error: 'O progresso desta sessão fica apenas em memória e perde-se ao fechar.',
+    }));
+  }, []);
+
   const dismissError = useCallback(() => setState((previous) => ({ ...previous, error: null })), []);
 
   const pushNow = useCallback(async () => {
@@ -596,6 +619,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       importSnapshot,
       resetAll,
       dismissError,
+      continueInMemory,
       enableSync,
       disableSync,
       syncNow,
@@ -612,6 +636,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     importSnapshot,
     resetAll,
     dismissError,
+    continueInMemory,
     enableSync,
     disableSync,
     syncNow,
