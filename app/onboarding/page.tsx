@@ -125,7 +125,7 @@ export default function OnboardingPage() {
         router.push('/');
         return;
       }
-      setSaveError('Não foi possível guardar no dispositivo. O progresso desta sessão fica só em memória — exporta um backup nas definições. Tenta novamente ou continua mesmo assim.');
+      setSaveError('Não foi possível guardar no dispositivo. O progresso desta sessão fica só em memória. Tenta novamente ou continua mesmo assim.');
       return;
     }
     await clearOnboardingDraft().catch(() => undefined);

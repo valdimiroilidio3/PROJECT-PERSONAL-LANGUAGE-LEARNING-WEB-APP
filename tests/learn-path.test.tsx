@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { JourneyPath } from '../components/JourneyPath';
 import { lessonsFor } from '../lib/content/index';
@@ -48,13 +48,18 @@ describe('percurso de aprendizagem (JourneyPath)', () => {
     expect(container.querySelectorAll('a[aria-current="step"]')).toHaveLength(1);
   });
 
-  it('lições concluídas ficam marcadas e a caixa da unidade abre quando tudo termina', () => {
+  it('unidades concluídas começam recolhidas e desdobram-se ao toque/clique', () => {
     const { container } = render(
       <JourneyPath lessons={en} visibleLevel="all" completions={completions(a1.map((lesson) => lesson.id))} currentId={en[a1.length].id} />,
     );
     const a1Section = screen.getByRole('heading', { name: 'A1 · Bases' }).closest('section') as HTMLElement;
-    expect(within(a1Section).getByText('Caixa da unidade aberta')).toBeTruthy();
-    expect(within(a1Section).getAllByText('Concluída').length).toBe(a1.length);
+    // Recolhida por defeito: nós escondidos, resumo com a caixa aberta visível.
+    expect(within(a1Section).queryByRole('link', { name: new RegExp(a1[0].title) })).toBeNull();
+    const expand = within(a1Section).getByRole('button', { name: /Mostrar lições/ });
+    fireEvent.click(expand);
+    // +1: o cartão da unidade também mostra o estado "Concluída".
+    expect(within(a1Section).getAllByText('Concluída').length).toBe(a1.length + 1);
+    expect(within(a1Section).getByRole('button', { name: /Ocultar lições concluídas/ })).toBeTruthy();
     // A unidade seguinte continua com caixa fechada.
     const a2Section = screen.getByRole('heading', { name: 'A2 · Elementar' }).closest('section') as HTMLElement;
     expect(within(a2Section).getByText('Caixa da unidade')).toBeTruthy();
@@ -67,7 +72,59 @@ describe('percurso de aprendizagem (JourneyPath)', () => {
     expect(screen.getByRole('heading', { name: 'B1 · Intermédio' })).toBeTruthy();
   });
 
-  it('mostra progresso por unidade calculado das conclusões reais', () => {
+  it('cada unidade mostra número, objetivo e estado explícito; A2 fica bloqueada sem A1', () => {
+    render(<JourneyPath lessons={en} visibleLevel="all" completions={[]} currentId={en[0].id} />);
+    expect(screen.getByText('Unidade 1')).toBeTruthy();
+    expect(screen.getByText('Unidade 2')).toBeTruthy();
+    const a1Section = screen.getByRole('heading', { name: 'A1 · Bases' }).closest('section') as HTMLElement;
+    expect(within(a1Section).getByText('Por começar')).toBeTruthy();
+    expect(within(a1Section).getByText(/.+/, { selector: 'p.max-w-md' })).toBeTruthy();
+    const a2Section = screen.getByRole('heading', { name: 'A2 · Elementar' }).closest('section') as HTMLElement;
+    expect(within(a2Section).getAllByText('Bloqueada').length).toBeGreaterThanOrEqual(1);
+    // Concluir A1 desbloqueia (estado deixa de ser Bloqueada) a unidade seguinte.
+    cleanup();
+    render(<JourneyPath lessons={en} visibleLevel="all" completions={completions(a1.map((lesson) => lesson.id))} currentId={en[a1.length].id} />);
+    const a2Again = screen.getByRole('heading', { name: 'A2 · Elementar' }).closest('section') as HTMLElement;
+    expect(within(a2Again).getByText('Por começar')).toBeTruthy();
+  });
+
+  it('o navegador compacto de unidades aponta para a secção certa e reflete o estado', () => {
+    render(<JourneyPath lessons={en} visibleLevel="all" completions={[]} currentId={en[0].id} />);
+    const navigator = screen.getByRole('navigation', { name: 'Navegar pelas unidades' });
+    const link = within(navigator).getByRole('link', { name: /Unidade 1: A1 · Bases/ });
+    expect(link.getAttribute('href')).toMatch(/^#journey-unit-/);
+    expect(within(navigator).getByRole('link', { name: /Unidade 2: A2 · Elementar — Bloqueada/ })).toBeTruthy();
+  });
+
+  it('as partes mostram sequência, ocupação e tópico derivado do conteúdo real', () => {
+    render(<JourneyPath lessons={en} visibleLevel="all" completions={completions([en[0].id])} currentId={en[1].id} />);
+    const a1Section = screen.getByRole('heading', { name: 'A1 · Bases' }).closest('section') as HTMLElement;
+    const parte1 = within(a1Section).getByText('Parte 1').closest('div') as HTMLElement;
+    expect(within(parte1).getByText('1/5')).toBeTruthy();
+    // Tópico da parte: categorias das lições reais desta parte, sem inventar nada.
+    expect(within(a1Section).getByText('Conversação · Numerais · Pessoas · Comida · Serviços')).toBeTruthy();
+  });
+
+  it('lições concluídas mostram estrelas calculadas do registo real; lições sem registo não mostram', () => {
+    const strong: LessonCompletion[] = [
+      { ...completions([en[0].id])[0], correctCount: en[0].exercises.length, totalExercises: en[0].exercises.length },
+    ];
+    render(<JourneyPath lessons={en} visibleLevel="all" completions={strong} currentId={en[1].id} />);
+    expect(screen.getAllByLabelText('3 de 3 estrelas').length).toBe(1);
+    cleanup();
+    const weak: LessonCompletion[] = [
+      { ...completions([en[0].id])[0], correctCount: 2, totalExercises: en[0].exercises.length },
+    ];
+    render(<JourneyPath lessons={en} visibleLevel="all" completions={weak} currentId={en[1].id} />);
+    if (en[0].exercises.length >= 3) {
+      expect(screen.queryByLabelText('3 de 3 estrelas')).toBeNull();
+    }
+    cleanup();
+    render(<JourneyPath lessons={en} visibleLevel="all" completions={[]} currentId={en[0].id} />);
+    expect(screen.queryByLabelText(/de 3 estrelas/)).toBeNull();
+  });
+
+  it('estudo rápido: contagens de secção e caixa refletem as conclusões reais', () => {
     render(<JourneyPath lessons={en} visibleLevel="all" completions={completions([en[0].id, en[1].id])} currentId={en[2].id} />);
     const a1Section = screen.getByRole('heading', { name: 'A1 · Bases' }).closest('section') as HTMLElement;
     expect(within(a1Section).getByText(`2 de ${a1.length} lições`)).toBeTruthy();

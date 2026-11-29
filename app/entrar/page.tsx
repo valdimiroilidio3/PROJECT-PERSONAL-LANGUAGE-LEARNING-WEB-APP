@@ -90,7 +90,7 @@ export default function EntrarPage() {
       {probe === 'unavailable' && (
         <div className="rounded-2xl border border-danger/30 bg-danger-soft p-6 text-sm leading-relaxed text-ink" role="alert">
           <p className="font-black text-danger">A conta não está disponível neste ambiente.</p>
-          <p className="mt-1">Falta configuração do Neon Auth (variáveis de ambiente). O resto da app — lições, progresso e backups locais — funciona normalmente.</p>
+          <p className="mt-1">Falta configuração do Neon Auth (variáveis de ambiente). O resto da app — lições, progresso e dados locais — funciona normalmente.</p>
           <Link href="/" className="btn-primary mt-4 inline-flex">Voltar à app</Link>
         </div>
       )}

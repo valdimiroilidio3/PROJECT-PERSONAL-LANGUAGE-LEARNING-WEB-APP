@@ -607,3 +607,62 @@ Pedido do utilizador: transformar o percurso (/learn) num caminho vertical cont�
 - A caixa da unidade é uma projeção derivada — não há novos grants de XP/conquistas (sem risco de duplicação por refresh).
 - EN: "Provas e checkpoints" existe como unidade final por causa da ordem real do pack; alterar a ordem do currículo reordenaria o desbloqueio — deliberadamente não tocado.
 - Animações whileInView/pulse/smooth-scroll respeitam prefers-reduced-motion; jsdom não valida contraste (color-contrast desativada no axe).
+
+---
+
+# A vigésima sétima validação — Learning Path 2.0 no `/learn` (26 nov 2026)
+
+Branch `arena/c6ede140-project-personal-language-lear` sobre o merge `1d2613e` (main pós-PR #20).
+
+## O que mudou
+
+- `components/JourneyPath.tsx`: unidades numeradas (`Unidade N`, posição global no percurso) com título, objetivo (descrição real de `lib/journey.ts`), barra de progresso, contagem `x/y`, XP da unidade e estado explícito (`Concluída` / `Em curso` / `Por começar` / `Bloqueada`); navegador compacto de unidades no topo (`aria-label="Navegar pelas unidades"`, âncoras para cada secção com `scroll-mt`); unidades **concluídas começam recolhidas** com resumo da caixa aberta e botão `Mostrar lições` / `Ocultar lições concluídas` (`aria-expanded` + `aria-controls`); partes (`Parte N`) mostram `x/y` concluídas, estado concluído (check) e **tópico derivado das categorias reais** das lições da parte; nós concluídos mostram **estrelas (0–3) calculadas de `correctCount`/`totalExercises` persistidos** (lição sem registo não mostra estrelas); chest fechado visível com contagem `Faltam N lições`; `title` tooltips contextuais (nó bloqueado, navegador, caixa); targets de toque ≥44 px (navegador, toggles, botão fixo, filtros).
+- `app/learn/page.tsx`: indicador compacto **Meta de hoje** (XP do dia / `dailyGoalMinutes × 2`, mesma fórmula do painel inicial) integrado no cartão de progresso; filtros de nível com targets ≥44 px.
+- `components/LessonPlayer.tsx`: **milestone de conclusão de unidade** no resumo — banner `role="status"` "Unidade concluída: {título}" com ícone de troféu; dispara apenas na conclusão que **fecha** a unidade e **sempre depois** de `completeLesson` resolver (persistência); nunca na repetição sem transição.
+- `components/AppShell.tsx`: `<title>` por rota via efeito em `pathname` (páginas client não podem exportar `metadata`): Aprender, Praticar, Tutor, Vocabulário, Revisão, Simulados, Progresso, Definições, Onboarding, Entrar, Lição; raiz mantém `Lumio — Aprende todos os dias`.
+- Celebração pós-persistência mantida: o resumo com Confetti só existe depois de `completeLesson` resolver; falhas de persistência mostram erro, nunca o resumo.
+- Testes: `tests/learn-path.test.tsx` atualizado (unidades recolhidas por defeito, targets ≥44 px) e estendido (numeração/estado explícito/objetivo por unidade, bloqueio de A2 sem A1 e desbloqueio após A1, navegador de unidades com `href` de âncora e estado, parte com `x/y` e tópico real `Conversação · Numerais · Pessoas · Comida · Serviços`, estrelas 0–3 com dados reais e ausência de estrelas sem registo).
+
+## Resultados reais executados
+
+- `npm run typecheck`: OK (tsc --noEmit).
+- `npm run lint`: OK, 0 avisos.
+- `npm test`: **180/180 OK** (34 ficheiros); axe sem violações em 7 superfícies incluindo `/learn`.
+- `npm run build`: OK (16 rotas; `/learn` 7.77 kB / 276 kB).
+- Smoke check via dev server (`next dev --hostname 0.0.0.0`): `GET /learn` → HTTP 200, sem rejeição de Host/Origin; shell SSR com skip-link; conteúdo hidrata client-side (AppProvider gateia por `ready`).
+
+## Limitações honestas
+
+- **Sem browser neste ambiente**: animações (framer-motion `whileInView`, ping da lição atual, count-up), layout real em viewport estreito (360–430 px), colisão do nó atual com o botão fixo e overflow horizontal potencial foram verificados apenas por revisão de código — **não verificados em dispositivo/emulador**. Preview local levantado para inspeção pelo utilizador.
+- Estrelas derivam do registo persistido no momento da conclusão; lições concluídas antes deste registo (sem `correctCount`) mostram 0 estrelas.
+- Indicador “Meta de hoje” mede XP (não minutos), por paridade com o painel inicial.
+- `<title>` por rota atualiza após hidratação (efeito client), não no SSR inicial.
+- Neon sync ponta-a-ponta continua por verificar; password exposta continua por rodar (responsabilidade do utilizador).
+
+---
+
+# A vigésima oitava validação — Definições sem opções técnicas (26 nov 2026)
+
+Branch `arena/c6ede140-project-personal-language-lear` (PR #21), a pedido do utilizador com imagem de referência.
+
+## O que foi removido de `/settings`
+
+- Secção **Backup e restauro**: botões `Exportar dados` e `Importar backup` (+ input de ficheiro, `fileRef`).
+- Secção **Repor progresso**: campo de confirmação `REDEFINIR` e botão `Apagar todos os dados`.
+- Secção **Vozes de leitura**: personas com pré-escuta, seletor de voz por língua (`voice-select`) e o efeito `voiceschanged`.
+- Código morto resultante: `exportData`, `importFile`, `reset`, estados `confirmation`, `voices`, `currentPersona`, `preferredUri`, `samplePhrase`, e imports correspondentes (`Download`, `Upload`, `Trash2`, `Volume2`, `useRef`, `useEffect`, `createSnapshot`, `parseSnapshot`, `getStorageMode`, `lessonsFor`, `VOICE_PERSONAS`, `listVoicesFor`, `preferredVoiceURI`, `setPreferredVoice`, `setVoicePersona`, `speak`, `voicePersona`, `VoiceDescriptor`, `VoicePersonaId`, `allCompletions`, `allAttempts`, `allVocabulary`, `allSessions`, `importSnapshot`, `resetAll`).
+
+## O que ficou
+
+- **Plano de aprendizagem**: língua-alvo, nível, objetivo principal, português de apoio, meta diária.
+- **Privacidade**: cartão equilibrado em altura (`flex-1`) a explicar que os dados ficam no browser (e Neon só com sincronização opcional).
+- **Conta e sincronização**: entrar/criar conta, ativar/desativar sincronização, sincronizar agora, estado e data da última sincronização — inalterados.
+
+## Notas honestas e âmbito
+
+- Persistência, IndexedDB, gestão de estado e recuperação de erros mantidos: `lib/db`, `lib/backup`, `lib/sync`, `AppContext` intactos; a API de contexto `importSnapshot`/`resetAll` já não é referenciada por nenhuma UI (mantida por integridade da camada de persistência/sync, conforme instruído).
+- `/api/snapshot` (DELETE) permanece no servidor — endpoint destrutivo sem UI exposta; comentário atualizado.
+- A voz de leitura continua a funcionar com seleção automática (`lib/speech` escolhe a melhor voz disponível + persona Automática); apenas deixou de ser configurável.
+- Textos que apontavam para a UI removida foram corrigidos (LessonPlayer, onboarding, AppContext, /entrar, README).
+- Sem browser neste ambiente: confirmação visual/mobile por revisão de código e axe (7 superfícies incluindo `/settings`, 0 violações); smoke check no dev server: `GET /settings` → HTTP 200.
+- Testes executados: typecheck OK, lint 0 avisos, **180/180 (34 ficheiros)**, build OK (`/settings` 3,63 kB / 187 kB, antes 7,5 kB / 223 kB).
