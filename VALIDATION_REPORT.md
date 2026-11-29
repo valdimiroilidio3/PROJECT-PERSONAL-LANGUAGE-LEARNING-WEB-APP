@@ -1010,3 +1010,58 @@ Distingue automatizado (com ficheiro de teste) de manual. **Nenhum item manual f
 
 - `npm ci` OK · typecheck OK · lint 0 avisos · **`npm test`: 273/273 (47 ficheiros)** (269 + 4 novos) · build OK (15/15).
 - Inventário de conteúdo corrigido reverde: `tests/content-coverage.test.ts` continua verde (integridade estrutural não afetada; nenhuma lição ficou sem respostas válidas).
+
+---
+
+# A quadragésima validação — Reconciliação segura de sincronização local ↔ nuvem (29 nov 2026)
+
+Rama `arena/663d87e3-project-personal-language-lear` (base `e639685`). Decisão aprovada: **merge por ID com resolução explícita por tipo de dado**. Nenhuma dependência nova; nenhuma alteração ao conteúdo pedagógico; QA físico, revisão de `sentence` e validação auditiva de `listening` **mantidos pendentes** (não tocados).
+
+## Comportamento original (evidência)
+
+- `decideSync` (`lib/sync.ts`): sem cursor local e com nuvem existente → `'pull'`; a montagem então fazia `replaceAll(nuvem)` — **o progresso local era apagado e substituído pela nuvem**, mesmo com XP/conclusões por publicar.
+- `syncNow` manual usava a mesma regra; o envio automático (debounce 1.5s) fazia `pushNow` **sem ler a nuvem** — sobrescrevia cegamente alterações de outros dispositivos (último a escrever ganha, sem convergência).
+- O servidor (`app/api/snapshot/route.ts`) guarda **um único row jsonb por utilizador** com `updated_at = now()` no PUT — sem version counter, sem tombstones, sem idempotência por registo.
+
+## Regras finais de resolução (implementadas em `lib/reconcile.ts`, função pura)
+
+| Tipo | Identidade | Regra de resolução |
+|---|---|---|
+| Conclusões | `(languageId ?? 'en', lessonId)` | Exclusivos ficam; coincidentes mantêm a primeira recompensa (`completedAt` mais antigo) e erros unidos por `exerciseId`; **payload divergente → vence a de maior XP (nunca somam)**; conflito reportado. |
+| Tentativas | impressão digital de conteúdo (id fora) | Exatas ficam uma vez; **colisão de id com conteúdo distinto → ambas preservadas com ids sintéticos altos**; ids em falta (legado) sintetizados. |
+| Vocabulário | `id` | Conteúdo divergente → **fica o do dispositivo atual** + progresso fundido (máximos de familiaridade/contadores, `nextReviewAt` mais cedo, `lastReviewedAt` mais tarde, `history` unido por evento, `source: manual` prevalece) e conflito reportado; progresso divergente sem conflito de conteúdo → fusão silenciosa. |
+| Sessões (tutor) | `id` | Mensagens unidas por `id` (id colidido com conteúdo distinto → ambas mantidas + reportado); `updatedAt` máx, `createdAt` mín; resumo/meta divergentes → fica o local + conflito reportado. |
+| Perfil | n/a | Preferências divergentes → **fica o do dispositivo atual** + conflito reportado com os campos. Sem metadados fiáveis por campo — decisão deliberada. |
+| XP | derivado | Não existe total guardado: `Σ completions.xpAwarded + Σ tentativas não-lesson`. Como a união é idempotente e as conclusões são únicas, o XP nunca duplica.
+| Eliminações | n/a | **Sem tombstones no modelo — não é possível distinguir "eliminado" de "ausente". Limitação documentada; nada ressuscitado dentro das fronteiras do que é dedutível; completude absoluta impossível sem eventos de eliminação.** |
+
+## Cursor e protocolo de recuperação (honesto sobre o que não existe)
+
+- `cursor: null` passa a significar apenas "sincronização completa por confirmar" — **nunca** "a nuvem vence". Toda a sincronização (montagem, debounce, "Sincronizar agora") reconcilia antes de avançar o cursor.
+- Ordem: (1) fetch remoto; (2) reconciliação **read-merge-write dentro de UMA transação IndexedDB** (`applyReconciled` em `lib/db.ts`) — escritas concorrentes (conclusões/tentativas gravadas durante a sync) são preservadas porque as transações são serializadas pelo browser, inclusive entre separadores; (3) PUT do snapshot final — **apenas se a fusão acrescentou dados locais ao remoto** (evita churn de `updated_at`); (4) só após PUT com sucesso o cursor avança para o `updated_at` do servidor.
+- Falha de rede: o local (super-conjunto) fica intacto; o cursor **não** avança; a próxima sincronização re-funde — o merge é idempotente e converge sem perda permanente.
+- **Não há transação distribuída** (browser ⊕ Neon). Entre PUT e confirmação do cursor pode haver re-push; é seguro. **Sem compare-and-swap no PUT** (`if-match updated_at`) — duas sincronizações simultâneas entre dispositivos convergem nas sincronizações seguintes (ambos os lados fundem das mesmas fontes), podendo haver uma escrita transitória descartada no row jsonb; o progresso local de cada dispositivo nunca é destruído. Adicionar CAS exigiria alterar o API e validação contra a base real — fora de escopo desta entrega e documentado como próximo passo possível.
+- `use-cloud` (botão explícito) continua a **substituir** o local pela nuvem — escolha explícita do utilizador, preservada deliberadamente.
+
+## Garantias demonstradas por testes (não apenas descritas)
+
+- `tests/reconcile.test.ts` (27): exclusivos locais/remotos; idênticos; `cursor null` com progresso local (regressão do decideSync); XP maior vence / nunca duplica (contra `deriveAnalytics`); erros unidos; tentativas deduplicadas; colisão de id preservada + ids únicos + re-sync estável; vocabulário fundido + conflitos de conteúdo/source manual; sessões (mensagens/meta/resumo); perfil divergente; **idempotência** (re-merge = assinatura idêntica); **25 permutações aleatórias de ordem** = resultado idêntico; resultado sempre válido à `validateSnapshot`; **dados inválidos abortam a fusão** (local intacto).
+- `tests/apply-reconciled.test.ts` (4, fake-indexeddb): escrita concorrente durante a sync preservada; chaves kv de sync/sessão preservadas; **transação abortada em fusão inválida deixa o estado anterior intacto**; reaplicação idempotente.
+- Testes preexistentes (sync, lesson-flow, persistence-failure, snapshot-route, settings-clean) continuam verdes — sem refatoração não relacionada.
+
+## Resultados reais
+
+- `npm ci` ✔ · typecheck ✔ · lint **0 avisos** ✔ · **`npm test`: 304/304 (49 ficheiros)** ✔ · build ✔ (15/15).
+- Verificação contra a base Neon real **não executada** (sem testes de escrita em produção); o protocolo foi verificado por leitura de código + fake-indexeddb + teste de contrato do route (`tests/snapshot-route.test.ts`, verde).
+
+## Pendentes preservados (não tocados, como pedido)
+
+QA físico Android/iPhone (`docs/qa-mobile-checklist.md`) · revisão humana de `sentence` (`docs/content-inventory.md`) · validação auditiva de `listening`.
+
+## Limitações residuais
+
+1. Conflito de preferências do perfil resolve para o dispositivo atual (reportado, não silencioso).
+2. Eliminações não propagam (sem tombstones).
+3. Conclusões com o mesmo `lessonId` em idiomas diferentes partilham a chave do IndexedDB (reportado; nuvem mantém ambas).
+4. Fusão inválida aborta a sync inteira (fail-safe) em vez de escrever parcialmente.
+5. Sem CAS no PUT — convergência garantida em ciclos de sync subsequentes, não atomicidade entre linhas de dois dispositivos.
