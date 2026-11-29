@@ -5,6 +5,7 @@ import {
   isCheckpoint,
   nodeState,
   offsetFor,
+  starsFor,
   unitProgress,
   SECTION_SIZE,
 } from '../lib/journey';
@@ -107,5 +108,19 @@ describe('nodeState (estados e regras de desbloqueio)', () => {
     // Sem registos de conclusão, toda a lição após a primeira continua bloqueada.
     const none = completionIdSet([]);
     expect(en.slice(1).every((lesson) => nodeState(lesson, en, none, en[0].id) === 'locked')).toBe(true);
+  });
+});
+
+
+describe('starsFor (estrelas a partir de desempenho real)', () => {
+  it('calcula 0–3 estrelas a partir de correctCount/totalExercises', () => {
+    expect(starsFor(0, 0)).toBe(0);
+    expect(starsFor(2, 6)).toBe(0);
+    expect(starsFor(3, 6)).toBe(1);
+    expect(starsFor(4, 6)).toBe(1);
+    expect(starsFor(5, 6)).toBe(2);
+    expect(starsFor(6, 7)).toBe(2);
+    expect(starsFor(6, 6)).toBe(3);
+    expect(starsFor(10, 10)).toBe(3);
   });
 });

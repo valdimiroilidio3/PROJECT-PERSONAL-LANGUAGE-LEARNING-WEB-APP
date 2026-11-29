@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Flame, Play } from 'lucide-react';
+import { ArrowRight, Award, Flame, Play } from 'lucide-react';
 import { useApp } from '@/components/AppContext';
+import { Mascot } from '@/components/Mascot';
 import { FadeUp, Stagger, StaggerItem } from '@/components/effects';
 import { PageHeader, ProgressBar, SectionTitle } from '@/components/ui';
 import { JourneyPath } from '@/components/JourneyPath';
-import { deriveAnalytics, recommendLesson } from '@/lib/analytics';
+import { deriveAchievements, deriveAnalytics, recommendLesson } from '@/lib/analytics';
 import { lessonsFor } from '@/lib/content';
 import type { LessonLevel } from '@/lib/types';
 
@@ -27,7 +28,7 @@ const codeFilters: Array<{ id: LessonLevel | 'all'; label: string }> = [
 ];
 
 export default function LearnPage() {
-  const { profile, language, completions, attempts, vocabulary } = useApp();
+  const { profile, language, completions, attempts, vocabulary, sessions } = useApp();
   const lessons = lessonsFor(profile.targetLanguage);
   const filters = language.kind === 'programming' ? codeFilters : naturalFilters;
   const [filter, setFilter] = useState<LessonLevel | 'all'>('all');
@@ -40,9 +41,51 @@ export default function LearnPage() {
   }, [lessons, completions]);
   const percent = lessons.length > 0 ? Math.min(100, Math.round((doneInPack / lessons.length) * 100)) : 0;
   // Meta diária compacta (mesma fórmula do painel inicial): 2 XP por minuto planeado.
-  const todayXp = useMemo(() => deriveAnalytics(completions, attempts, vocabulary).todayXp, [completions, attempts, vocabulary]);
+  const analytics = useMemo(() => deriveAnalytics(completions, attempts, vocabulary), [completions, attempts, vocabulary]);
+  const todayXp = analytics.todayXp;
   const xpGoal = profile.dailyGoalMinutes * 2;
   const goalPercent = xpGoal > 0 ? Math.min(100, Math.round((todayXp / xpGoal) * 100)) : 0;
+  // Próxima conquista verificável — primeiro objetivo ainda por cumprir (dados reais).
+  const nextAchievement = useMemo(() => {
+    const reviewCount = attempts.filter((item) => item.source === 'review').length;
+    return deriveAchievements(analytics, reviewCount, sessions.length).find((item) => !item.earned) ?? null;
+  }, [analytics, attempts, sessions.length]);
+  // Mensagem contextual do Lumi — técnica de orientação, nunca reporta sucesso/falha por engano.
+  const guide = useMemo(() => {
+    if (doneInPack === 0) {
+      return 'Olá! Eu sou o Lumi. A tua primeira lição está pronta — são só alguns minutos.';
+    }
+    if (doneInPack >= lessons.length) {
+      return 'Percurso completo! Revê o teu caderno para manteres tudo afiado.';
+    }
+    const variants = [
+      `A lição “${recommended.title}” está à tua espera — ${recommended.xp} XP a ganhar.`,
+      `Já completaste ${doneInPack} de ${lessons.length} lições. A seguir: “${recommended.title}”.`,
+      `Vamos mais uma? “${recommended.title}” demora poucos minutos.`,
+    ];
+    return variants[new Date().getDay() % variants.length];
+  }, [doneInPack, lessons.length, recommended]);
+
+  // Preserva a posição no mapa quando o aluno volta de uma lição (recuperação de contexto).
+  useEffect(() => {
+    try {
+      const saved = window.sessionStorage.getItem('lumio.learnScrollY');
+      if (saved) {
+        const y = Number(saved);
+        if (Number.isFinite(y) && y > 0) window.scrollTo(0, y);
+        window.sessionStorage.removeItem('lumio.learnScrollY');
+      }
+    } catch {
+      /* armazenamento indisponível — não impede a página */
+    }
+    return () => {
+      try {
+        window.sessionStorage.setItem('lumio.learnScrollY', String(window.scrollY));
+      } catch {
+        /* ignora */
+      }
+    };
+  }, []);
 
   return (
     <div>
@@ -102,6 +145,35 @@ export default function LearnPage() {
           </button>
         ))}
       </div>
+
+      {/* Lumi: orientação curta e contextual (nunca reporta um estado que não aconteceu). */}
+      <div className="card mb-4 flex items-center gap-3 !py-3">
+        <Mascot className="h-14 w-14 shrink-0" mood={doneInPack >= lessons.length ? 'celebrate' : 'wink'} />
+        <p className="min-w-0 flex-1 text-xs font-semibold leading-relaxed">{guide}</p>
+        {doneInPack < lessons.length ? (
+          <Link href={`/lesson/${recommended.id}`} className="btn-ghost inline-flex min-h-[44px] shrink-0 items-center gap-1 !px-4 !py-2 text-[11px]">
+            Ir para a lição <ArrowRight size={12} aria-hidden />
+          </Link>
+        ) : (
+          <Link href="/review" className="btn-ghost inline-flex min-h-[44px] shrink-0 items-center gap-1 !px-4 !py-2 text-[11px]">
+            Ir para revisão <ArrowRight size={12} aria-hidden />
+          </Link>
+        )}
+      </div>
+
+      {/* Próxima conquista verificável com dados reais */}
+      {nextAchievement && (
+        <div className="card mb-4 flex flex-wrap items-center gap-3 !py-3">
+          <Award size={17} className="shrink-0 text-sun-ink" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted">Próxima conquista</p>
+            <p className="text-xs font-extrabold">{nextAchievement.title} <span className="font-bold text-muted">· {nextAchievement.progress}</span></p>
+          </div>
+          <Link href="/progress" className="btn-ghost inline-flex min-h-[44px] shrink-0 items-center gap-1 !px-4 !py-2 text-[11px]">
+            Ver progresso <ArrowRight size={12} aria-hidden />
+          </Link>
+        </div>
+      )}
 
       {/* Continuous learning journey: units → parts → lesson nodes, driven by real completion data. */}
       <JourneyPath

@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { JourneyPath } from '../components/JourneyPath';
 import { lessonsFor } from '../lib/content/index';
+import { buildJourney } from '../lib/journey';
 import type { LessonCompletion } from '../lib/types';
 
 vi.mock('next/navigation', () => ({
@@ -88,12 +89,41 @@ describe('percurso de aprendizagem (JourneyPath)', () => {
     expect(within(a2Again).getByText('Por começar')).toBeTruthy();
   });
 
-  it('o navegador compacto de unidades aponta para a secção certa e reflete o estado', () => {
+  it('o mapa do curso aponta para a secção certa e reflete o estado de cada etapa', () => {
     render(<JourneyPath lessons={en} visibleLevel="all" completions={[]} currentId={en[0].id} />);
-    const navigator = screen.getByRole('navigation', { name: 'Navegar pelas unidades' });
-    const link = within(navigator).getByRole('link', { name: /Unidade 1: A1 · Bases/ });
+    const mapa = screen.getByRole('navigation', { name: 'Mapa do curso' });
+    const link = within(mapa).getByRole('link', { name: /Etapa 1: A1 · Bases/ });
     expect(link.getAttribute('href')).toMatch(/^#journey-unit-/);
-    expect(within(navigator).getByRole('link', { name: /Unidade 2: A2 · Elementar — Bloqueada/ })).toBeTruthy();
+    expect(within(mapa).getByRole('link', { name: /Etapa 2: A2 · Elementar — Bloqueada/ })).toBeTruthy();
+  });
+
+  it('a lição atual aparece em destaque numa bolha de chamada com CTA', () => {
+    render(<JourneyPath lessons={en} visibleLevel="all" completions={[]} currentId={en[0].id} />);
+    const a1Section = screen.getByRole('heading', { name: 'A1 · Bases' }).closest('section') as HTMLElement;
+    const current = within(a1Section).getByRole('link', { current: 'step' });
+    expect(current.textContent).toContain('Lição atual');
+    expect(current.textContent).toContain(en[0].title);
+    expect(current.textContent).toContain(`${en[0].minutes} min`);
+    expect(within(current as HTMLElement).getByText('Começar')).toBeTruthy();
+  });
+
+  it('qualquer unidade pode ser recolhida e desdobrada (aria-expanded correto)', () => {
+    render(<JourneyPath lessons={en} visibleLevel="all" completions={[]} currentId={en[0].id} />);
+    const a1Section = screen.getByRole('heading', { name: 'A1 · Bases' }).closest('section') as HTMLElement;
+    const hide = within(a1Section).getByRole('button', { name: /Ocultar lições/ });
+    expect(hide.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(hide);
+    expect(within(a1Section).queryByRole('link', { name: new RegExp(en[0].title) })).toBeNull();
+    const show = within(a1Section).getByRole('button', { name: /Mostrar lições/ });
+    expect(show.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(show);
+    expect(within(a1Section).getByRole('link', { name: new RegExp(en[0].title) })).toBeTruthy();
+  });
+
+  it('o cabeçalho da unidade mostra o XP ganho acumulado das conclusões reais', () => {
+    render(<JourneyPath lessons={en} visibleLevel="all" completions={completions([en[0].id, en[1].id])} currentId={en[2].id} />);
+    const a1Section = screen.getByRole('heading', { name: 'A1 · Bases' }).closest('section') as HTMLElement;
+    expect(within(a1Section).getByText('20 de ' + String(buildJourney(en).find((unit) => unit.title === 'A1 · Bases')!.xpTotal) + ' XP ganhos')).toBeTruthy();
   });
 
   it('as partes mostram sequência, ocupação e tópico derivado do conteúdo real', () => {

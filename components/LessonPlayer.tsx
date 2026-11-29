@@ -3,15 +3,15 @@
 import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { motion, useAnimation } from 'framer-motion';
-import { ArrowLeft, ArrowRight, CheckCircle2, Heart, RotateCcw, Trophy, X } from 'lucide-react';
+import { motion, useAnimation, useReducedMotion } from 'framer-motion';
+import { ArrowLeft, ArrowRight, CheckCircle2, Heart, RotateCcw, Star, Trophy, X } from 'lucide-react';
 import { useApp } from './AppContext';
 import { Mascot } from './Mascot';
 import { SpeakControl } from './Speech';
 import { ProgressBar, Tag } from './ui';
-import { Confetti, CountUp } from './effects';
+import { Confetti, CountUp, popIn } from './effects';
 import { levelLabel } from '@/lib/languages';
-import { buildJourney } from '@/lib/journey';
+import { buildJourney, starsFor } from '@/lib/journey';
 import { lessonsFor } from '@/lib/content';
 import { correctAnswerOf, isExerciseCorrect, accuracyPercent, type SubmittedAnswer } from '@/lib/scoring';
 import type { Exercise, Lesson, LessonMistake } from '@/lib/types';
@@ -70,6 +70,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [attemptWarning, setAttemptWarning] = useState<number | null>(null);
   const [unitMilestone, setUnitMilestone] = useState<string | null>(null);
+  const reduceMotion = useReducedMotion();
   const results = useRef<Record<string, boolean>>({});
   const wrongAnswers = useRef(new Map<string, { prompt: string; userAnswer: string; correctAnswer: string; explanation: string }>());
   // Attempts are recorded alongside the lesson; individual failures must never
@@ -342,6 +343,18 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
                 : `A lição ficou guardada, mas ${attemptWarning} respostas não puderam ser registadas neste dispositivo.`}
             </p>
           )}
+          {(() => {
+            const summaryStars = starsFor(summary.correct, summary.total);
+            return (
+              <div className="mt-5 flex items-center justify-center gap-2" role="img" aria-label={`${summaryStars} de 3 estrelas`}>
+                {[0, 1, 2].map((index) => (
+                  <motion.span key={index} {...(reduceMotion ? {} : popIn(0.2 + index * 0.18))}>
+                    <Star size={42} aria-hidden strokeWidth={1.5} className={index < summaryStars ? 'fill-sun-ink text-sun-ink' : 'text-line'} />
+                  </motion.span>
+                ))}
+              </div>
+            );
+          })()}
           <div className="mt-6 grid grid-cols-3 gap-3">
             <div className="rounded-2xl bg-sun-soft p-4"><p className="text-2xl font-black"><CountUp value={summary.xp} /></p><p className="text-xs font-bold text-muted">XP recebido</p></div>
             <div className="rounded-2xl bg-success-soft p-4"><p className="text-2xl font-black"><CountUp value={accuracyPercent(summary.correct, summary.total)} />%</p><p className="text-xs font-bold text-muted">acerto</p></div>

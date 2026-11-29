@@ -40,7 +40,7 @@ npm start
 | `npm start` | Serves the production build |
 | `npm run typecheck` | Strict TypeScript check with no emit |
 | `npm run lint` | ESLint over `app`, `components`, `lib` and `tests` |
-| `npm test` | Runs 180 unit/integration tests (scoring, XP, analytics, SRS, backup, IndexedDB, full lesson flow, language packs, progress isolation, gamification, weekly and monthly routines, voice ranking, tutor fluency and characters, visual life, content catalogue, sample exams, achievements, the intro splash, the full onboarding flow and the cloud sync routes/rules) |
+| `npm test` | Runs 185 unit/integration tests (scoring, XP, analytics, SRS, backup, IndexedDB, full lesson flow, language packs, progress isolation, gamification, weekly and monthly routines, voice ranking, tutor fluency and characters, visual life, content catalogue, sample exams, achievements, the intro splash, the full onboarding flow and the cloud sync routes/rules) |
 
 ## What is included
 
@@ -84,7 +84,7 @@ npm start
 | `/` | Dashboard with real saved metrics, daily challenge and learning path |
 | `/entrar` | Optional account sign-in / sign-up (Neon Auth) — only needed for cloud sync |
 | `/onboarding` | Nine-step guided setup: welcome, target language (only packs with real lessons), goal, self-reported level, optional acquisition source and challenges, daily commitment (5–20 min), a plan generated from the actual choices with the real first lesson, and a completion screen — persisted locally first, with resume-after-reload and failure-safe completion |
-| `/learn` | Full learning path with locked/unlocked lessons |
+| `/learn` | Gamified learning map (“Mapa do curso”): etapas/unidades numeradas com estado, secções expansíveis, winding path with lesson nodes (locked/current/available/completed with real stars), Lumi guidance, next verifiable achievement, unit chests unlocked by completion |
 | `/lesson/[id]` | Interactive lesson player |
 | `/practice` | Real-life scenarios |
 | `/tutor` | Offline-first AI conversation interface |
@@ -92,7 +92,7 @@ npm start
 | `/review` | Spaced-repetition flashcards |
 | `/exames` | Sample A1 (all natural packs) and A2 (English, Spanish) exams with timer, per-section scoring and indicative results |
 | `/progress` | Analytics and achievements |
-| `/settings` | Preferences, data management and browser information |
+| `/settings` | Learning preferences (language, level, goal, support locale, daily target), privacy note and optional account sync — no technical backup/delete/voice sections are exposed |
 
 ## Optional AI providers (server-side adapters)
 
@@ -164,7 +164,7 @@ tests/               Unit tests
 
 ## CI
 
-GitHub Actions runs on every PR and push to `main` (`.github/workflows/ci.yml`): checkout, Node 22 with npm cache, `npm ci`, typecheck, lint, the 180 tests and a production build. Merging a PR is the only way to production; the CI job must be green first if branch protection is enabled.
+GitHub Actions runs on every PR and push to `main` (`.github/workflows/ci.yml`): checkout, Node 22 with npm cache, `npm ci`, typecheck, lint, the 185 tests and a production build. Merging a PR is the only way to production; the CI job must be green first if branch protection is enabled.
 
 ## Deployment on Vercel
 

@@ -140,3 +140,16 @@ export function nodeState(
   if (lesson.id === currentLessonId) return 'current';
   return 'available';
 }
+
+/**
+ * Estrelas (0–3) a partir de desempenho real persistido.
+ * 0/0 exercícios → 0 estrelas. Limiares: ≥40% 1 estrela, ≥70% 2 estrelas, ≥90% 3 estrelas.
+ */
+export function starsFor(correctCount: number, totalExercises: number): number {
+  if (totalExercises <= 0) return 0;
+  const ratio = correctCount / totalExercises;
+  if (ratio >= 0.9) return 3;
+  if (ratio >= 0.7) return 2;
+  if (ratio >= 0.4) return 1;
+  return 0;
+}

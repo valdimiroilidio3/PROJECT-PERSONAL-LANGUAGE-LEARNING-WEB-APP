@@ -111,6 +111,8 @@ describe('real lesson flow with persisted data', () => {
       latest?.attempts.some((attempt) => attempt.correct === false && attempt.userAnswer === 'Resposta deliberadamente errada'),
     ).toBe(true);
     expect(await screen.findByText('19', undefined, { timeout: 5000 })).toBeTruthy();
+    // 6/7 corretas → 85,7% → 2 estrelas (desempenho real, não um valor fixo).
+    expect(screen.getByLabelText('2 de 3 estrelas')).toBeTruthy();
 
     // Simulate a full page reload: new provider instance reading the same IndexedDB database.
     first.unmount();
@@ -123,6 +125,8 @@ describe('real lesson flow with persisted data', () => {
     // Reopen the completed lesson: XP must stay unchanged.
     await runLesson(null);
     await waitFor(() => expect(screen.getByText(/não atribui XP duplicado/)).toBeTruthy());
+    // Repetição perfeita → 3 estrelas, mas sempre sem XP duplicado.
+    expect(screen.getByLabelText('3 de 3 estrelas')).toBeTruthy();
     expect(latest?.completions).toHaveLength(1);
     expect(latest?.completions[0].xpAwarded).toBe(19);
 
