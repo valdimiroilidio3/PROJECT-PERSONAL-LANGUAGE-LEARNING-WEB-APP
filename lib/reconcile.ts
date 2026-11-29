@@ -1,4 +1,5 @@
 import { validateSnapshot } from './backup';
+import { mergeTombstones, tombstoneIdSet } from './tombstones';
 import type {
   AppSnapshot,
   Attempt,
@@ -29,13 +30,18 @@ import type {
  *  5. Em conflito sem metadados fiáveis (ex.: preferências do perfil),
  *     o dispositivo atual vence e o conflito é reportado explicitamente.
  *
+ * Eliminações e identidade composta (FASE 5):
+ *  - Eliminações explícitas de vocabulário propagam-se por tombstones
+ *    (`snapshot.deletions`): unidos por (entidade, id), nunca purgados.
+ *    Um registo vivo cujo id tenha tombstone é removido da fusão — voltar
+ *    "por magia" noutro dispositivo já não acontece. Backups sem tombstones
+ *    apenas não contribuem eliminações; os seus registos vivos continuam
+ *    sujeitos aos tombstones do outro lado.
+ *  - O armazenamento IndexedDB indexa conclusões pela chave composta
+ *    (idioma, lição) desde a versão 2 (com migração dos dados existentes),
+ *    portanto o mesmo lessonId em idiomas diferentes persiste sem perdas.
+ *
  * Limites conhecidos (documentados, não escondidos):
- *  - Não existem tombstones no modelo de dados — uma eliminação numa
- *    máquina não pode ser distinguida de "ausente" noutra. A reconciliação
- *    tende a ressuscitar vocabulário eliminado no outro dispositivo.
- *  - O armazenamento local indexa conclusões por `lessonId` (keyPath);
- *    duas conclusões com o mesmo lessonId em idiomas diferentes não são
- *    persistíveis uma a uma — é reportado como conflito.
  *  - Tentativas com o mesmo `id` mas conteúdo distinto (colisão entre
  *    dispositivos) são ambas preservadas; às duplicadas são atribuídos
  *    ids sintéticos altos, preservando os originais.
@@ -58,7 +64,6 @@ const maxNullable = (a: string | null | undefined, b: string | null | undefined)
 export type ConflictKind =
   | 'profile-different'
   | 'completion-payload'
-  | 'completion-cross-language'
   | 'attempt-id-collision'
   | 'vocabulary-content'
   | 'session-meta'
@@ -88,6 +93,8 @@ export interface TypeReconcileStat {
 
 export interface ReconcileReport {
   profileOutcome: 'identical' | 'kept-local';
+  /** Registos vivos removidos por tombstones de eliminação explícita. */
+  deletionsApplied: number;
   completions: TypeReconcileStat;
   attempts: TypeReconcileStat;
   vocabulary: TypeReconcileStat;
@@ -266,19 +273,6 @@ function collectCompletions(
     kept.push({ ...best, completedAt: finished, mistakes });
   }
 
-  // KeyPath do IndexedDB indexa conclusões por lessonId apenas: mesmo
-  // lessonId em idiomas diferentes colide no armazenamento.
-  const byLessonId = new Map<string, LessonCompletion[]>();
-  for (const item of kept) byLessonId.set(item.lessonId, [...(byLessonId.get(item.lessonId) ?? []), item]);
-  for (const [lessonId, items] of byLessonId) {
-    if (items.length > 1) {
-      conflicts.push({
-        kind: 'completion-cross-language',
-        message: `"${lessonId}" existe em mais do que um idioma; o armazenamento local indexa por lição e apenas uma cópia fica persistida neste dispositivo (a nuvem mantém o snapshot completo).`,
-      });
-    }
-  }
-
   stat.kept = kept.length;
   return kept.sort((a, b) => cmpStr(lang(a.languageId), lang(b.languageId)) || cmpStr(a.lessonId, b.lessonId));
 }
@@ -409,6 +403,7 @@ function collectVocabulary(
   remote: VocabularyItem[],
   conflicts: SyncConflict[],
   stat: TypeReconcileStat,
+  suppressedIds?: ReadonlySet<string>,
 ): VocabularyItem[] {
   const merged = new Map<string, Side<VocabularyItem>[]>();
   for (const item of reduceVocabularyCopies(withLanguage(local))) merged.set(vocabularyKey(item), [{ item, side: 'local' }]);
@@ -438,8 +433,11 @@ function collectVocabulary(
     kept.push(result.item);
   }
 
-  stat.kept = kept.length;
-  return kept.sort((a, b) => cmpStr(a.createdAt, b.createdAt) || cmpStr(a.id, b.id));
+  const surviving = suppressedIds && suppressedIds.size > 0
+    ? kept.filter((item) => !suppressedIds.has(item.id))
+    : kept;
+  stat.kept = surviving.length;
+  return surviving.sort((a, b) => cmpStr(a.createdAt, b.createdAt) || cmpStr(a.id, b.id));
 }
 
 /* ------------------------------------------------------------------ */
@@ -574,13 +572,14 @@ function reconcileProfile(local: Profile, remote: Profile, conflicts: SyncConfli
 /* API pública                                                         */
 /* ------------------------------------------------------------------ */
 
-const snapshotDataSignature = (snapshot: Pick<AppSnapshot, 'profile' | 'completions' | 'attempts' | 'vocabulary' | 'sessions'>): string =>
+const snapshotDataSignature = (snapshot: Pick<AppSnapshot, 'profile' | 'completions' | 'attempts' | 'vocabulary' | 'sessions' | 'deletions'>): string =>
   JSON.stringify({
     profile: snapshot.profile,
     completions: [...snapshot.completions].sort((a, b) => cmpStr(completionKey(a), completionKey(b))),
     attempts: [...snapshot.attempts].sort((a, b) => cmpStr(a.timestamp, b.timestamp) || cmpNum(a.id ?? 0, b.id ?? 0)),
     vocabulary: [...snapshot.vocabulary].sort((a, b) => cmpStr(a.id, b.id)),
     sessions: [...snapshot.sessions].sort((a, b) => cmpStr(a.id, b.id)),
+    deletions: [...(snapshot.deletions ?? [])].sort((a, b) => cmpStr(`${a.entity} ${a.id} ${a.deletedAt}`, `${b.entity} ${b.id} ${b.deletedAt}`)),
   });
 
 /** Assinatura estável do conteúdo de dados (ignora exportedAt) — usada para detetar se a reconciliação mudou algo. */
@@ -601,10 +600,18 @@ export function reconcileSnapshots(local: AppSnapshot, remote: AppSnapshot): Rec
   const sessions: TypeReconcileStat = emptyStat();
 
   const { profile, outcome } = reconcileProfile(local.profile, remote.profile, conflicts);
+  // Eliminações explícitas: união dos marcadores dos dois lados. Os registos
+  // vivos correspondentes são suprimidos da fusão — uma eliminação explícita
+  // não pode ser "ressuscitada" por uma cópia antiga.
+  const deletions = mergeTombstones(local.deletions, remote.deletions);
+  const suppressedVocabulary = tombstoneIdSet(deletions, 'vocabulary');
   const mergedCompletions = collectCompletions(local.completions, remote.completions, conflicts, completions);
   const mergedAttempts = collectAttempts(local.attempts, remote.attempts, conflicts, attempts);
-  const mergedVocabulary = collectVocabulary(local.vocabulary, remote.vocabulary, conflicts, vocabulary);
+  const mergedVocabulary = collectVocabulary(local.vocabulary, remote.vocabulary, conflicts, vocabulary, suppressedVocabulary);
   const mergedSessions = collectSessions(local.sessions, remote.sessions, conflicts, sessions);
+  const deletionsApplied = [...suppressedVocabulary].filter(
+    (id) => local.vocabulary.some((item) => item.id === id) || remote.vocabulary.some((item) => item.id === id),
+  ).length;
 
   const candidate: AppSnapshot = {
     version: 1,
@@ -614,6 +621,7 @@ export function reconcileSnapshots(local: AppSnapshot, remote: AppSnapshot): Rec
     attempts: mergedAttempts,
     vocabulary: mergedVocabulary,
     sessions: mergedSessions,
+    deletions,
   };
 
   // Última linha de defesa: o resultado tem de ser um backup válido que o
@@ -623,6 +631,6 @@ export function reconcileSnapshots(local: AppSnapshot, remote: AppSnapshot): Rec
 
   return {
     snapshot: { ...snapshot, exportedAt: candidate.exportedAt },
-    report: { profileOutcome: outcome, completions, attempts, vocabulary, sessions, conflicts },
+    report: { profileOutcome: outcome, deletionsApplied, completions, attempts, vocabulary, sessions, conflicts },
   };
 }

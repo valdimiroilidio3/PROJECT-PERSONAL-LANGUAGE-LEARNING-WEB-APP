@@ -262,6 +262,28 @@ export interface PracticeScenario {
   modelAnswers: string[];
 }
 
+export type DeletionEntity = 'vocabulary';
+
+/**
+ * Marcador de eliminação explícita (tombstone).
+ *
+ * Uma eliminação deliberada tem de ser distinguida de "ausente" — caso
+ * contrário a reconciliação ressuscitaria o registo a partir de qualquer
+ * cópia antiga. Os tombstones são:
+ *  - persistidos localmente na chave kv `vocab-tombstones`;
+ *  - incluídos no AppSnapshot (`deletions`), portanto sincronizados com a nuvem;
+ *  - unidos por (entity, id) mantendo o `deletedAt` mais recente;
+ *  - NUNCA purgados automaticamente — a retenção é indefinida até existir
+ *    uma política explícita com confirmação de sincronização.
+ */
+export interface Tombstone {
+  entity: DeletionEntity;
+  /** Id do registo eliminado (para vocabulário, ids são `${languageId}-${slug}`). */
+  id: string;
+  languageId?: LanguageId;
+  deletedAt: string;
+}
+
 export interface AppSnapshot {
   version: 1;
   exportedAt: string;
@@ -270,4 +292,6 @@ export interface AppSnapshot {
   attempts: Attempt[];
   vocabulary: VocabularyItem[];
   sessions: TutorSession[];
+  /** Eliminações explícitas propagadas na sincronização. Ausente em backups antigos (tratado como "sem eliminações"). */
+  deletions?: Tombstone[];
 }

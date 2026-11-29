@@ -234,12 +234,15 @@ describe('reconcileSnapshots — conclusões e XP', () => {
     expect(snapshot.completions[0].mistakes.map((m) => m.exerciseId)).toEqual(['e1', 'e2', 'e3']);
   });
 
-  it('lição com ids iguais em idiomas diferentes: ambas mantidas e conflito reportado', () => {
+  it('lição com ids iguais em idiomas diferentes: ambas mantidas, sem conflito (chave composta)', () => {
+    // Desde a migração v2 (chave (idioma, lição)) as duas conclusões coexistem
+    // no armazenamento — a antiga limitação de keyPath 'lessonId' desapareceu.
     const local = snap({ completions: [completion({ languageId: 'en', lessonId: 'shared' })] });
     const remote = snap({ completions: [completion({ languageId: 'es', lessonId: 'shared' })] });
     const { snapshot, report } = reconcileSnapshots(local, remote);
     expect(snapshot.completions).toHaveLength(2);
-    expect(report.conflicts.some((c) => c.kind === 'completion-cross-language')).toBe(true);
+    expect(report.conflicts).toHaveLength(0);
+    expect(snapshot.completions.map((item) => item.languageId).sort()).toEqual(['en', 'es']);
   });
 
   it('conclusão sem languageId (legado) é tratada como en', () => {

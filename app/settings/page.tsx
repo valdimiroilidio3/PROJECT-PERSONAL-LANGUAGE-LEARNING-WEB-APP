@@ -31,6 +31,7 @@ export default function SettingsPage() {
   const [error, setError] = useState<string | null>(null);
   const [activating, setActivating] = useState(false);
   const [remoteFoundAt, setRemoteFoundAt] = useState<string | null>(null);
+  const [confirmUseCloud, setConfirmUseCloud] = useState(false);
   const { data: authSession } = authClient.useSession();
   const sessionUser = authSession?.user ?? null;
 
@@ -43,8 +44,12 @@ export default function SettingsPage() {
       if (remote) {
         setRemoteFoundAt(remote.updatedAt);
       } else {
-        await enableSync('keep-local');
-        setMessage('Sincronização ativada — o teu progresso foi enviado para a nuvem.');
+        const ok = await enableSync('keep-local');
+        if (ok) {
+          setMessage('Sincronização ativada — o teu progresso está na nuvem.');
+        } else {
+          setError('Não foi possível ativar a sincronização. Verifica a ligação — o progresso continua guardado neste dispositivo.');
+        }
       }
     } finally {
       setActivating(false);
@@ -129,12 +134,24 @@ export default function SettingsPage() {
                 remoteFoundAt ? (
                   <div className="rounded-2xl border border-line bg-cream p-4">
                     <p className="font-bold text-ink">Encontrámos progresso na nuvem ({new Date(remoteFoundAt).toLocaleString('pt-PT')}).</p>
-                    <p className="mt-1 text-xs">Escolhe antes de ativares — só uma versão fica ativa:</p>
+                    <p className="mt-1 text-xs">Recomendado: <strong>enviar e fundir</strong> — une o progresso deste dispositivo com o da nuvem, sem apagar nada de nenhum dos lados.</p>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <button type="button" className="btn-primary !py-2 text-xs" onClick={() => void enableSync('use-cloud').then(() => { setRemoteFoundAt(null); setMessage('Progresso da nuvem aplicado neste dispositivo.'); })}><Cloud size={14} /> Usar a versão da nuvem</button>
-                      <button type="button" className="btn-ghost !py-2 text-xs" onClick={() => void enableSync('keep-local').then(() => { setRemoteFoundAt(null); setMessage('Este dispositivo substituiu a nuvem.'); })}>Enviar este dispositivo</button>
+                      <button type="button" className="btn-primary !py-2 text-xs" onClick={() => void enableSync('keep-local').then((ok) => { setRemoteFoundAt(null); setConfirmUseCloud(false); if (ok) { setMessage('Progresso deste dispositivo fundido com a nuvem — nada se perdeu.'); } else { setError('Não foi possível fundir com a nuvem. O teu progresso continua guardado neste dispositivo — tenta novamente.'); } })}><Cloud size={14} /> Enviar e fundir com a nuvem</button>
+                      {!confirmUseCloud ? (
+                        <button type="button" className="btn-ghost !py-2 text-xs" onClick={() => setConfirmUseCloud(true)}>Usar apenas a versão da nuvem</button>
+                      ) : null}
                     </div>
-                    <button type="button" className="mt-3 text-xs font-extrabold text-muted underline hover:text-ink" onClick={() => setRemoteFoundAt(null)}>Cancelar</button>
+                    {confirmUseCloud && (
+                      <div className="mt-3 rounded-2xl border border-danger/40 bg-danger-soft p-3" role="alert">
+                        <p className="text-xs font-bold text-danger">Atenção: esta opção descarta o progresso feito apenas neste dispositivo que ainda não chegou à nuvem — lições concluídas, XP, palavras e conversas guardadas localmente serão substituídos pelo conteúdo da nuvem. As eliminações que já enviaste à nuvem são mantidas.</p>
+                        <p className="mt-1 text-xs text-ink">Se tiveres dúvidas, cancela e usa «Enviar e fundir».</p>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <button type="button" className="btn-primary !border-danger !bg-danger !py-2 text-xs !text-white" onClick={() => void enableSync('use-cloud').then((ok) => { setRemoteFoundAt(null); setConfirmUseCloud(false); if (ok) { setMessage('Conteúdo da nuvem aplicado neste dispositivo.'); } else { setError('Não foi possível aplicar a versão da nuvem. Nada foi substituído — verifica a ligação.'); } })}><Cloud size={14} /> Confirmar: descartar o progresso local</button>
+                          <button type="button" className="btn-ghost !py-2 text-xs" onClick={() => setConfirmUseCloud(false)}>Cancelar</button>
+                        </div>
+                      </div>
+                    )}
+                    <button type="button" className="mt-3 text-xs font-extrabold text-muted underline hover:text-ink" onClick={() => { setRemoteFoundAt(null); setConfirmUseCloud(false); }}>Cancelar</button>
                   </div>
                 ) : (
                   <button type="button" className="btn-primary" disabled={activating} onClick={() => void startActivation()}><Cloud size={16} /> {activating ? 'A verificar…' : 'Ativar sincronização'}</button>

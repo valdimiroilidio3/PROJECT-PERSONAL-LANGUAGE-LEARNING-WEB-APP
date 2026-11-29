@@ -4,13 +4,36 @@
  */
 
 import { reconcileSnapshots } from './reconcile';
-import type { AppSnapshot } from './types';
+import { TOMBSTONE_KEY, mergeTombstones } from './tombstones';
+import type { AppSnapshot, LessonCompletion, Tombstone } from './types';
 
 export type StoreName = 'kv' | 'completions' | 'attempts' | 'vocabulary' | 'sessions';
 
 const DB_NAME = 'lumio-learning';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORES: StoreName[] = ['kv', 'completions', 'attempts', 'vocabulary', 'sessions'];
+const DEFAULT_LANG = 'en';
+
+/** Conclusões sem idioma (legacy) são tratadas como 'en' — convenção usada em todo o lado. */
+const completionLang = (value: { languageId?: unknown } | null | undefined): string => {
+  const lang = value?.languageId;
+  return typeof lang === 'string' && lang.length > 0 ? lang : DEFAULT_LANG;
+};
+
+const normalizeCompletion = <T extends Record<string, unknown>>(value: T): T => ({
+  ...value,
+  languageId: completionLang(value),
+});
+
+const SEED = '\u001f';
+const completionMemoryKey = (value: { languageId?: unknown; lessonId?: unknown }): string =>
+  `${completionLang(value)}${SEED}${String(value.lessonId ?? '')}`;
+
+/** Chave de armazenamento para o store completions: legacy string → ('en', key); array passa tal e qual. */
+const normalizeCompletionKey = (key: string | number | IDBValidKey): IDBValidKey => {
+  if (Array.isArray(key)) return [String(key[0] ?? DEFAULT_LANG), String(key[1] ?? '')];
+  return [DEFAULT_LANG, String(key)];
+};
 
 export type StorageMode = 'indexeddb' | 'memory';
 
@@ -33,15 +56,54 @@ function openDatabase(): Promise<IDBDatabase> {
       return;
     }
     const request = indexedDB.open(DB_NAME, DB_VERSION);
-    request.onupgradeneeded = () => {
+    request.onupgradeneeded = (event) => {
       const db = request.result;
+      const oldVersion = event.oldVersion;
+      const upgradeTx = request.transaction;
+      const hadCompletions = db.objectStoreNames.contains('completions');
       for (const name of STORES) {
+        if (name === 'completions') continue; // tratado abaixo (migração ou criação direta)
         if (!db.objectStoreNames.contains(name)) {
           db.createObjectStore(name, {
-            keyPath: name === 'kv' ? 'key' : name === 'attempts' ? 'id' : name === 'completions' ? 'lessonId' : 'id',
+            keyPath: name === 'kv' ? 'key' : name === 'attempts' ? 'id' : 'id',
             autoIncrement: name === 'attempts',
           });
         }
+      }
+      if (!hadCompletions) {
+        db.createObjectStore('completions', { keyPath: ['languageId', 'lessonId'] });
+      }
+      // Migração v1 → v2: o store completions passava keyPath 'lessonId' e
+      // colide em lições com o mesmo id em idiomas diferentes. Passa a chave
+      // composta (idioma, lição). Registos sem idioma contam como 'en'.
+      // Duplicados após normalização ficam com o snapshot de maior XP
+      // (determinístico: XP, acertos, completedAt mais recente).
+      if (hadCompletions && oldVersion < 2 && upgradeTx) {
+        const oldStore = upgradeTx.objectStore('completions');
+        const getAllRequest = oldStore.getAll();
+        getAllRequest.onsuccess = () => {
+          const items = (getAllRequest.result ?? []) as Array<Record<string, unknown>>;
+          const best = new Map<string, Record<string, unknown>>();
+          for (const raw of items) {
+            const item = normalizeCompletion(raw);
+            const key = completionMemoryKey(item);
+            const current = best.get(key);
+            if (!current) {
+              best.set(key, item);
+              continue;
+            }
+            const score = (r: Record<string, unknown>) =>
+              [Number(r.xpAwarded) || 0, Number(r.correctCount) || 0, String(r.completedAt ?? '')] as const;
+            const a = score(item);
+            const b = score(current);
+            if (a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]) || (a[0] === b[0] && a[1] === b[1] && a[2] >= b[2])) {
+              best.set(key, item);
+            }
+          }
+          db.deleteObjectStore('completions');
+          const store = db.createObjectStore('completions', { keyPath: ['languageId', 'lessonId'] });
+          for (const item of best.values()) store.put(item);
+        };
       }
     };
     request.onsuccess = () => resolve(request.result);
@@ -72,6 +134,7 @@ export async function getStorageMode(): Promise<StorageMode> {
 
 function memoryKey(store: StoreName, value: unknown): string {
   if (store === 'kv') return String((value as { key: string }).key);
+  if (store === 'completions') return completionMemoryKey(value as LessonCompletion);
   if (store === 'attempts') {
     const record = value as { id?: number };
     if (record.id == null) {
@@ -95,37 +158,61 @@ export async function getAll<T>(store: StoreName): Promise<T[]> {
   });
 }
 
-export async function getRecord<T>(store: StoreName, key: string | number): Promise<T | undefined> {
+export async function getRecord<T>(store: StoreName, key: string | number | IDBValidKey): Promise<T | undefined> {
+  if (store === 'completions') {
+    const normalized = normalizeCompletionKey(key);
+    if (await getStorageMode() === 'memory') return memory[store].get(`${String((normalized as [string, string])[0])}${SEED}${String((normalized as [string, string])[1])}`) as T | undefined;
+    const db = await openDatabase();
+    return new Promise((resolve, reject) => {
+      const request = db.transaction(store, 'readonly').objectStore(store).get(normalized);
+      request.onsuccess = () => resolve(request.result as T | undefined);
+      request.onerror = () => reject(request.error ?? new Error(`Could not read ${store}.`));
+    });
+  }
   if (await getStorageMode() === 'memory') return memory[store].get(String(key)) as T | undefined;
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
-    const request = db.transaction(store, 'readonly').objectStore(store).get(key);
+    const request = db.transaction(store, 'readonly').objectStore(store).get(key as string | number);
     request.onsuccess = () => resolve(request.result as T | undefined);
     request.onerror = () => reject(request.error ?? new Error(`Could not read ${store}.`));
   });
 }
 
 export async function putRecord(store: StoreName, value: unknown): Promise<void> {
+  const normalized = store === 'completions' ? normalizeCompletion(value as Record<string, unknown>) : value;
   if (await getStorageMode() === 'memory') {
-    memory[store].set(memoryKey(store, value), value);
+    memory[store].set(memoryKey(store, normalized), normalized);
     return;
   }
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
-    const request = db.transaction(store, 'readwrite').objectStore(store).put(value);
+    const request = db.transaction(store, 'readwrite').objectStore(store).put(normalized);
     request.onsuccess = () => resolve();
     request.onerror = () => reject(request.error ?? new Error(`Could not save to ${store}.`));
   });
 }
 
-export async function deleteRecord(store: StoreName, key: string | number): Promise<void> {
+export async function deleteRecord(store: StoreName, key: string | number | IDBValidKey): Promise<void> {
+  if (store === 'completions') {
+    const normalized = normalizeCompletionKey(key);
+    if (await getStorageMode() === 'memory') {
+      memory[store].delete(`${String((normalized as [string, string])[0])}${SEED}${String((normalized as [string, string])[1])}`);
+      return;
+    }
+    const db = await openDatabase();
+    return new Promise((resolve, reject) => {
+      const request = db.transaction(store, 'readwrite').objectStore(store).delete(normalized);
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error ?? new Error(`Could not delete from ${store}.`));
+    });
+  }
   if (await getStorageMode() === 'memory') {
     memory[store].delete(String(key));
     return;
   }
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
-    const request = db.transaction(store, 'readwrite').objectStore(store).delete(key);
+    const request = db.transaction(store, 'readwrite').objectStore(store).delete(key as string | number);
     request.onsuccess = () => resolve();
     request.onerror = () => reject(request.error ?? new Error(`Could not delete from ${store}.`));
   });
@@ -146,6 +233,7 @@ export async function clearStore(store: StoreName): Promise<void> {
 
 function memorySnapshot(merged: AppSnapshot): AppSnapshot {
   const profileRecord = memory.kv.get('profile') as { key: string; value: AppSnapshot['profile'] } | undefined;
+  const tombRecord = memory.kv.get(TOMBSTONE_KEY) as { key: string; value: Tombstone[] } | undefined;
   return {
     version: 1,
     exportedAt: new Date().toISOString(),
@@ -154,12 +242,16 @@ function memorySnapshot(merged: AppSnapshot): AppSnapshot {
     attempts: [...memory.attempts.values()] as unknown as AppSnapshot['attempts'],
     vocabulary: [...memory.vocabulary.values()] as unknown as AppSnapshot['vocabulary'],
     sessions: [...memory.sessions.values()] as unknown as AppSnapshot['sessions'],
+    deletions: mergeTombstones(tombRecord?.value, merged.deletions),
   };
 }
 
 function writeMemorySnapshot(snapshot: AppSnapshot): void {
   memory.kv.set('profile', { key: 'profile', value: snapshot.profile });
-  memory.completions = new Map(snapshot.completions.map((item) => [String(item.lessonId), item]));
+  if (snapshot.deletions !== undefined) {
+    memory.kv.set(TOMBSTONE_KEY, { key: TOMBSTONE_KEY, value: mergeTombstones(snapshot.deletions, undefined) });
+  }
+  memory.completions = new Map(snapshot.completions.map((item) => [completionMemoryKey(item), item]));
   memory.attempts = new Map(snapshot.attempts.map((item) => [memoryKey('attempts', item), item]));
   memory.vocabulary = new Map(snapshot.vocabulary.map((item) => [String((item as { id?: unknown }).id), item]));
   memory.sessions = new Map(snapshot.sessions.map((item) => [String((item as { id?: unknown }).id), item]));
@@ -199,12 +291,13 @@ export async function applyReconciled(merged: AppSnapshot): Promise<AppSnapshot>
     const sessionsStore = transaction.objectStore('sessions');
 
     const profileRequest = kv.get('profile');
+    const tombstonesRequest = kv.get(TOMBSTONE_KEY);
     const completionsRequest = completionsStore.getAll();
     const attemptsRequest = attemptsStore.getAll();
     const vocabularyRequest = vocabularyStore.getAll();
     const sessionsRequest = sessionsStore.getAll();
 
-    let pending = 5;
+    let pending = 6;
     const fail = (error: unknown) => {
       failure = error;
       try {
@@ -218,6 +311,9 @@ export async function applyReconciled(merged: AppSnapshot): Promise<AppSnapshot>
       pending -= 1;
       if (pending !== 0) return;
       try {
+        // Tombstones locais (kv) entram na reconciliação — mesmo que o chamador
+        // tenha construído o snapshot sem eles, eliminações explícitas nunca se perdem.
+        const kvTombstones = (tombstonesRequest.result as { value?: Tombstone[] } | undefined)?.value;
         const current: AppSnapshot = {
           version: 1,
           exportedAt: new Date().toISOString(),
@@ -226,12 +322,14 @@ export async function applyReconciled(merged: AppSnapshot): Promise<AppSnapshot>
           attempts: attemptsRequest.result as AppSnapshot['attempts'],
           vocabulary: vocabularyRequest.result as AppSnapshot['vocabulary'],
           sessions: sessionsRequest.result as AppSnapshot['sessions'],
+          deletions: mergeTombstones(kvTombstones, merged.deletions),
         };
         const finalSnap = reconcileSnapshots(current, merged).snapshot;
         finalSnapshot = finalSnap;
         for (const store of [completionsStore, attemptsStore, vocabularyStore, sessionsStore]) store.clear();
         kv.put({ key: 'profile', value: finalSnap.profile });
-        for (const item of finalSnap.completions) completionsStore.put(item);
+        kv.put({ key: TOMBSTONE_KEY, value: finalSnap.deletions ?? [] });
+        for (const item of finalSnap.completions) completionsStore.put(normalizeCompletion(item as unknown as Record<string, unknown>));
         for (const item of finalSnap.attempts) attemptsStore.put(item);
         for (const item of finalSnap.vocabulary) vocabularyStore.put(item);
         for (const item of finalSnap.sessions) sessionsStore.put(item);
@@ -241,12 +339,14 @@ export async function applyReconciled(merged: AppSnapshot): Promise<AppSnapshot>
     };
 
     profileRequest.onsuccess = maybeApply;
+    tombstonesRequest.onsuccess = maybeApply;
     completionsRequest.onsuccess = maybeApply;
     attemptsRequest.onsuccess = maybeApply;
     vocabularyRequest.onsuccess = maybeApply;
     sessionsRequest.onsuccess = maybeApply;
 
     profileRequest.onerror = () => fail(profileRequest.error);
+    tombstonesRequest.onerror = () => fail(tombstonesRequest.error);
     completionsRequest.onerror = () => fail(completionsRequest.error);
     attemptsRequest.onerror = () => fail(attemptsRequest.error);
     vocabularyRequest.onerror = () => fail(vocabularyRequest.error);
@@ -332,7 +432,10 @@ export async function replaceAll(data: SnapshotRecords, options: ReplaceAllOptio
       sessions: new Map<string, unknown>(),
     };
     for (const [key, record] of preserved) next.kv.set(key, record);
-    for (const item of data.completions) next.completions.set(String((item as { lessonId: string }).lessonId), item);
+    for (const raw of data.completions) {
+      const item = normalizeCompletion(raw as Record<string, unknown>);
+      next.completions.set(completionMemoryKey(item as unknown as LessonCompletion), item);
+    }
     for (const item of data.attempts) next.attempts.set(memoryKey('attempts', item), item);
     for (const item of data.vocabulary) next.vocabulary.set(memoryKey('vocabulary', item), item);
     for (const item of data.sessions) next.sessions.set(memoryKey('sessions', item), item);
@@ -354,7 +457,7 @@ export async function replaceAll(data: SnapshotRecords, options: ReplaceAllOptio
       for (const store of STORES) transaction.objectStore(store).clear();
       transaction.objectStore('kv').put({ key: 'profile', value: data.profile });
       for (const record of preserved.values()) transaction.objectStore('kv').put(record);
-      for (const item of data.completions) transaction.objectStore('completions').put(item);
+      for (const raw of data.completions) transaction.objectStore('completions').put(normalizeCompletion(raw as Record<string, unknown>));
       for (const item of data.attempts) transaction.objectStore('attempts').put(item);
       for (const item of data.vocabulary) transaction.objectStore('vocabulary').put(item);
       for (const item of data.sessions) transaction.objectStore('sessions').put(item);
@@ -380,10 +483,11 @@ export async function replaceAll(data: SnapshotRecords, options: ReplaceAllOptio
  * Returns 'exists' when the lesson was already recorded.
  */
 export async function commitCompletion(completion: unknown, vocabulary: unknown[]): Promise<'added' | 'exists'> {
-  const key = String((completion as { lessonId?: string }).lessonId);
+  const normalized = normalizeCompletion((completion ?? {}) as Record<string, unknown>);
+  const key = completionMemoryKey(normalized as unknown as LessonCompletion);
   if (await getStorageMode() === 'memory') {
     if (memory.completions.has(key)) return 'exists';
-    memory.completions.set(key, completion);
+    memory.completions.set(key, normalized);
     for (const item of vocabulary) {
       const id = memoryKey('vocabulary', item);
       if (!memory.vocabulary.has(id)) memory.vocabulary.set(id, item);
@@ -398,7 +502,7 @@ export async function commitCompletion(completion: unknown, vocabulary: unknown[
     const transaction = db.transaction(['completions', 'vocabulary'], 'readwrite');
     const completions = transaction.objectStore('completions');
     const vocabularyStore = transaction.objectStore('vocabulary');
-    const addRequest = completions.add(completion);
+    const addRequest = completions.add(normalized);
     addRequest.onerror = () => {
       if ((addRequest.error as DOMException | null)?.name === 'ConstraintError') {
         // Deliberate: leave the error unhandled so the transaction aborts and

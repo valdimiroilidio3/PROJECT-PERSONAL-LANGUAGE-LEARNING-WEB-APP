@@ -1,5 +1,6 @@
 import { isLanguageId } from './languages';
-import type { AppSnapshot, Profile } from './types';
+import { mergeTombstones, parseTombstone } from './tombstones';
+import type { AppSnapshot, Profile, Tombstone } from './types';
 
 export function createSnapshot(data: Omit<AppSnapshot, 'version' | 'exportedAt'>): AppSnapshot {
   return { version: 1, exportedAt: new Date().toISOString(), ...data };
@@ -87,6 +88,17 @@ export function validateSnapshot(value: unknown): AppSnapshot {
     Array.isArray(item.messages))) {
     throw new Error('Existem conversas inválidas no ficheiro.');
   }
+  // Eliminações (tombstones): opcionais em backups antigos. Quando presentes,
+  // têm de ser válidas — um marcador inválido não pode apagar dados em silêncio.
+  const rawDeletions = parsed.deletions === undefined ? [] : parsed.deletions;
+  if (!Array.isArray(rawDeletions)) {
+    throw new Error('As eliminações registadas no ficheiro não são válidas.');
+  }
+  const parsedDeletions = rawDeletions.map(parseTombstone);
+  if (parsedDeletions.some((item) => item === null)) {
+    throw new Error('As eliminações registadas no ficheiro não são válidas.');
+  }
+  const deletions: Tombstone[] = mergeTombstones(parsedDeletions as Tombstone[], undefined);
   return {
     version: 1,
     exportedAt: isString(parsed.exportedAt) ? parsed.exportedAt : new Date().toISOString(),
@@ -95,6 +107,7 @@ export function validateSnapshot(value: unknown): AppSnapshot {
     attempts: parsed.attempts as AppSnapshot['attempts'],
     vocabulary: vocabulary as AppSnapshot['vocabulary'],
     sessions: parsed.sessions as AppSnapshot['sessions'],
+    deletions,
   };
 }
 
