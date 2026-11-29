@@ -10,6 +10,7 @@ import { Mascot } from './Mascot';
 import { SpeakControl } from './Speech';
 import { clearLessonSession, loadLessonSession, saveLessonSession, type LessonSessionSnapshot } from '@/lib/lesson-session';
 import { ProgressBar, Tag } from './ui';
+import { MultipleChoiceOptions } from './MultipleChoiceOptions';
 import { Confetti, CountUp, popIn } from './effects';
 import { levelLabel } from '@/lib/languages';
 import { buildJourney, starsFor } from '@/lib/journey';
@@ -632,32 +633,12 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
         )}
 
         {'options' in exercise && (
-          <div className="mt-5 space-y-2">
-            {exercise.options.map((option, optionIndex) => {
-              const chosen = feedback?.answer === option;
-              const right = feedback && option === feedback.correctAnswer;
-              return (
-                <button
-                  key={option}
-                  type="button"
-                  disabled={!!feedback}
-                  onClick={() => submit(option)}
-                  className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3.5 text-left text-sm font-bold transition disabled:cursor-default ${
-                    feedback && right ? 'border-success bg-success-soft text-success' : chosen && !feedback?.correct ? 'border-danger bg-danger-soft text-danger' : 'border-line bg-white hover:border-ink/40'
-                  }`}
-                >
-                  <span className="flex min-w-0 items-center gap-3">
-                    <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current text-[11px] font-black opacity-70">{String.fromCharCode(65 + optionIndex)}</span>
-                    <span>{option}</span>
-                  </span>
-                  <span className="flex shrink-0 items-center gap-1">
-                    {feedback && right && <CheckCircle2 size={17} />}
-                    {chosen && !feedback?.correct && <X size={17} />}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          <MultipleChoiceOptions
+            options={exercise.options}
+            chosen={feedback?.answer ?? null}
+            correctAnswer={feedback?.correctAnswer ?? ''}
+            onSubmit={(option) => submit(option)}
+          />
         )}
 
         {(exercise.type === 'translation' || exercise.type === 'sentence' || exercise.type === 'fill-blank') && (

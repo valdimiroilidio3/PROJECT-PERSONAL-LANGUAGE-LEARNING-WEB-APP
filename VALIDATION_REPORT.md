@@ -967,3 +967,46 @@ Todos os packs: ≥5 tipos distintos por lição (mínimo real: 4 no pack de exa
 ## Testes executados (reais)
 
 - typecheck OK · lint 0 avisos · **`npm test`: 269/269 (46 ficheiros)** (260 + 9 novos) · build OK (15/15).
+
+---
+
+# A trigésima nona validação — Consolidação e garantia de qualidade (26/29 nov 2026)
+
+Rama `arena/8323d91f-project-personal-language-lear` (base `4d1de88` = main pós-fatia 4). MEGAPROMPT de consolidação. Sem misturar refatorações amplas com correções.
+
+## 1. Dívida técnica de `ExerciseAnswer` — localizada e reduzida (uma alteração segura)
+
+- `ExerciseAnswer` **não existe em nenhum ficheiro** (0 ocorrências) — a dívida era o union `SubmittedAnswer = string | Array<[string,string]>` (`lib/scoring.ts`) + a duplicação entre `LessonPlayer` e `/mistakes` na renderização de opções MC.
+- **Alteração aplicada**: novo componente partilhado `components/MultipleChoiceOptions.tsx` (contrato discriminado: `chosen: string | null`, `correctAnswer`, `onSubmit`); usado por `components/LessonPlayer.tsx` e `app/mistakes/page.tsx`; antes de responder, a resposta correta NÃO é exposta; letras A–D decorativas; botões desativados após responder.
+- Sem `any`; sem eliminar validações. `app/mistakes/page.tsx` ganhou `chosen` tipado no estado de feedback (sem cast). Contrato global em `lib/scoring.ts` **não migrado** (exigiria refatoração ampla do `Exercise` por tipo — proposta documentada, adiada).
+- 4 testes de regressão em `tests/multiple-choice-options.test.tsx`.
+
+## 2. Inventário pedagógico `listening` e `sentence` — ver `docs/content-inventory.md`
+
+- **21 listening** e **17 sentence** enumerados das fontes reais (`lib/content/*.ts`).
+- `listening`: áudio é **sintetizado no dispositivo** (Web Speech API via `Speech.tsx`/`lib/speech.ts`) — **não existem ficheiros de áudio**. Validade de voz/pronúncia: **pendente de dispositivo físico** (jsdom não sintetiza). Nenhum item marcado incorreto por leitura; 6/21 por transcrição exata (greetings), 15/21 por compreensão.
+- `sentence`: grading por `normalizeAnswer` (ignora caso/acentos/pontuação). **Defeito real corrigido**: respostas comprovadamente erradas eram aceites como corretas em 10 itens EN (ex.: `I buyed a book yesterday`, `Tea please me`, `I will to call...`) — removidas com base no próprio enunciado/explicação de cada exercício; uma variante legítima acrescentada (`I will have tea, please`). Detalhe completo e justificações em `docs/content-inventory.md`.
+- **Pendente de revisão humana**: manutenção/ambiguidade de `I have tea` (en/cafe-e3); contagem de contracções; validação com nativos ES/NL/FR/DE/IT. Ver o documento.
+- 1 item `sentence` de programação: normalização textual não distingue `=` de `==` — limitação de desenho documentada (sem avaliador semântico, por desenho).
+
+## 3. Integridade e concorrência — verificado por leitura de código + testes
+
+Confirmado por testes existentes (mantidos): XP concedido uma única vez e dados restaurados após reload (`tests/lesson-flow.test.tsx`); falha total de persistência → erro bloqueante com retry, sem XP fingido (`tests/persistence-failure.test.tsx`); retoma de lição interrompida (`tests/lesson-session.test.tsx`); re-prática de erros determinística (`tests/mistakes*.test.ts(x)`).
+
+Mecanismos verificados no código:
+
+- **Submissão dupla na mesma aba**: `answerLock` + guarda `feedback` bloqueiam double-submit; `finishing.current` bloqueia clique duplo em concluir (`components/LessonPlayer.tsx`).
+- **Conclusão dupla (mesma aba ou abas diferentes)**: `completingLessons` (ref) + leitura `getRecord('completions')` + `commitCompletion` (`lib/db.ts`) usa `add()` — registo existente (ConstraintError) **aborta a transação** incluindo vocabulário; XP só é atribuído uma vez. `transaction.onabort` resolve `exists` sem XP.
+- **Falha de persistência**: `persist()` degrada honestamente para memória com aviso persistente; callers recebem exceção em falha total (sem sucesso silencioso).
+- **Sessões interrompidas**: snapshot `lumio.lesson-session.*` com `savedAt`, TTL de 24h, descarte de dados inválidos — coberto por teste.
+- **Limitação conhecida (NÃO corrigida — requer decisão do dono)**: conflito de sincronização. `decideSync` (`lib/sync.ts`): se nunca houve sync (`lastSyncedAt == null`) e existe snapshot na nuvem, a nuvem **substitui** o local — inclusive progresso local não sincronizado — sem aviso. Se pretende corrigir, as opções são: (a) preferir push local quando o local tem dados; (b) merge união por id (completions por lessonId); (c) resolver por timestamp no snapshot. Decisão de produto — **pendente de autorização explícita**; não alterado nesta entrega.
+- **Falha de leitura do `completions` silenciada** (`getRecord(...).catch(() => undefined)`): mitigada em segunda linha pelo `add()` atómico; comportamento mantido deliberadamente.
+
+## 4. Checklist de QA mobile — ver `docs/qa-mobile-checklist.md`
+
+Distingue automatizado (com ficheiro de teste) de manual. **Nenhum item manual foi executado em dispositivo físico** (Android/iPhone); validação de toque, teclado virtual, contraste ao sol, VoiceOver/TalkBack e reduced-motion em dispositivo fica pendente.
+
+## 5. Testes executados (reais nesta entrega)
+
+- `npm ci` OK · typecheck OK · lint 0 avisos · **`npm test`: 273/273 (47 ficheiros)** (269 + 4 novos) · build OK (15/15).
+- Inventário de conteúdo corrigido reverde: `tests/content-coverage.test.ts` continua verde (integridade estrutural não afetada; nenhuma lição ficou sem respostas válidas).

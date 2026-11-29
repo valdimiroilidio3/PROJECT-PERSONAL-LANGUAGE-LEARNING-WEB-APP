@@ -154,7 +154,7 @@ export const a1Lessons = [
         ],
         'Revise estas palavras antes de pedir comida.',
       ),
-      sentence('Escreva uma frase educada para pedir água.', 'Comece com “Can I …”', ['Can I have some water?', 'Can I have water?', 'I want water'], '“Can I have some water, please?” é a forma mais natural e educada.'),
+      sentence('Escreva uma frase educada para pedir água.', 'Comece com “Can I …”', ['Can I have some water?', 'Can I have water?'], '“Can I have some water, please?” é a forma mais natural e educada.'),
     ],
   ),
 
@@ -182,7 +182,7 @@ export const a1Lessons = [
     [
       dialogue(['Good afternoon! ____', 'A table for two, please.', 'Of course. Here is the menu.'], ['Can I help you?', 'How much is the bill?', 'Where do you live?'], 0, 'O empregado começa com “Can I help you?”.'),
       mc('Como pede a conta?', ['Can we have the bill?', 'Can we have the water?', 'Do you like the bill?'], 0, '“Can we have the bill?” é a forma padrão de pedir a conta.'),
-      sentence('Peça um chá de forma educada.', 'Use “I’ll have …”', ["I'll have tea, please", 'I have tea', 'Tea please me'], '“I’ll have tea, please” soa natural num café.'),
+      sentence('Peça um chá de forma educada.', 'Use “I’ll have …”', ["I'll have tea, please", "I will have tea, please", 'I have tea'], '“I’ll have tea, please” soa natural num café.'),
       fill('A table ____ two, please.', ['for', 'to', 'of'], 'Depois de “table”, use “for” para indicar o número de pessoas.'),
       translate('Traduza: “Quanto custa o bolo?”', ['How much is the cake?', 'How much does the cake cost?'], 'Ambas as formas são corretas; a primeira é mais comum.'),
       listen('Would you like coffee or tea?', 'O que o empregado perguntou?', ['Se quer café ou chá', 'Se quer a conta', 'Se quer um bolo'], 0, 'A pergunta oferece café ou chá: “coffee or tea”.'),
@@ -263,7 +263,7 @@ export const a1Lessons = [
         'Palavras úteis para comprar roupa.',
       ),
       fill('Can I ____ it on?', ['try', 'put', 'take'], 'A expressão é “try it on”.'),
-      sentence('Pergunte se têm um tamanho maior.', 'Comece com “Do you have …”', ['Do you have a bigger size?', 'You have bigger size?', 'Have a bigger size?'], 'A pergunta com “Do you have …” é a forma correta.'),
+      sentence('Pergunte se têm um tamanho maior.', 'Comece com “Do you have …”', ['Do you have a bigger size?'], 'A pergunta com “Do you have …” é a forma correta.'),
     ],
   ),
 
@@ -322,7 +322,7 @@ export const a1Lessons = [
     [
       mc('O que é um “boarding pass”?', ['Um bilhete de comboio', 'Um cartão de embarque', 'Uma mala'], 1, '“Boarding pass” é o documento para entrar no avião.'),
       dialogue(['Good morning. Where are you flying?', '____', 'Here is your boarding pass.'], ['To London, please.', 'I am flying yesterday.', 'My luggage is blue.'], 0, 'A resposta natural indica o destino: “To London, please”.'),
-      sentence('Peça um bilhete simples para Lisboa.', 'Use “A single ticket …”', ['A single ticket to Lisbon, please', 'One ticket Lisbon', 'I want single ticket'], '“A single ticket to Lisbon, please” é uma frase completa e educada.'),
+      sentence('Peça um bilhete simples para Lisboa.', 'Use “A single ticket …”', ['A single ticket to Lisbon, please'], '“A single ticket to Lisbon, please” é uma frase completa e educada.'),
       listen('The train to Porto leaves from platform five.', 'De que plataforma sai o comboio?', ['Platform 4', 'Platform 5', 'Platform 15'], 1, 'O áudio diz “platform five”.'),
       translate('Traduza: “A minha bagagem está perdida.”', ['My luggage is lost', 'My baggage is lost'], '“Luggage” é incontável; não use “luggages”.'),
       match(

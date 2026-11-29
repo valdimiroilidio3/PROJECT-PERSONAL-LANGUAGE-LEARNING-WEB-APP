@@ -8,6 +8,7 @@ import { useApp } from '@/components/AppContext';
 import { SpeakControl } from '@/components/Speech';
 import { Confetti } from '@/components/effects';
 import { EmptyState, PageHeader, ProgressBar, Tag } from '@/components/ui';
+import { MultipleChoiceOptions } from '@/components/MultipleChoiceOptions';
 import { allPendingMistakes, MAX_SESSION, practiceSession, type PendingMistake } from '@/lib/mistakes';
 import { correctAnswerOf, isExerciseCorrect, accuracyPercent, type SubmittedAnswer } from '@/lib/scoring';
 import type { Exercise } from '@/lib/types';
@@ -41,7 +42,7 @@ export default function MistakesPage() {
   const [order, setOrder] = useState<number[]>([]);
   const [matches, setMatches] = useState<Record<string, string>>({});
   const [selectedTerm, setSelectedTerm] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<{ correct: boolean; correctAnswer: string; explanation: string } | null>(null);
+  const [feedback, setFeedback] = useState<{ correct: boolean; correctAnswer: string; explanation: string; chosen: string | null } | null>(null);
   const [results, setResults] = useState<SessionResult[]>([]);
   const [persistFailures, setPersistFailures] = useState(0);
   const startedAt = useRef(Date.now());
@@ -94,7 +95,7 @@ export default function MistakesPage() {
   const submit = (answer: SubmittedAnswer) => {
     if (!exercise || feedback) return;
     const correct = isExerciseCorrect(exercise, answer);
-    setFeedback({ correct, correctAnswer: correctAnswerOf(exercise), explanation: exercise.explanation });
+    setFeedback({ correct, correctAnswer: correctAnswerOf(exercise), explanation: exercise.explanation, chosen: typeof answer === 'string' ? answer : null });
     setResults((previous) => [...previous, { exerciseId: exercise.id, correct }]);
     void recordAttempt({
       lessonId: current!.lessonId,
@@ -323,28 +324,12 @@ export default function MistakesPage() {
         )}
 
         {'options' in exercise && (
-          <div className="mt-5 space-y-2">
-            {exercise.options.map((option, optionIndex) => {
-              const chosenRight = feedback && option === feedback.correctAnswer;
-              return (
-                <button
-                  key={option}
-                  type="button"
-                  disabled={!!feedback}
-                  onClick={() => submit(option)}
-                  className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3.5 text-left text-sm font-bold transition disabled:cursor-default ${
-                    feedback && chosenRight ? 'border-success bg-success-soft text-success' : 'border-line bg-white hover:border-ink/40'
-                  }`}
-                >
-                  <span className="flex min-w-0 items-center gap-3">
-                    <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current text-[11px] font-black opacity-70">{String.fromCharCode(65 + optionIndex)}</span>
-                    <span>{option}</span>
-                  </span>
-                  {feedback && chosenRight && <CheckCircle2 size={17} className="shrink-0" />}
-                </button>
-              );
-            })}
-          </div>
+          <MultipleChoiceOptions
+            options={exercise.options}
+            chosen={feedback?.chosen ?? null}
+            correctAnswer={feedback?.correctAnswer ?? ''}
+            onSubmit={(option) => submit(option)}
+          />
         )}
 
         {(exercise.type === 'translation' || exercise.type === 'sentence' || exercise.type === 'fill-blank') && (
