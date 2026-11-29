@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
+  applyReconciled,
   commitCompletion,
   deleteRecord,
   describeStorageError,
@@ -19,12 +20,12 @@ import { getLanguage } from '@/lib/languages';
 import { calculateLessonXp } from '@/lib/scoring';
 import { vocabularyFromLesson } from '@/lib/vocabulary';
 import { authClient } from '@/lib/auth-client';
-import { validateSnapshot } from '@/lib/backup';
+import { createSnapshot, validateSnapshot } from '@/lib/backup';
+import { reconcileSnapshots, snapshotDataSignatureOf, type SyncConflict, type ReconcileReport } from '@/lib/reconcile';
 import { LESSON_SESSION_PREFIX } from '@/lib/lesson-session';
 import {
   SYNC_CURSOR_KEY,
   SYNC_FLAG_KEY,
-  decideSync,
   deleteRemoteSnapshot,
   fetchRemoteSnapshot,
   pushRemoteSnapshot,
@@ -40,6 +41,26 @@ import type {
   TutorSession,
   VocabularyItem,
 } from '@/lib/types';
+
+function buildSyncNotice(report: ReconcileReport): string {
+  const n = report.conflicts.length;
+  return n === 1
+    ? 'Reconciliámos os teus dados entre dispositivos: 1 conflito resolvido automaticamente. Nada foi apagado — vê os detalhes abaixo.'
+    : `Reconciliámos os teus dados entre dispositivos: ${n} conflitos resolvidos automaticamente. Nada foi apagado — vê os detalhes abaixo.`;
+}
+
+/** Assinatura do conteúdo de dados (ignora exportedAt); usada para não reescrever estado nem a nuvem quando nada mudou. */
+function dataSignatureOf(state: Pick<AppState, 'profile' | 'completions' | 'attempts' | 'vocabulary' | 'sessions'>): string {
+  return snapshotDataSignatureOf({
+    version: 1,
+    exportedAt: '',
+    profile: state.profile,
+    completions: state.completions,
+    attempts: state.attempts,
+    vocabulary: state.vocabulary,
+    sessions: state.sessions,
+  });
+}
 
 export const defaultProfile: Profile = {
   onboarded: false,
@@ -75,6 +96,10 @@ interface AppState {
   syncState: SyncState;
   syncError: string | null;
   lastSyncedAt: string | null;
+  /** Aviso de reconciliação entre dispositivos (conflitos resolvidos automaticamente). */
+  syncNotice: string | null;
+  /** Detalhes estruturados dos conflitos resolvidos na última sincronização. */
+  syncConflicts: SyncConflict[];
 }
 
 export interface CompleteLessonInput {
@@ -100,8 +125,10 @@ interface AppActions {
   enableSync: (choice: 'keep-local' | 'use-cloud') => Promise<void>;
   /** Desativa a sincronização; o progresso local e a cópia na nuvem ficam intactos. */
   disableSync: () => Promise<void>;
-  /** Força um ciclo de sincronização (puxa da nuvem se for mais recente, senão envia o local). */
+  /** Força um ciclo de reconciliação (une local e nuvem; nenhum dos lados é descartado). */
   syncNow: () => Promise<void>;
+  /** Fecha o aviso de conflitos resolvidos da última sincronização. */
+  dismissSyncNotice: () => void;
   /** Continuar nesta sessão sem armazenamento (o progresso perde-se ao fechar). */
   continueInMemory: () => void;
 }
@@ -133,6 +160,8 @@ const initialState: AppState = {
   syncState: 'idle',
   syncError: null,
   lastSyncedAt: null,
+  syncNotice: null,
+  syncConflicts: [],
 };
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
@@ -167,6 +196,63 @@ function normalizeSnapshot(snapshot: AppSnapshot): AppSnapshot {
     vocabulary: uniqueBy(withLanguage(snapshot.vocabulary), (item) => item.id),
     sessions: uniqueBy(withLanguage(snapshot.sessions), (item) => item.id),
   };
+}
+
+type LocalRecords = Pick<AppSnapshot, 'profile' | 'completions' | 'attempts' | 'vocabulary' | 'sessions'>;
+
+const withLanguageLocal = <T extends { languageId?: string }>(items: T[]): T[] =>
+  items.map((item) => ({ ...item, languageId: item.languageId ?? 'en' }));
+
+function toLocalRecords(snapshot: AppSnapshot): LocalRecords & { attempts: Attempt[] } {
+  return {
+    profile: snapshot.profile,
+    completions: withLanguageLocal(snapshot.completions),
+    attempts: withLanguageLocal(snapshot.attempts).sort((a, b) => a.timestamp.localeCompare(b.timestamp)),
+    vocabulary: withLanguageLocal(snapshot.vocabulary),
+    sessions: withLanguageLocal(snapshot.sessions),
+  };
+}
+
+/**
+ * Funde o estado local com a nuvem de forma atómica e devolve o snapshot
+ * efetivamente persistido. Nenhuma escrita local é perdida em caso de falha:
+ * a reconciliação é read-merge-write numa única transação IndexedDB.
+ */
+async function reconcileRemote(local: LocalRecords, remoteNormalized: AppSnapshot) {
+  const localSnapshot = createSnapshot(withLanguageLocalAll(local));
+  const { snapshot: merged, report } = reconcileSnapshots(localSnapshot, remoteNormalized);
+  const finalSnap = await applyReconciled(merged);
+  return { snapshot: finalSnap, report };
+}
+
+const withLanguageLocalAll = (local: LocalRecords): LocalRecords => ({
+  profile: local.profile,
+  completions: withLanguageLocal(local.completions),
+  attempts: withLanguageLocal(local.attempts),
+  vocabulary: withLanguageLocal(local.vocabulary),
+  sessions: withLanguageLocal(local.sessions),
+});
+
+/**
+ * Confirma a cópia na nuvem. Se a reconciliação não acrescentou nada ao remoto,
+ * não reescreve a nuvem (evita churn de updated_at entre dispositivos); o cursor
+ * avança para o updated_at conhecido. Caso contrário envia o snapshot final.
+ */
+async function confirmCloud(finalSnap: AppSnapshot, remoteNormalized: AppSnapshot, remoteUpdatedAt: string): Promise<string> {
+  if (snapshotDataSignatureOf(finalSnap) === snapshotDataSignatureOf(remoteNormalized)) {
+    await writeKv(SYNC_CURSOR_KEY, remoteUpdatedAt).catch(() => undefined);
+    return remoteUpdatedAt;
+  }
+  const updatedAt = await pushRemoteSnapshot(finalSnap);
+  await writeKv(SYNC_CURSOR_KEY, updatedAt).catch(() => undefined);
+  return updatedAt;
+}
+
+/** A mesma verificação para snapshots sem remoto (nuvem vazia): envia o estado local. */
+async function pushLocalSnapshot(base: AppSnapshot): Promise<string> {
+  const updatedAt = await pushRemoteSnapshot(base);
+  await writeKv(SYNC_CURSOR_KEY, updatedAt).catch(() => undefined);
+  return updatedAt;
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -204,35 +290,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
         };
         let syncState: SyncState = 'idle';
         let syncError: string | null = null;
+        let syncNotice: string | null = null;
+        let syncConflicts: SyncConflict[] = [];
         let cursor = lastSyncedAt ?? null;
-        // Sincronização na montagem: se a nuvem for mais recente que o cursor, ela vence
-        // (a base de dados é a fonte da verdade). Timeout de 4s para não bloquear a UI.
+        // Sincronização na montagem: reconcilia local ↔ nuvem (união por identidade,
+        // tipo a tipo) — nunca descarta um lado. Timeout de 4s para não bloquear a UI.
         if (syncEnabled) {
           try {
             const session = await withTimeout(authClient.getSession().catch(() => null), 4000);
             if (sessionUserId(session)) {
               const remote = await withTimeout(fetchRemoteSnapshot().catch(() => null), 4000);
-              if (remote && decideSync(cursor, remote.updatedAt) === 'pull') {
-                const normalized = normalizeSnapshot(validateSnapshot(remote.snapshot));
-                await replaceAll({
-                  profile: normalized.profile,
-                  completions: withLanguage(normalized.completions),
-                  attempts: withLanguage(normalized.attempts).sort((a, b) => a.timestamp.localeCompare(b.timestamp)),
-                  vocabulary: withLanguage(normalized.vocabulary),
-                  sessions: withLanguage(normalized.sessions),
-                }, { preserveKvKeys: [SYNC_FLAG_KEY, SYNC_CURSOR_KEY], preserveKvPrefixes: [LESSON_SESSION_PREFIX] });
-                local = {
-                  profile: normalized.profile,
-                  completions: withLanguage(normalized.completions),
-                  attempts: withLanguage(normalized.attempts).sort((a, b) => a.timestamp.localeCompare(b.timestamp)),
-                  vocabulary: withLanguage(normalized.vocabulary),
-                  sessions: withLanguage(normalized.sessions),
-                };
-                cursor = remote.updatedAt;
-                await writeKv(SYNC_CURSOR_KEY, cursor).catch(() => undefined);
-                syncState = 'synced';
-              } else if (remote) {
-                syncState = 'synced';
+              if (remote) {
+                const remoteNormalized = normalizeSnapshot(validateSnapshot(remote.snapshot));
+                const { snapshot: finalSnap, report } = await reconcileRemote(local, remoteNormalized);
+                local = toLocalRecords(finalSnap);
+                if (report.conflicts.length > 0) {
+                  syncNotice = buildSyncNotice(report);
+                  syncConflicts = report.conflicts;
+                }
+                try {
+                  const updatedAt = await confirmCloud(finalSnap, remoteNormalized, remote.updatedAt);
+                  cursor = updatedAt;
+                  syncState = 'synced';
+                } catch {
+                  syncState = 'error';
+                  syncError = 'Reconciliámos os teus dados neste dispositivo, mas não foi possível confirmar a cópia na nuvem. Nada se perdeu — tenta novamente nas Definições.';
+                }
               }
             }
           } catch (error) {
@@ -251,6 +334,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
           syncState,
           syncError,
           lastSyncedAt: cursor,
+          syncNotice,
+          syncConflicts,
         });
       } catch (error) {
         if (!active) return;
@@ -479,9 +564,53 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
     setState((previous) => ({ ...previous, syncState: 'syncing', syncError: null }));
     try {
-      const updatedAt = await pushRemoteSnapshot(snapshot);
-      await writeKv(SYNC_CURSOR_KEY, updatedAt).catch(() => undefined);
-      setState((previous) => ({ ...previous, syncState: 'synced', syncError: null, lastSyncedAt: updatedAt }));
+      const remote = await fetchRemoteSnapshot();
+      if (!remote) {
+        // Nuvem vazia — o estado local vence sem reconciliação necessária.
+        const updatedAt = await pushLocalSnapshot(snapshot);
+        setState((previous) => ({ ...previous, syncState: 'synced', syncError: null, lastSyncedAt: updatedAt }));
+        return;
+      }
+      const remoteNormalized = normalizeSnapshot(validateSnapshot(remote.snapshot));
+      const { snapshot: finalSnap, report } = await reconcileRemote(
+        {
+          profile: snapshot.profile,
+          completions: snapshot.completions,
+          attempts: snapshot.attempts,
+          vocabulary: snapshot.vocabulary,
+          sessions: snapshot.sessions,
+        },
+        remoteNormalized,
+      );
+      const notice = report.conflicts.length > 0 ? buildSyncNotice(report) : null;
+      const conflicts = report.conflicts;
+      // Atualiza o estado apenas se os dados mudaram (evita re-renders e loops de auto-sync).
+      setState((previous) => {
+        const dataChanged = dataSignatureOf(previous) !== snapshotDataSignatureOf(finalSnap);
+        const base = dataChanged
+          ? {
+            ...previous,
+            profile: finalSnap.profile,
+            completions: finalSnap.completions,
+            attempts: finalSnap.attempts,
+            vocabulary: finalSnap.vocabulary,
+            sessions: finalSnap.sessions,
+          }
+          : previous;
+        return { ...base, syncState: 'syncing', syncError: null, syncNotice: notice ?? previous.syncNotice, syncConflicts: conflicts.length > 0 ? conflicts : previous.syncConflicts };
+      });
+      try {
+        const updatedAt = await confirmCloud(finalSnap, remoteNormalized, remote.updatedAt);
+        setState((previous) => ({ ...previous, syncState: 'synced', syncError: null, lastSyncedAt: updatedAt, syncNotice: notice ?? previous.syncNotice, syncConflicts: conflicts.length > 0 ? conflicts : previous.syncConflicts }));
+      } catch {
+        setState((previous) => ({
+          ...previous,
+          syncState: 'error',
+          syncError: 'Reconciliámos os teus dados neste dispositivo, mas não foi possível confirmar a cópia na nuvem. Nada se perdeu — tenta novamente nas Definições.',
+          syncNotice: notice ?? previous.syncNotice,
+          syncConflicts: conflicts.length > 0 ? conflicts : previous.syncConflicts,
+        }));
+      }
     } catch (error) {
       setState((previous) => ({
         ...previous,
@@ -556,25 +685,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const syncNow = useCallback(async () => {
     if (!latest.current.syncEnabled) return;
-    setState((prev) => ({ ...prev, syncState: 'syncing', syncError: null }));
-    try {
-      const cursor = latest.current.lastSyncedAt;
-      const remote = await fetchRemoteSnapshot();
-      if (remote && decideSync(cursor, remote.updatedAt) === 'pull') {
-        await applyRemoteSnapshot(remote.snapshot);
-        await writeKv(SYNC_CURSOR_KEY, remote.updatedAt).catch(() => undefined);
-        setState((prev) => ({ ...prev, syncState: 'synced', syncError: null, lastSyncedAt: remote.updatedAt }));
-        return;
-      }
-      await pushNow();
-    } catch (error) {
-      setState((prev) => ({
-        ...prev,
-        syncState: 'error',
-        syncError: error instanceof Error ? error.message : 'Não foi possível sincronizar com a nuvem.',
-      }));
-    }
-  }, [applyRemoteSnapshot, pushNow]);
+    await pushNow();
+  }, [pushNow]);
+
+  const dismissSyncNotice = useCallback(() => {
+    setState((previous) => ({ ...previous, syncNotice: null, syncConflicts: [] }));
+  }, []);
 
   // Envio automático, com debounce de 1.5s, sempre que o estado muda e
   // a sincronização está ativa. Erros ficam visíveis nas Definições; a UI
@@ -624,6 +740,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       enableSync,
       disableSync,
       syncNow,
+      dismissSyncNotice,
     };
   }, [
     state,
@@ -641,6 +758,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     enableSync,
     disableSync,
     syncNow,
+    dismissSyncNotice,
   ]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

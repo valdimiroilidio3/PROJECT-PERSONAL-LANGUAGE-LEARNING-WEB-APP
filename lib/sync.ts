@@ -8,9 +8,12 @@ export const SYNC_CURSOR_KEY = 'sync-last-at'; // ISO da última sincronização
 export type SyncDecision = 'push' | 'pull';
 
 /**
- * Regra única de resolução de conflitos (documentada e simples):
- * o remoto manda quando é mais recente que o cursor local; caso contrário,
- * local vence e é enviado ("último a escrever ganha").
+ * Regra histórica de resolução de conflitos — mantida apenas como referência
+ * descritiva e para compatibilidade de testes. NÃO é usada para descartar
+ * dados: a sincronização real reconcilia os dois lados com união por
+ * identidade (ver lib/reconcile.ts). Em particular, `cursor: null` nunca é
+ * prova de que a nuvem vence; significa apenas "ainda não confirmámos uma
+ * sincronização completa", e o tratamento é reconciliar, não substituir.
  */
 export function decideSync(lastSyncedAt: string | null, remoteUpdatedAt: string | null): SyncDecision {
   if (!remoteUpdatedAt) return 'push';

@@ -26,7 +26,7 @@ const goals: { id: LearnerGoal; label: string }[] = [
 ];
 
 export default function SettingsPage() {
-  const { profile, updateProfile, syncEnabled, syncState, syncError, lastSyncedAt, enableSync, disableSync, syncNow } = useApp();
+  const { profile, updateProfile, syncEnabled, syncState, syncError, lastSyncedAt, syncNotice, syncConflicts, enableSync, disableSync, syncNow, dismissSyncNotice } = useApp();
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [activating, setActivating] = useState(false);
@@ -144,6 +144,20 @@ export default function SettingsPage() {
                   <p className="text-xs" role="status">
                     {syncState === 'syncing' ? 'A sincronizar…' : syncState === 'error' ? (syncError ?? 'Erro ao sincronizar.') : `Tudo sincronizado${lastSyncedAt ? ` · última: ${new Date(lastSyncedAt).toLocaleString('pt-PT')}` : ''}.`}
                   </p>
+                  {syncNotice && (
+                    <div className="rounded-2xl border border-line bg-cream p-3 text-xs" role="status">
+                      <p className="font-bold text-ink">{syncNotice}</p>
+                      {syncConflicts.length > 0 && (
+                        <details className="mt-2">
+                          <summary className="cursor-pointer font-extrabold text-muted">Ver detalhes ({syncConflicts.length})</summary>
+                          <ul className="mt-2 list-disc space-y-1 pl-4">
+                            {syncConflicts.map((conflict, index) => <li key={`${conflict.kind}-${index}`}>{conflict.message}</li>)}
+                          </ul>
+                        </details>
+                      )}
+                      <button type="button" className="mt-2 font-extrabold text-muted underline hover:text-ink" onClick={dismissSyncNotice}>Fechar</button>
+                    </div>
+                  )}
                   <div className="flex flex-wrap gap-2">
                     <button type="button" className="btn-ghost !py-2 text-xs" onClick={() => void syncNow()}><RefreshCw size={14} /> Sincronizar agora</button>
                     <button type="button" className="text-xs font-extrabold text-muted underline hover:text-ink" onClick={() => void disableSync()}>Desativar sincronização (fica neste browser)</button>

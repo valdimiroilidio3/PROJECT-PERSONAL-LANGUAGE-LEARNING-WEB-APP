@@ -3,6 +3,9 @@
  * No learning data leaves the browser: there is no network code in this module.
  */
 
+import { reconcileSnapshots } from './reconcile';
+import type { AppSnapshot } from './types';
+
 export type StoreName = 'kv' | 'completions' | 'attempts' | 'vocabulary' | 'sessions';
 
 const DB_NAME = 'lumio-learning';
@@ -138,6 +141,125 @@ export async function clearStore(store: StoreName): Promise<void> {
     const request = db.transaction(store, 'readwrite').objectStore(store).clear();
     request.onsuccess = () => resolve();
     request.onerror = () => reject(request.error ?? new Error(`Could not clear ${store}.`));
+  });
+}
+
+function memorySnapshot(merged: AppSnapshot): AppSnapshot {
+  const profileRecord = memory.kv.get('profile') as { key: string; value: AppSnapshot['profile'] } | undefined;
+  return {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    profile: profileRecord?.value ?? merged.profile,
+    completions: [...memory.completions.values()] as unknown as AppSnapshot['completions'],
+    attempts: [...memory.attempts.values()] as unknown as AppSnapshot['attempts'],
+    vocabulary: [...memory.vocabulary.values()] as unknown as AppSnapshot['vocabulary'],
+    sessions: [...memory.sessions.values()] as unknown as AppSnapshot['sessions'],
+  };
+}
+
+function writeMemorySnapshot(snapshot: AppSnapshot): void {
+  memory.kv.set('profile', { key: 'profile', value: snapshot.profile });
+  memory.completions = new Map(snapshot.completions.map((item) => [String(item.lessonId), item]));
+  memory.attempts = new Map(snapshot.attempts.map((item) => [memoryKey('attempts', item), item]));
+  memory.vocabulary = new Map(snapshot.vocabulary.map((item) => [String((item as { id?: unknown }).id), item]));
+  memory.sessions = new Map(snapshot.sessions.map((item) => [String((item as { id?: unknown }).id), item]));
+}
+
+/**
+ * Aplica um snapshot já fundado (reconcileSnapshots) ao armazenamento local
+ * de forma ATÓMICA e CONSCIENTE DE ESCRITURAS CONCORRENTES:
+ * numa única transação IndexedDB (todos os stores), lê o estado atual,
+ * volta a fundir com o snapshot, e só então limpa e regrava. Como as
+ * transações do IndexedDB são serializadas pelo browser — inclusive entre
+ * separadores — nenhuma conclusão ou tentativa gravada durante a sincronização
+ * se perde e nada é duplicado. No modo memória (session-only) faz o mesmo
+ * sem await intermédio, portanto à prova de interleavings neste separador.
+ *
+ * NÃO toca nas chaves kv que não sejam o perfil (sync, sessões de lição).
+ * Devolve o snapshot efetivamente persistido (pode conter escritas que
+ * chegaram ao disco durante a transação).
+ */
+export async function applyReconciled(merged: AppSnapshot): Promise<AppSnapshot> {
+  if (await getStorageMode() === 'memory') {
+    const current = memorySnapshot(merged);
+    const finalSnap = reconcileSnapshots(current, merged).snapshot;
+    writeMemorySnapshot(finalSnap);
+    return finalSnap;
+  }
+
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    let failure: unknown = null;
+    let finalSnapshot: AppSnapshot | null = null;
+    const transaction = db.transaction(STORES, 'readwrite');
+    const kv = transaction.objectStore('kv');
+    const completionsStore = transaction.objectStore('completions');
+    const attemptsStore = transaction.objectStore('attempts');
+    const vocabularyStore = transaction.objectStore('vocabulary');
+    const sessionsStore = transaction.objectStore('sessions');
+
+    const profileRequest = kv.get('profile');
+    const completionsRequest = completionsStore.getAll();
+    const attemptsRequest = attemptsStore.getAll();
+    const vocabularyRequest = vocabularyStore.getAll();
+    const sessionsRequest = sessionsStore.getAll();
+
+    let pending = 5;
+    const fail = (error: unknown) => {
+      failure = error;
+      try {
+        transaction.abort();
+      } catch {
+        /* a transação já pode ter sido abortada */
+      }
+    };
+
+    const maybeApply = () => {
+      pending -= 1;
+      if (pending !== 0) return;
+      try {
+        const current: AppSnapshot = {
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          profile: (profileRequest.result as { key: string; value: AppSnapshot['profile'] } | undefined)?.value ?? merged.profile,
+          completions: completionsRequest.result as AppSnapshot['completions'],
+          attempts: attemptsRequest.result as AppSnapshot['attempts'],
+          vocabulary: vocabularyRequest.result as AppSnapshot['vocabulary'],
+          sessions: sessionsRequest.result as AppSnapshot['sessions'],
+        };
+        const finalSnap = reconcileSnapshots(current, merged).snapshot;
+        finalSnapshot = finalSnap;
+        for (const store of [completionsStore, attemptsStore, vocabularyStore, sessionsStore]) store.clear();
+        kv.put({ key: 'profile', value: finalSnap.profile });
+        for (const item of finalSnap.completions) completionsStore.put(item);
+        for (const item of finalSnap.attempts) attemptsStore.put(item);
+        for (const item of finalSnap.vocabulary) vocabularyStore.put(item);
+        for (const item of finalSnap.sessions) sessionsStore.put(item);
+      } catch (error) {
+        fail(error);
+      }
+    };
+
+    profileRequest.onsuccess = maybeApply;
+    completionsRequest.onsuccess = maybeApply;
+    attemptsRequest.onsuccess = maybeApply;
+    vocabularyRequest.onsuccess = maybeApply;
+    sessionsRequest.onsuccess = maybeApply;
+
+    profileRequest.onerror = () => fail(profileRequest.error);
+    completionsRequest.onerror = () => fail(completionsRequest.error);
+    attemptsRequest.onerror = () => fail(attemptsRequest.error);
+    vocabularyRequest.onerror = () => fail(vocabularyRequest.error);
+    sessionsRequest.onerror = () => fail(sessionsRequest.error);
+
+    transaction.oncomplete = () => resolve(finalSnapshot as unknown as AppSnapshot);
+    transaction.onabort = () => {
+      // Nada foi gravado — o estado anterior mantém-se intacto (garantias da transação).
+      reject(failure ?? transaction.error ?? new Error('A reconciliação foi abortada pelo browser.'));
+    };
+    transaction.onerror = () => {
+      if (!failure) failure = transaction.error ?? new Error('A transação de reconciliação falhou.');
+    };
   });
 }
 
