@@ -18,6 +18,7 @@ import {
   wordStatusLabels,
   wordStatusTones,
 } from '@/lib/srs';
+import { pendingMistakeCount } from '@/lib/mistakes';
 import {
   answersMatch,
   buildReviewCards,
@@ -89,6 +90,8 @@ export default function ReviewPage() {
     () => examStats.filter((stats) => stats.attempts > 0).sort((a, b) => b.bestPercent - a.bestPercent)[0],
     [examStats],
   );
+
+  const mistakesPending = useMemo(() => pendingMistakeCount(attempts, language.id), [attempts, language.id]);
 
   const current = queue[index];
   const currentItem = current ? itemsById[current.itemId] : undefined;
@@ -261,6 +264,19 @@ export default function ReviewPage() {
             </div>
           </div>
           <Link href="/exames" className="btn-ghost !px-4 !py-2 text-xs">Ir para os simulados <ArrowRight size={13} /></Link>
+        </aside>
+      )}
+
+      {phase === 'setup' && mistakesPending > 0 && (
+        <aside className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-danger/20 bg-danger-soft/40 p-4 shadow-card" aria-label="Exercícios com erros por rever">
+          <div className="flex min-w-[240px] items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-danger-soft text-danger"><ListRestart size={20} /></span>
+            <div>
+              <p className="text-sm font-extrabold">{mistakesPending} {mistakesPending === 1 ? 'exercício espera' : 'exercícios esperam'} por uma segunda tentativa</p>
+              <p className="text-xs text-muted">Os que acertares saem da fila. Sem XP — isto é revisão.</p>
+            </div>
+          </div>
+          <Link href="/mistakes" className="btn-ghost !px-4 !py-2 text-xs">Praticar erros <ArrowRight size={13} /></Link>
         </aside>
       )}
 

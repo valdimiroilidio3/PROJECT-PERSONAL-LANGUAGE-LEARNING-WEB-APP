@@ -874,3 +874,28 @@ Rama `arena/ce069e18-project-personal-language-lear` (base `d1a5414`, main atual
 - Sessões de lição **não entram no backup/export** (por design: são transitórias, TTL 24h, recriáveis) — mas também não são apagadas por ele: continuam válidas no dispositivo.
 - Áudio continua dependente do `speechSynthesis` local (sem downloads, sem APIs pagas); sem suporte, a transcrição e as opções textuais continuam a funcionar.
 - Se o aluno fechar **no ecrã de resumo** antes de concluir, a próxima visita oferece continuar diretamente no passo de conclusão (sem repetir respostas nem XP).
+
+---
+
+# A trigésima sexta validação — "Praticar os meus erros" (29 nov 2026)
+
+Rama `arena/779eccd1-project-personal-language-lear` (base `7651f7e`, main atual). Fatia 2 do MEGAPROMPT 3. Fecha a lacuna de re-prática ao nível do **exercício** (a revisão de vocabulário via SRS já existia).
+
+## O que foi construído
+
+- **`lib/mistakes.ts` (novo, puro e testável)**: um exercício está PENDENTE quando a tentativa mais recente sobre ele (lição + exercício, filtrada pelo idioma do perfil) foi incorreta. Ordenação determinística: erros mais recentes primeiro; desempate pelo id da tentativa (mais recente); em timestamps iguais, a ordem curricular da lição (conteúdo real primeiro, nunca inventado). `practiceSession` limita a sessão a `MAX_SESSION = 10` (os mais recentes); exercícios cujo conteúdo já não existe são descartados. **Sem alegações de adaptatividade** — é revisão simples e determinística.
+- **`app/mistakes/page.tsx` (novo)**: três fases — setup (fila com contagem, pré-visualização até 10, CTA "Começar sessão"), sessão (progresso real, os MESMOS feedbacks dos exercícios da lição: explicação, resposta correta, aria-live, reduzido-motion, foco no campo) e resumo (resolvidos/total, % acerto, lista honesta do que continua pendente). Cada resposta gera `recordAttempt({ source: 'practice', xpAwarded: 0 })` — **zero XP, zero conclusões, zero duplicados**; acertar tira o exercício da fila na sessão seguinte (consequência natural do registo persistente, sem estado paralelo). Falha de gravação → aviso e o exercício pode reaparecer (sem perda silenciosa).
+- **Pontos de entrada**: cartão em `/review` ("N exercícios esperam por uma segunda tentativa" → `/mistakes`) e link "Praticar os erros" na secção de erros do resumo de lição. A navegação principal ficou intocada (evita sobrecarga).
+- Interações cobertas: múltipla escolha/audição/leitura/diálogo (botões), tradução/escrita/completar (campo), ordem das palavras (toque), associação (duas colunas) — grading sempre via `isExerciseCorrect` (fonte única da verdade).
+
+## Testes executados (reais)
+
+- typecheck OK · lint 0 avisos · **`npm test`: 258/258 (45 ficheiros)** — +7 unitários (`mistakes.test.ts`) +2 de fluxo (`mistakes-flow.test.tsx`: estado vazio; sessão completa com acertos/erros reais, XP/conclusões intactos, fila persistida corretamente e refresh simulado) · build OK (**15/15** páginas; `/mistakes` estática).
+- Ordem de fila não assumida nos testes (timestamps iguais em máquinas rápidas empatavam e trocavam a ordem) — o fluxo testa a semântica, não a ordem; o desempate curricular é intencional.
+
+## Limitações honestas
+
+- **Sem browser/screenshots** — verificado por testes de componente (jsdom) e build; validação visual em dispositivo continua necessária.
+- Sessão de prática não atribui XP por desenho (é revisão); também não atualiza o SRS de vocabulário (opera ao nível do exercício, não da palavra).
+- Os padrões de interação foram adaptados (não extraídos) de `LessonPlayer` — um componente partilhado `ExerciseAnswer` evitaria duplicação, mas tocar o ficheiro crítico sem benefício direto foi evitado; ficou documentado como dívida técnica.
+- `/practice` (cenários de roleplay) e `/mistakes` (re-prática de exercícios) são complementares, não duplicados.
