@@ -666,3 +666,32 @@ Branch `arena/c6ede140-project-personal-language-lear` (PR #21), a pedido do uti
 - Textos que apontavam para a UI removida foram corrigidos (LessonPlayer, onboarding, AppContext, /entrar, README).
 - Sem browser neste ambiente: confirmação visual/mobile por revisão de código e axe (7 superfícies incluindo `/settings`, 0 violações); smoke check no dev server: `GET /settings` → HTTP 200.
 - Testes executados: typecheck OK, lint 0 avisos, **180/180 (34 ficheiros)**, build OK (`/settings` 3,63 kB / 187 kB, antes 7,5 kB / 223 kB).
+
+---
+
+# A vigésima nona validação — Learning Path 3.0 (megaprompt de evolução) (26 nov 2026)
+
+Branch `arena/ff29c3dd-project-personal-language-lear` sobre `a83c1ba` (main pós-PR #21). Auditoria antes de codar: percurso já tinha unidades/partes/nós com estados, estrelas nos nós, unidades concluídas recolhidas, navegador de unidades, meta diária e exclusões de `/settings`; o que faltava foi implementado a seguir.
+
+## Implementado
+
+- **Hierarquia visível**: “Mapa do curso” no topo do percurso (âncoras por etapa, estado por ícone e `Etapa N` no nome acessível) → **Unidade** (banner com número, objetivo, progresso, contagem, XP ganho real “x de y XP ganhos”, estado explícito e chip **Desafio final superado** quando os checkpoints da unidade estão todos concluídos) → **Secção** (`Parte N` com `x/y`, tópico real e estado concluído) → **Lição** (nós com estados) → exercícios.
+- **Bolha de chamada do nó atual**: cartão branco com “Lição atual”, título, objetivo, minutos/XP e CTA **Começar** (substitui o texto solto; respeita reduced-motion).
+- **Unidades expansíveis**: todas as unidades recolhem/desdobram com transição curta fade+slide (18ms, respeita reduced-motion); concluídas começam recolhidas; `aria-expanded`/`aria-controls` em todos os toggles. Se a unidade com a lição atual for recolhida, o botão fixo “Ir para a lição atual” rola para a secção da unidade (âncora) em vez de desaparecer.
+- **Lumi (guia)**: cartão com mascote e mensagem contextual e honesta (primeira lição / progresso a meio / percurso completo com atalho para Revisão), CTA “Ir para a lição” (ou “Ir para revisão” no fim); nunca reporta sucesso/falha inventados.
+- **Próxima conquista**: faixa com o primeiro objetivo verificável ainda por cumprir (`deriveAchievements`, dados reais: lições, streak, palavras, revisões, conversas, XP) e atalho para `/progress`; não renderiza quando tudo está conquistado.
+- **Estrelas no resumo da lição**: 0–3 conforme desempenho real (`starsFor` partilhado `lib/journey.ts`), pop-in escalonado, **apenas depois** de `completeLesson` resolver; XP CountUp mantido; sem XP duplicado (inalterado).
+- **Recuperação de contexto**: posição de scroll do `/learn` guardada em `sessionStorage` ao sair e restaurada ao voltar (falha silenciosamente se o storage estiver indisponível).
+- **Caixa da unidade**: mostra XP realmente acumulado na unidade, não o total possível.
+- **Exclusões das Definições** revalidadas por teste automatizado (`tests/settings-clean.test.tsx`): sem Backup/restauro, Repor progresso, vozes; mantém plano, privacidade e conta/sincronização.
+
+## Testes executados (reais)
+
+- `npm run typecheck` OK · `npm run lint` OK (0 avisos) · **`npm test`: 185/185 (35 ficheiros)** (novos: `starsFor`, bolha do nó atual, recolher/desdobrar qualquer unidade, XP ganho no cabeçalho, mapa do curso, estrelas no resumo 2/3 e 3/3, exclusões nas Definições) · axe sem violações nas 7 superfícies incl. `/learn` e `/settings` · `npm run build` OK (`/learn` 8.71 kB / 278 kB).
+
+## Limitações honestas
+
+- **Sem browser neste ambiente**: transições reais, layout estreito (360–430 px), contraste e ergonomia de toque verificados por revisão de código + axe; não verificados em dispositivo/emulador.
+- **Etapa = unidade** neste currículo (não existem etapas acima do nível); o “Mapa do curso” nomeia cada unidade como uma etapa da viagem em vez de inventar uma camada curricular falsa. Mensagem do Lumi e estrelas respeitam reduced-motion e nunca fabricam estado.
+- XP ganho nas estrelas é proporcional a desempenho; não existe “combo” nem bónuses além das regras XP existentes (por desenho, para não inventar economia).
+- A posição de scroll só é restaurada quando o aluno sai via navegação client-side (unmount); refresh completo repõe a página no topo (browser-dependent).
