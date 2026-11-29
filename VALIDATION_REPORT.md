@@ -695,3 +695,32 @@ Branch `arena/ff29c3dd-project-personal-language-lear` sobre `a83c1ba` (main pó
 - **Etapa = unidade** neste currículo (não existem etapas acima do nível); o “Mapa do curso” nomeia cada unidade como uma etapa da viagem em vez de inventar uma camada curricular falsa. Mensagem do Lumi e estrelas respeitam reduced-motion e nunca fabricam estado.
 - XP ganho nas estrelas é proporcional a desempenho; não existe “combo” nem bónuses além das regras XP existentes (por desenho, para não inventar economia).
 - A posição de scroll só é restaurada quando o aluno sai via navegação client-side (unmount); refresh completo repõe a página no topo (browser-dependent).
+
+---
+
+# A trigésima validação — Smart Learning Engine (26 nov 2026)
+
+Branch `arena/dc925e4a-project-personal-language-lear` sobre `b1dcc26` (main pós-PR #22). O objetivo foi evoluir `/review` e `/learn` de lições sequenciais para um sistema de aprendizagem adaptativa — sem duplicar o SRS existente (`lib/srs.ts`), sem inventar estatísticas e sem reescrever o histórico.
+
+## Implementado
+
+- **Motor de domínio (Fase 1)**: `wordStatus` em `lib/srs.ts` — 5 estados (`Nova`, `Em aprendizagem`, `A consolidar`, `Dominada`, `A rever`) derivados apenas de evidência guardada (acertos/erros, familiaridade, histórico, datas). Dados insuficientes ⇒ estado conservador (`Nova`/`Em aprendizagem`); domínio nunca é presumido a partir de uma resposta. O `masteryStatus` legado (3 estados) foi **mantido intacto** por compatibilidade histórica e de testes.
+- **Revisão espaçada (Fase 2)**: `buildReviewSession` — fila determinística e deduplicada (dedupe por id), elegibilidade por evidência (atraso, erros > 0, novas, familiaridade < 5), ordenação por `reviewPriority` (atraso×2 + erros×3 + familiaridade 0×4, desempate por id), sem lista vazia quando existem palavras (degrada para as menos familiares), `eligibleReviewCount` para a contagem. Zero APIs pagas; algoritmo local e transparente.
+- **Nova experiência /review (Fase 3)**: ecrã inicial com cartão grande (nº de palavras à tua espera, atrasadas, a consolidar, dominadas), tamanho de sessão configurável (5/10/15) e foco (Prioritárias/Atrasadas/Novas, com contadores desativados quando zero); perguntas de reconhecimento, escrita, tradução inversa e audição (esta só quando a língua tem fala); feedback imediato com explicação curta; **ronda de consolidação** no fim para as palavras erradas (sem XP, **sem** novo grade SRS); resumo final com acertos/XP/precisão e lista “Palavras para consolidar” com estado de cada uma; atalho “Voltar às lições”.
+- **Recomendação da próxima atividade (Fase 4)**: `getLearningPlan` em `lib/recommendations.ts` — a lição seguinte permitida pelo currículo é **sempre** visível (`plan.lesson`) e a revisão surge como **alternativa** (`plan.review`); `primary` aplica a prioridade pedagógica (≥5 atrasadas → revisão; erro repetido → consolidar; categoria fraca <60% em ≥3 respostas → lição da categoria; dificuldade por tipo de exercício → `/review`; meta diária ≤5 min com revisão pendente → sessão curta). `getNextStep` mantido por compatibilidade (dashboard) — agora delega no plano. No `/learn`: nova faixa “O que fazer a seguir” (`components/SmartLearningStrip.tsx`) com **Continuar aprendizagem** (sempre presente) / **Rever palavras** / **Consolidar uma dificuldade**, mobile-first, sem botões decorativos.
+- **Análise de erros (Fase 5)**: `deriveErrorProfile` em `lib/analytics.ts` — buckets determinísticos a partir de `attempt.exerciseType` (Vocabulário/Tradução/Ordem das palavras/Compreensão auditiva/Leitura), mínimo de 3 respostas por bucket; sem suporte de dados ⇒ bucket ausente (nada é inferido). Painel “Onde estás a tropeçar” no `/progress` com precisão por bucket e recomendação concreta só para os mais fracos (<60%).
+- **Integridade dos dados (Fase 7)**: a resposta correta **só** atualiza o estado pedagógico depois de `updateVocabulary` resolver (falha ⇒ erro visível role="alert", nada registado, carta mantida); `recordAttempt` falhar só gera aviso não bloqueante; XP só na primeira resposta certa da sessão (1 XP, como antes); a ronda de erros nunca reclassifica o SRS nem concede XP; sem segunda camada de armazenamento — tudo passa por `AppContext` + IndexedDB como antes.
+- **Polimento (Fase 6)**: feedback verde/vermelho com explicação, progresso da sessão, celebração apenas com objetivo atingido (confete só com precisão ≥80% e ≥1 resposta), `prefers-reduced-motion` respeitado (cards, mascote, confete), foco por teclado (autofocus, Enter submete, labels sr-only, aria-pressed/labels), mobile-first.
+- **Caderno (/vocabulary)**: filtros e etiquetas passaram a usar os 5 estados de `wordStatus` (sem alterar dados guardados).
+
+## Testes executados (reais)
+
+- `npm run typecheck` OK · `npm run lint` OK (0 avisos) · **`npm test`: 214/214 (37 ficheiros)** — novos: `tests/smart-learning.test.ts` (26: classificação de palavras, seleção/dedupe/prioridade da sessão, respostas escritas com acentos/variantes, variedade de cartas e fallback, perfil de erros com limiar mínimo, plano de aprendizagem com a lição sempre visível), `tests/review-flow.test.tsx` (3: persistência antes de avançar + 1 tentativa + XP, falha ao guardar sem registar nada, ronda de consolidação sem regrade SRS), além dos 185 anteriores intactos. · axe 0 violações (nenhuma superfície de axe removida) · `npm run build` OK (`/review` 8.09 kB / 253 kB; `/learn` 10.9 kB).
+
+## Limitações honestas
+
+- **Sem browser neste ambiente**: layout, ergonomia de toque, contraste real e transições verificados por revisão de código + axe — **não** verificados em dispositivo/emulador.
+- O tipo `listening` depende de `speechSynthesis`/voz do sistema do browser; indisponível ⇒ a carta cai para escrita livre (fallback explícito, nunca decorativo).
+- A classificação de erros usa apenas `exerciseType`; sub-categorias sem suporte de dados (ex.: “listening vs. vocabulário auditivo”) ficam de fora por desenho.
+- `/progress` e o cartão “O teu próximo passo” do dashboard partilham a mesma lógica; o dashboard não foi redesenhado nesta ronda (fora do âmbito pedido).
+- Sem alterações a dados guardados: itens antigos sem `history` continuam válidos (estado conservador).
