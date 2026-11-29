@@ -1,4 +1,4 @@
-import type { Attempt, Lesson, LessonCompletion, Profile, VocabularyItem } from './types';
+import type { Attempt, ExerciseType, Lesson, LessonCompletion, Profile, VocabularyItem } from './types';
 import { accuracyPercent } from './scoring';
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
@@ -271,4 +271,73 @@ export function deriveAchievements(analytics: Analytics, reviewCount: number, tu
       progress: `${Math.min(analytics.totalXp, 100)}/100 XP`,
     },
   ];
+}
+
+// ---------------------------------------------------------------------------
+// Análise de erros por competência (Smart Learning v1).
+// Mapeamento determinístico a partir de `attempt.exerciseType` (dado real).
+// Categorias sem suporte de dados ficam de fora — nada é inferido à força.
+// ---------------------------------------------------------------------------
+
+export type MistakeBucket = 'vocabulary' | 'translation' | 'word-order' | 'listening' | 'reading';
+
+export interface BucketProfile {
+  bucket: MistakeBucket;
+  label: string;
+  total: number;
+  incorrect: number;
+  accuracy: number;
+  recommendation: string;
+}
+
+const bucketRules: Array<{ bucket: MistakeBucket; label: string; types: ExerciseType[]; recommendation: string }> = [
+  { bucket: 'vocabulary', label: 'Vocabulário', types: ['multiple-choice', 'matching', 'fill-blank'], recommendation: 'Revê o caderno e faz uma sessão no /review — começa pelas palavras “A consolidar”.' },
+  { bucket: 'translation', label: 'Tradução', types: ['translation', 'sentence', 'dialogue'], recommendation: 'Repete lições com tradução ativa ou usa o Tutor (/tutor) para escrever frases curtas.' },
+  { bucket: 'word-order', label: 'Ordem das palavras', types: ['word-order'], recommendation: 'Faz exercícios de ordem das palavras e diz a frase completa em voz alta antes de verificar.' },
+  { bucket: 'listening', label: 'Compreensão auditiva', types: ['listening'], recommendation: 'Ouve cada frase 2–3 vezes antes de responder; usa o botão de velocidade lenta nas escutas.' },
+  { bucket: 'reading', label: 'Leitura e interpretação', types: ['reading'], recommendation: 'Lê o texto uma vez inteiro e destaca o que a pergunta pede antes de escolher a opção.' },
+];
+
+export function bucketForExercise(type: ExerciseType): MistakeBucket | null {
+  const rule = bucketRules.find((item) => item.types.includes(type));
+  return rule ? rule.bucket : null;
+}
+
+export interface ErrorProfile {
+  /** Buckets com pelo menos 3 respostas, do mais fraco para o mais forte. */
+  buckets: BucketProfile[];
+  /** Bucket mais fraco com accuracy < 60 e pelo menos 3 respostas, ou null. */
+  weakest: BucketProfile | null;
+  totalIncorrect: number;
+}
+
+export function deriveErrorProfile(attempts: Attempt[]): ErrorProfile {
+  const map = new Map<MistakeBucket, { total: number; incorrect: number }>();
+  for (const attempt of attempts) {
+    const bucket = bucketForExercise(attempt.exerciseType);
+    if (!bucket) continue;
+    const current = map.get(bucket) ?? { total: 0, incorrect: 0 };
+    current.total += 1;
+    if (!attempt.correct) current.incorrect += 1;
+    map.set(bucket, current);
+  }
+  const buckets: BucketProfile[] = [];
+  for (const rule of bucketRules) {
+    const stat = map.get(rule.bucket);
+    if (!stat || stat.total < 3) continue; // exige evidência mínima
+    buckets.push({
+      bucket: rule.bucket,
+      label: rule.label,
+      total: stat.total,
+      incorrect: stat.incorrect,
+      accuracy: accuracyPercent(stat.total - stat.incorrect, stat.total),
+      recommendation: rule.recommendation,
+    });
+  }
+  buckets.sort((a, b) => a.accuracy - b.accuracy || b.total - a.total);
+  return {
+    buckets,
+    weakest: buckets.find((item) => item.accuracy < 60) ?? null,
+    totalIncorrect: buckets.reduce((sum, item) => sum + item.incorrect, 0),
+  };
 }

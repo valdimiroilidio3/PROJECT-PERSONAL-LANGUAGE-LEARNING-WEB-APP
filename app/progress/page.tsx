@@ -7,7 +7,7 @@ import { motion } from 'framer-motion';
 import { useApp } from '@/components/AppContext';
 import { EmptyState, PageHeader, ProgressBar, SectionTitle, StatTile, Tag } from '@/components/ui';
 import { popIn } from '@/components/effects';
-import { deriveAchievements, deriveAnalytics } from '@/lib/analytics';
+import { deriveAchievements, deriveAnalytics, deriveErrorProfile } from '@/lib/analytics';
 import { accuracyPercent } from '@/lib/scoring';
 import { getLesson } from '@/lib/content';
 import { examsFor, examAttemptStats, examAttemptHistory } from '@/lib/exams';
@@ -15,6 +15,7 @@ import { examsFor, examAttemptStats, examAttemptHistory } from '@/lib/exams';
 export default function ProgressPage() {
   const { language, completions, attempts, vocabulary, sessions } = useApp();
   const analytics = deriveAnalytics(completions, attempts, vocabulary);
+  const errorProfile = deriveErrorProfile(attempts);
   const reviewCount = attempts.filter((item) => item.source === 'review').length;
   const achievements = deriveAchievements(analytics, reviewCount, sessions.length);
   const maxXp = Math.max(1, ...analytics.week.map((day) => day.xp));
@@ -91,6 +92,34 @@ export default function ProgressPage() {
           )}
         </section>
       </div>
+
+      <section className="mt-8" aria-label="Onde estás a tropeçar">
+        <SectionTitle
+          title="Onde estás a tropeçar"
+          action={<Link href="/review" className="text-xs font-extrabold text-muted hover:text-ink">Consolidar na revisão →</Link>}
+        />
+        {errorProfile.buckets.length === 0 ? (
+          <EmptyState
+            title="Ainda sem um padrão de erro"
+            description="Responde a pelo menos 3 exercícios do mesmo tipo e o Lumio deteta aqui, com dados reais, onde precisas de consolidar."
+          />
+        ) : (
+          <div className="card grid gap-4 sm:grid-cols-2">
+            {errorProfile.buckets.map((bucket) => (
+              <div key={bucket.bucket} className="rounded-2xl border border-line p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-extrabold">{bucket.label}</p>
+                  <span className={`text-xs font-black ${bucket.accuracy < 60 ? 'text-danger' : bucket.accuracy < 80 ? 'text-sun-ink' : 'text-success'}`}>
+                    {bucket.accuracy}% · {bucket.total} respostas
+                  </span>
+                </div>
+                <div className="mt-2"><ProgressBar value={bucket.total - bucket.incorrect} max={bucket.total} color={bucket.accuracy >= 80 ? 'bg-success' : bucket.accuracy >= 50 ? 'bg-sun' : 'bg-danger'} label={`Acertos em ${bucket.label}`} /></div>
+                {bucket.accuracy < 60 && <p className="mt-2 text-xs leading-relaxed text-muted">{bucket.recommendation}</p>}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       <section className="mt-8">
         <SectionTitle title="Conquistas" />

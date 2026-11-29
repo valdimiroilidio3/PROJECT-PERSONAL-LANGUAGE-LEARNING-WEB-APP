@@ -6,11 +6,11 @@ import { BookOpen, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { useApp } from '@/components/AppContext';
 import { SpeakControl } from '@/components/Speech';
 import { EmptyState, PageHeader, Tag } from '@/components/ui';
-import { masteryStatus } from '@/lib/srs';
+import { wordStatus, wordStatusLabels, wordStatusTones, type WordStatus } from '@/lib/srs';
 import { createVocabularyItem } from '@/lib/vocabulary';
 import type { VocabularyItem } from '@/lib/types';
 
-type Filter = 'all' | 'new' | 'learning' | 'known';
+type Filter = 'all' | WordStatus;
 
 export default function VocabularyPage() {
   const { profile, language, vocabulary, addVocabulary, deleteVocabulary } = useApp();
@@ -27,10 +27,8 @@ export default function VocabularyPage() {
     return vocabulary
       .filter((item) => (item.term.toLowerCase().includes(term) || item.translation.toLowerCase().includes(term)))
       .filter((item) => {
-        if (filter === 'new') return item.familiarity === 0 && item.correctCount === 0;
-        if (filter === 'learning') return item.familiarity > 0 && item.familiarity < 3;
-        if (filter === 'known') return item.familiarity >= 3;
-        return true;
+        if (filter === 'all') return true;
+        return wordStatus(item) === filter;
       })
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }, [vocabulary, query, filter]);
@@ -100,7 +98,7 @@ export default function VocabularyPage() {
           <input className="input !pl-10" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Pesquisar palavra…" aria-label="Pesquisar vocabulário" />
         </div>
         <div className="no-scrollbar flex gap-2 overflow-x-auto">
-          {([['all', 'Todas'], ['new', 'Novas'], ['learning', 'A aprender'], ['known', 'Conhecidas']] as const).map(([id, label]) => (
+          {([['all', 'Todas'], ['new', 'Novas'], ['learning', 'Em aprendizagem'], ['consolidating', 'A consolidar'], ['mastered', 'Dominadas'], ['review', 'A rever']] as const).map(([id, label]) => (
             <button key={id} type="button" onClick={() => setFilter(id)} className={`shrink-0 rounded-full px-3 py-2 text-xs font-extrabold ${filter === id ? 'bg-ink text-white' : 'border border-line bg-white text-muted'}`} aria-pressed={filter === id}>{label}</button>
           ))}
         </div>
@@ -128,8 +126,8 @@ export default function VocabularyPage() {
               {item.example && <p className="mt-3 text-sm italic text-ink/80">“{item.example}”</p>}
               {item.context && <p className="mt-1 text-xs text-muted">{item.context}</p>}
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                <Tag tone={masteryStatus(item) === 'mastered' ? 'green' : masteryStatus(item) === 'new' ? 'sun' : 'neutral'}>
-                  {masteryStatus(item) === 'mastered' ? 'Dominada' : masteryStatus(item) === 'new' ? 'Nova' : 'Em aprendizagem'} · {item.familiarity}/7
+                <Tag tone={wordStatusTones[wordStatus(item)]}>
+                  {wordStatusLabels[wordStatus(item)]} · {item.familiarity}/7
                 </Tag>
                 <Tag>Histórico: {item.history?.length ?? 0}</Tag>
                 <Tag>{item.correctCount} certo · {item.incorrectCount} errado</Tag>

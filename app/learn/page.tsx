@@ -9,6 +9,7 @@ import { Mascot } from '@/components/Mascot';
 import { FadeUp, Stagger, StaggerItem } from '@/components/effects';
 import { PageHeader, ProgressBar, SectionTitle } from '@/components/ui';
 import { JourneyPath } from '@/components/JourneyPath';
+import { SmartLearningStrip } from '@/components/SmartLearningStrip';
 import { deriveAchievements, deriveAnalytics, recommendLesson } from '@/lib/analytics';
 import { lessonsFor } from '@/lib/content';
 import type { LessonLevel } from '@/lib/types';
@@ -99,6 +100,8 @@ export default function LearnPage() {
           </Link>
         }
       />
+
+      <SmartLearningStrip />
 
       <FadeUp className="relative mb-7 overflow-hidden rounded-4xl border border-line shadow-card">
         <Image
