@@ -37,9 +37,9 @@ export function SmartLearningStrip() {
         {/* Caminho obrigatório — sempre visível, nunca substituído pela revisão. */}
         <Link
           href={plan.lesson ? plan.lesson.href : '/practice'}
-          className="group flex flex-col rounded-3xl bg-ink p-5 text-white shadow-card transition hover:-translate-y-0.5 focus:outline-none focus-visible:ring-4 focus-visible:ring-sun/60"
+          className="group flex flex-col rounded-3xl bg-panel p-5 text-white shadow-card transition hover:-translate-y-0.5 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/40"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-sun text-ink"><Route size={18} aria-hidden /></span>
+          <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-brand text-white"><Route size={18} aria-hidden /></span>
           <span className="mt-3 text-[10px] font-extrabold uppercase tracking-[0.16em] text-sun">Continuar aprendizagem</span>
           <span className="mt-1 text-base font-black leading-snug">{plan.lesson ? plan.lesson.title : 'Percurso completo — pratica um cenário'}</span>
           <span className="mt-1 text-xs text-white/70">{plan.lesson ? `+${recommended.xp} XP · ${recommended.minutes} min · próxima lição do currículo` : 'Todas as lições concluídas neste idioma'}</span>
@@ -52,7 +52,7 @@ export function SmartLearningStrip() {
         {plan.review ? (
           <Link
             href="/review"
-            className="group flex flex-col rounded-3xl border border-line bg-white p-5 shadow-card transition hover:-translate-y-0.5 hover:border-sun focus:outline-none focus-visible:ring-4 focus-visible:ring-sun/60"
+            className="group flex flex-col rounded-3xl border border-line bg-surface p-5 shadow-card transition hover:-translate-y-0.5 hover:border-brand/40 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/40"
           >
             <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-sun-soft text-sun-ink"><BookOpenCheck size={18} aria-hidden /></span>
             <span className="mt-3 text-[10px] font-extrabold uppercase tracking-[0.16em] text-muted">Rever palavras</span>
@@ -65,7 +65,7 @@ export function SmartLearningStrip() {
         ) : (
           <Link
             href="/vocabulary"
-            className="group flex flex-col rounded-3xl border border-line bg-white p-5 shadow-card transition hover:-translate-y-0.5 focus:outline-none focus-visible:ring-4 focus-visible:ring-sun/60"
+            className="group flex flex-col rounded-3xl border border-line bg-surface p-5 shadow-card transition hover:-translate-y-0.5 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/40"
           >
             <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-cream text-muted"><BookOpenCheck size={18} aria-hidden /></span>
             <span className="mt-3 text-[10px] font-extrabold uppercase tracking-[0.16em] text-muted">Rever palavras</span>
@@ -81,7 +81,7 @@ export function SmartLearningStrip() {
         {plan.difficulty ? (
           <Link
             href={plan.difficulty.href}
-            className="group flex flex-col rounded-3xl border border-line bg-white p-5 shadow-card transition hover:-translate-y-0.5 hover:border-danger/50 focus:outline-none focus-visible:ring-4 focus-visible:ring-sun/60"
+            className="group flex flex-col rounded-3xl border border-line bg-surface p-5 shadow-card transition hover:-translate-y-0.5 hover:border-danger/50 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/40"
           >
             <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-danger-soft text-danger"><Wrench size={18} aria-hidden /></span>
             <span className="mt-3 text-[10px] font-extrabold uppercase tracking-[0.16em] text-muted">Consolidar uma dificuldade</span>
@@ -94,7 +94,7 @@ export function SmartLearningStrip() {
         ) : (
           <Link
             href="/review"
-            className="group flex flex-col rounded-3xl border border-line bg-white p-5 shadow-card transition hover:-translate-y-0.5 focus:outline-none focus-visible:ring-4 focus-visible:ring-sun/60"
+            className="group flex flex-col rounded-3xl border border-line bg-surface p-5 shadow-card transition hover:-translate-y-0.5 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/40"
           >
             <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-cream text-muted"><Wrench size={18} aria-hidden /></span>
             <span className="mt-3 text-[10px] font-extrabold uppercase tracking-[0.16em] text-muted">Consolidar uma dificuldade</span>

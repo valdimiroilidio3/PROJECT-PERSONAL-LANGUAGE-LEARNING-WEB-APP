@@ -36,6 +36,8 @@ export interface Profile {
   diagnosticScore?: number;
   recommendedLessonId?: string;
   supportLocale?: 'pt-PT' | 'pt-BR';
+  /** Nome de apresentação (opcional) — aparece no avatar e nas saudações. */
+  displayName?: string;
   /** Desafios declarados no onboarding (ids de CHALLENGE_OPTIONS). */
   challenges?: string[];
   /** Fonte declarada no onboarding (armazenada apenas localmente). */

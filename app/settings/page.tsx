@@ -7,6 +7,9 @@ import { useApp } from '@/components/AppContext';
 import { authClient } from '@/lib/auth-client';
 import { fetchRemoteSnapshot } from '@/lib/sync';
 import { PageHeader, SectionTitle } from '@/components/ui';
+import { AppearanceControls } from '@/components/AppearanceControls';
+import { Avatar } from '@/components/Avatar';
+import { isValidDisplayName, sanitizeDisplayName } from '@/lib/profile';
 import { languages } from '@/lib/languages';
 import type { LanguageId, LearnerGoal, LearnerLevel } from '@/lib/types';
 
@@ -27,6 +30,22 @@ const goals: { id: LearnerGoal; label: string }[] = [
 
 export default function SettingsPage() {
   const { profile, updateProfile, syncEnabled, syncState, syncError, lastSyncedAt, syncNotice, syncConflicts, enableSync, disableSync, syncNow, dismissSyncNotice } = useApp();
+  const [nameDraft, setNameDraft] = useState(profile.displayName ?? '');
+  const [nameError, setNameError] = useState<string | null>(null);
+  const nameDirty = sanitizeDisplayName(nameDraft) !== (profile.displayName ?? undefined);
+  const saveName = async () => {
+    if (!isValidDisplayName(nameDraft)) {
+      setNameError('Usa apenas letras, espaços, pontos, hífenes e apóstrofos — até 40 caracteres.');
+      return;
+    }
+    setNameError(null);
+    try {
+      await updateProfile({ displayName: sanitizeDisplayName(nameDraft) });
+      setMessage('Nome guardado.');
+    } catch {
+      setError('Não foi possível guardar o nome. Tenta novamente.');
+    }
+  };
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [activating, setActivating] = useState(false);
@@ -63,7 +82,34 @@ export default function SettingsPage() {
       {message && <div className="mb-5 rounded-2xl border border-success/30 bg-success-soft p-4 text-sm font-bold text-success" role="status">{message}</div>}
       {error && <div className="mb-5 rounded-2xl border border-danger/30 bg-danger-soft p-4 text-sm font-bold text-danger" role="alert">{error}</div>}
 
+      <div className="card mb-6 flex flex-col gap-4 sm:flex-row sm:items-center">
+        <Avatar name={profile.displayName} size={64} className="h-16 w-16 shrink-0 text-xl" />
+        <div className="min-w-0 flex-1">
+          <label className="label" htmlFor="display-name">Nome de apresentação</label>
+          <input
+            id="display-name"
+            className="input"
+            type="text"
+            maxLength={40}
+            autoComplete="nickname"
+            placeholder="Como te chamas?"
+            value={nameDraft}
+            onChange={(event) => { setNameDraft(event.target.value); setNameError(null); }}
+            onKeyDown={(event) => { if (event.key === 'Enter' && nameDirty) void saveName(); }}
+            aria-describedby="display-name-hint"
+          />
+          <p id="display-name-hint" className="mt-1 text-[11px] leading-snug text-muted">Opcional. Aparece no avatar e nas saudações — fica guardado contigo, neste browser.</p>
+          {nameError && <p className="mt-1 text-xs font-bold text-danger" role="alert">{nameError}</p>}
+        </div>
+        <button type="button" className="btn-ghost shrink-0 !px-4 !py-2 text-xs" disabled={!nameDirty} onClick={() => void saveName()}>Guardar nome</button>
+      </div>
+
       <div className="grid gap-6 lg:grid-cols-2">
+        <section>
+          <SectionTitle title="Aparência e acessibilidade" />
+          <AppearanceControls />
+        </section>
+
         <section>
           <SectionTitle title="Plano de aprendizagem" />
           <div className="card space-y-5">
@@ -146,7 +192,7 @@ export default function SettingsPage() {
                         <p className="text-xs font-bold text-danger">Atenção: esta opção descarta o progresso feito apenas neste dispositivo que ainda não chegou à nuvem — lições concluídas, XP, palavras e conversas guardadas localmente serão substituídos pelo conteúdo da nuvem. As eliminações que já enviaste à nuvem são mantidas.</p>
                         <p className="mt-1 text-xs text-ink">Se tiveres dúvidas, cancela e usa «Enviar e fundir».</p>
                         <div className="mt-2 flex flex-wrap gap-2">
-                          <button type="button" className="btn-primary !border-danger !bg-danger !py-2 text-xs !text-white" onClick={() => void enableSync('use-cloud').then((ok) => { setRemoteFoundAt(null); setConfirmUseCloud(false); if (ok) { setMessage('Conteúdo da nuvem aplicado neste dispositivo.'); } else { setError('Não foi possível aplicar a versão da nuvem. Nada foi substituído — verifica a ligação.'); } })}><Cloud size={14} /> Confirmar: descartar o progresso local</button>
+                          <button type="button" className="btn-primary !border-[#A94438] !bg-[#A94438] !py-2 text-xs !text-white" onClick={() => void enableSync('use-cloud').then((ok) => { setRemoteFoundAt(null); setConfirmUseCloud(false); if (ok) { setMessage('Conteúdo da nuvem aplicado neste dispositivo.'); } else { setError('Não foi possível aplicar a versão da nuvem. Nada foi substituído — verifica a ligação.'); } })}><Cloud size={14} /> Confirmar: descartar o progresso local</button>
                           <button type="button" className="btn-ghost !py-2 text-xs" onClick={() => setConfirmUseCloud(false)}>Cancelar</button>
                         </div>
                       </div>

@@ -79,7 +79,7 @@ export function Splash() {
 
       <div className="h-1.5 w-48 overflow-hidden rounded-full bg-line sm:w-64" aria-hidden>
         <motion.div
-          className="h-full rounded-full bg-sun"
+          className="h-full rounded-full bg-brand"
           initial={{ scaleX: 0 }}
           animate={{ scaleX: 1 }}
           transition={{ duration: reduceMotion ? 0 : duration / 1000, ease: 'linear' }}

@@ -25,7 +25,7 @@ export function SelectionCard({
       onClick={onSelect}
       aria-pressed={selected}
       className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition ${
-        selected ? 'border-ink bg-sun-soft' : 'border-line bg-white hover:border-ink/30'
+        selected ? 'border-brand/50 bg-brand-soft' : 'border-line bg-surface hover:border-ink/30'
       }`}
     >
       {emblem && (
@@ -57,7 +57,7 @@ export function SelectionChip({
       onClick={onSelect}
       aria-pressed={selected}
       className={`rounded-full px-4 py-2.5 text-xs font-extrabold transition ${
-        selected ? 'bg-ink text-white' : 'border border-line bg-white text-muted hover:text-ink'
+        selected ? 'bg-brand text-white' : 'border border-line bg-surface text-muted hover:text-ink'
       }`}
     >
       {children}

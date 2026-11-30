@@ -39,7 +39,7 @@ export function MultipleChoiceOptions({ options, chosen, correctAnswer, onSubmit
                 ? 'border-success bg-success-soft text-success'
                 : wrongChosen
                   ? 'border-danger bg-danger-soft text-danger'
-                  : 'border-line bg-white hover:border-ink/40'
+                  : 'border-line bg-surface hover:border-ink/40'
             }`}
           >
             <span className="flex min-w-0 items-center gap-3">

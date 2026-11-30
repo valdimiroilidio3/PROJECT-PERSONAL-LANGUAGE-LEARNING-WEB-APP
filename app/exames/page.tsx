@@ -164,7 +164,7 @@ export default function ExamesPage() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setSelectedLevel(item.level)}
-                  className={`rounded-2xl border px-4 py-2 text-xs font-extrabold transition ${active ? 'border-ink bg-sun text-ink' : 'border-line bg-white text-muted hover:text-ink'}`}
+                  className={`rounded-2xl border px-4 py-2 text-xs font-extrabold transition ${active ? 'border-brand/50 bg-brand-soft text-brand-ink' : 'border-line bg-surface text-muted hover:text-ink'}`}
                 >
                   {language.levels[item.level] ?? item.level}
                 </button>
@@ -299,7 +299,7 @@ export default function ExamesPage() {
                       {question.options.map((option, index) => (
                         <label
                           key={index}
-                          className={`flex cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-bold transition ${answers[question.id] === index ? 'border-ink bg-sun-soft' : 'border-line hover:border-ink/30'}`}
+                          className={`flex cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-bold transition ${answers[question.id] === index ? 'border-brand/50 bg-brand-soft' : 'border-line hover:border-ink/30'}`}
                         >
                           <input
                             type="radio"

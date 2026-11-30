@@ -132,7 +132,7 @@ export default function LearnPage() {
           priority
           className="h-36 w-full object-cover object-[50%_45%] sm:h-48"
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-ink/75 via-ink/25 to-transparent" aria-hidden />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-panel/75 via-panel/25 to-transparent" aria-hidden />
         <div className="pointer-events-none absolute inset-0 flex flex-col justify-center p-5 sm:p-7">
           <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-sun">O caminho é feito a caminhar</p>
           <p className="mt-1 max-w-[250px] text-lg font-black leading-snug text-white sm:max-w-xs sm:text-2xl">Uma lição de cada vez — a próxima desbloqueia-se sozinha.</p>
@@ -162,7 +162,7 @@ export default function LearnPage() {
             type="button"
             aria-pressed={filter === item.id}
             onClick={() => setFilter(item.id)}
-            className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-4 py-2 text-xs font-extrabold transition ${filter === item.id ? 'bg-ink text-white' : 'border border-line bg-white text-muted hover:text-ink'}`}
+            className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-4 py-2 text-xs font-extrabold transition ${filter === item.id ? 'bg-brand text-white' : 'border border-line bg-surface text-muted hover:text-ink'}`}
           >
             {item.label}
           </button>
@@ -218,7 +218,7 @@ export default function LearnPage() {
             ['3', 'Guarda e revê', 'As palavras novas vão para o caderno e voltam no momento certo.'],
           ].map(([number, title, text]) => (
             <StaggerItem key={number}>
-            <div className="h-full rounded-3xl border border-line bg-white p-5">
+            <div className="h-full rounded-3xl border border-line bg-surface p-5">
               <p className="text-sm font-black text-sun-ink">{number}</p>
               <p className="mt-1 font-extrabold">{title}</p>
               <p className="mt-1 text-xs leading-relaxed text-muted">{text}</p>

@@ -24,7 +24,7 @@ import { Mascot } from '@/components/Mascot';
 import type { Lesson, LessonCompletion, LessonLevel } from '@/lib/types';
 
 const accentStyles: Record<UnitAccent, { box: string; banner: string }> = {
-  sun: { box: 'bg-sun text-ink', banner: 'border-sun-ink/20 bg-sun-soft' },
+  sun: { box: 'bg-sun text-onsun', banner: 'border-sun-ink/20 bg-sun-soft' },
   sky: { box: 'bg-sky text-ink', banner: 'border-ink/10 bg-sky/60' },
   lilac: { box: 'bg-lilac text-ink', banner: 'border-ink/10 bg-lilac/70' },
 };
@@ -80,13 +80,13 @@ function NodeCircle({ node, state }: { node: JourneyNode; state: NodeState }) {
   }
   if (state === 'current') {
     return (
-      <span aria-hidden data-node-circle data-done="false" data-lesson-id={node.lesson.id} className={`${base} border-sun-ink/30 bg-sun text-ink shadow-lift ${checkpoint ? 'ring-4 ring-sun-soft' : ''}`}>
+      <span aria-hidden data-node-circle data-done="false" data-lesson-id={node.lesson.id} className={`${base} border-sun-ink/30 bg-sun text-onsun shadow-lift ${checkpoint ? 'ring-4 ring-sun-soft' : ''}`}>
         {checkpoint ? <GraduationCap size={26} /> : <Play size={24} fill="currentColor" />}
       </span>
     );
   }
   return (
-    <span aria-hidden data-node-circle data-done="false" data-lesson-id={node.lesson.id} className={`${base} ${checkpoint ? 'border-sun-ink/40 bg-sun-soft text-sun-ink' : 'border-line bg-white text-ink'} shadow-card group-hover:-translate-y-0.5 group-hover:border-ink/30 group-focus-visible:-translate-y-0.5 group-active:scale-95 ${checkpoint ? 'ring-4 ring-sun-soft' : ''}`}>
+    <span aria-hidden data-node-circle data-done="false" data-lesson-id={node.lesson.id} className={`${base} ${checkpoint ? 'border-sun-ink/40 bg-sun-soft text-sun-ink' : 'border-line bg-surface text-ink'} shadow-card group-hover:-translate-y-0.5 group-hover:border-ink/30 group-focus-visible:-translate-y-0.5 group-active:scale-95 ${checkpoint ? 'ring-4 ring-sun-soft' : ''}`}>
       {checkpoint ? <GraduationCap size={24} /> : <Play size={24} fill="currentColor" />}
     </span>
   );
@@ -137,11 +137,11 @@ function JourneyNodeRow({
   const reduceMotion = Boolean(reduce);
   const inner = (
     <>
-      {checkpoint && <span className="mb-1.5 rounded-full bg-ink px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-sun">Checkpoint</span>}
+      {checkpoint && <span className="mb-1.5 rounded-full bg-panel px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-sun">Checkpoint</span>}
       <NodeCircle node={node} state={state} />
       {state === 'current' ? (
-        <span className="relative z-10 mt-3 flex w-56 flex-col items-center rounded-3xl border border-line bg-white px-4 pb-3 pt-3.5 text-center shadow-card sm:w-60">
-          <span aria-hidden className="absolute -top-[9px] left-1/2 h-4 w-4 -translate-x-1/2 rotate-45 border-l border-t border-line bg-white" />
+        <span className="relative z-10 mt-3 flex w-56 flex-col items-center rounded-3xl border border-line bg-surface px-4 pb-3 pt-3.5 text-center shadow-card sm:w-60">
+          <span aria-hidden className="absolute -top-[9px] left-1/2 h-4 w-4 -translate-x-1/2 rotate-45 border-l border-t border-line bg-surface" />
           <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-sun-ink">Lição atual</span>
           <span className="mt-1 text-xs font-extrabold leading-snug">{node.lesson.title}</span>
           {node.lesson.objective && (
@@ -217,7 +217,7 @@ function SectionDivider({ label, topic, completed, total, active = false, next =
     ? 'border-success/30 bg-success-soft text-success'
     : active
       ? 'border-sun-ink/40 bg-sun-soft text-sun-ink'
-      : 'border-line bg-white text-muted';
+      : 'border-line bg-surface text-muted';
   return (
     <div className="relative z-10 my-3 flex flex-col items-center gap-1" data-section-state={state}>
       <div className={`flex items-center gap-2 rounded-full border px-4 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.14em] shadow-card ${palette}`}>
@@ -233,7 +233,7 @@ function SectionDivider({ label, topic, completed, total, active = false, next =
         <span className="normal-case tracking-normal">{completed}/{total}</span>
         {active && !done && (
           <span className="inline-flex items-center gap-1 rounded-full bg-sun px-2 py-0.5 text-[9px] font-black normal-case tracking-normal text-ink">
-            <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-ink" />
+            <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-panel" />
             Estás aqui
           </span>
         )}
@@ -296,8 +296,8 @@ function ClosedChest({ remaining }: { remaining: number }) {
 
 const unitStateStyles: Record<UnitState, string> = {
   completed: 'border-success/40 bg-success-soft text-success',
-  current: 'border-sun-ink/30 bg-sun text-sun-ink',
-  upcoming: 'border-line bg-white text-muted',
+  current: 'border-brand/40 bg-brand-soft text-brand-ink',
+  upcoming: 'border-line bg-surface text-muted',
   locked: 'border-line bg-cream text-muted',
 };
 
@@ -581,7 +581,7 @@ export function JourneyPath({
                 initial={reduceMotion ? false : { opacity: 0, y: -6 }}
                 animate={reduceMotion ? undefined : { opacity: 1, y: 0 }}
                 transition={{ duration: 0.18, ease: 'easeOut' }}
-                className={`relative z-10 flex flex-wrap items-center justify-center gap-3 rounded-3xl border px-4 py-4 ${isComplete ? 'border-success/30 bg-success-soft' : 'border-line bg-white'}`}
+                className={`relative z-10 flex flex-wrap items-center justify-center gap-3 rounded-3xl border px-4 py-4 ${isComplete ? 'border-success/30 bg-success-soft' : 'border-line bg-surface'}`}
               >
                 {isComplete ? (
                   <>
@@ -645,12 +645,12 @@ export function JourneyPath({
                       <svg data-testid="unit-route" width={route.width} height={route.height} viewBox={`0 0 ${route.width} ${route.height}`} className="pointer-events-none absolute inset-0" aria-hidden="true" focusable="false">
                         <defs>
                           <linearGradient id={gradientId} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={route.height}>
-                            <stop offset="0%" stopColor="#E8CE00" />
-                            <stop offset="55%" stopColor="#FFE500" />
-                            <stop offset="100%" stopColor="#2C7A4E" />
+                            <stop offset="0%" stopColor="rgb(var(--color-sun-deep))" />
+                            <stop offset="55%" stopColor="rgb(var(--color-sun))" />
+                            <stop offset="100%" stopColor="rgb(var(--color-success))" />
                           </linearGradient>
                         </defs>
-                        {total && <path d={total} fill="none" stroke="#E9E6DD" strokeWidth={5} strokeLinecap="round" strokeDasharray="0.5 15" />}
+                        {total && <path d={total} fill="none" stroke="rgb(var(--color-line))" strokeWidth={5} strokeLinecap="round" strokeDasharray="0.5 15" />}
                         {isRevealing ? (
                           <>
                             {walkedBase && <path d={walkedBase} fill="none" stroke={`url(#${gradientId})`} strokeWidth={6} strokeLinecap="round" />}

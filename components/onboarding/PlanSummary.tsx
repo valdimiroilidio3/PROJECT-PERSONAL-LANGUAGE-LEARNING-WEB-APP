@@ -22,19 +22,19 @@ export function PlanSummary({
   return (
     <div className="space-y-4">
       <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-        <div className="rounded-2xl border border-line bg-white p-3 text-center">
+        <div className="rounded-2xl border border-line bg-surface p-3 text-center">
           <dt className="text-[10px] font-extrabold uppercase tracking-wider text-muted">Língua</dt>
           <dd className="mt-1 font-extrabold">{PACK_LABELS[targetLanguage]}</dd>
         </div>
-        <div className="rounded-2xl border border-line bg-white p-3 text-center">
+        <div className="rounded-2xl border border-line bg-surface p-3 text-center">
           <dt className="text-[10px] font-extrabold uppercase tracking-wider text-muted">Nível</dt>
           <dd className="mt-1 font-extrabold">{LEVEL_LABELS[level].split(' ')[0]}</dd>
         </div>
-        <div className="rounded-2xl border border-line bg-white p-3 text-center">
+        <div className="rounded-2xl border border-line bg-surface p-3 text-center">
           <dt className="text-[10px] font-extrabold uppercase tracking-wider text-muted">Objetivo</dt>
           <dd className="mt-1 font-extrabold">{GOAL_LABELS[goal]}</dd>
         </div>
-        <div className="rounded-2xl border border-line bg-white p-3 text-center">
+        <div className="rounded-2xl border border-line bg-surface p-3 text-center">
           <dt className="text-[10px] font-extrabold uppercase tracking-wider text-muted">Por dia</dt>
           <dd className="mt-1 font-extrabold">{daily?.label ?? `${dailyGoalMinutes} minutos`}</dd>
         </div>
@@ -48,7 +48,7 @@ export function PlanSummary({
       </div>
 
       {tips.length > 0 && (
-        <div className="rounded-2xl border border-line bg-white p-4">
+        <div className="rounded-2xl border border-line bg-surface p-4">
           <p className="text-xs font-extrabold uppercase tracking-wider text-muted">Focos para ti</p>
           <ul className="mt-2 list-inside space-y-1 text-xs leading-relaxed text-muted">
             {tips.map((tip) => (

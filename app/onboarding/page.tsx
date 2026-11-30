@@ -283,7 +283,7 @@ export default function OnboardingPage() {
                   type="button"
                   onClick={() => patch({ dailyGoalMinutes: item.value })}
                   aria-pressed={draft.dailyGoalMinutes === item.value}
-                  className={`rounded-2xl border py-6 text-center transition ${draft.dailyGoalMinutes === item.value ? 'border-ink bg-sun' : 'border-line bg-white hover:border-ink/30'}`}
+                  className={`rounded-2xl border py-6 text-center transition ${draft.dailyGoalMinutes === item.value ? 'border-ink bg-sun' : 'border-line bg-surface hover:border-ink/30'}`}
                 >
                   <span className="block text-2xl font-black">{item.value}</span>
                   <span className="block text-xs font-bold text-muted">minutos — {item.hint}</span>

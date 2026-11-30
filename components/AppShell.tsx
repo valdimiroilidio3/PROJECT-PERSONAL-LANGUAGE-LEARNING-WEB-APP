@@ -26,6 +26,7 @@ import { languages } from '@/lib/languages';
 import type { LanguageId } from '@/lib/types';
 import { useApp } from './AppContext';
 import { Mascot } from './Mascot';
+import { Avatar } from './Avatar';
 import { Splash } from './Splash';
 
 const navigation = [
@@ -40,7 +41,7 @@ const navigation = [
   { href: '/settings', label: 'Definições', icon: Settings },
 ];
 
-const bottomNavigation = [navigation[0], navigation[1], navigation[2], navigation[3], navigation[7]];
+const bottomNavigation = [navigation[0], navigation[1], navigation[5], navigation[4], navigation[7]];
 
 const routeTitles: Array<{ prefix: string; title: string }> = [
   { prefix: '/learn', title: 'Aprender — Lumio' },
@@ -87,7 +88,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen lg:pl-64">
       <Splash />
       <a href="#conteudo-principal" className="skip-link">Saltar para o conteúdo principal</a>
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-white px-5 py-7 lg:flex" aria-label="Barra lateral">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-surface px-5 py-7 lg:flex" aria-label="Barra lateral">
         <Link href="/" className="mb-9 flex items-center gap-3 rounded-2xl px-2">
           <Mascot className="h-12 w-12" mood="wink" />
           <div>
@@ -115,7 +116,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-bold transition ${
-                  active ? 'bg-sun text-ink' : 'text-muted hover:bg-cream hover:text-ink'
+                  active ? 'bg-brand-soft text-brand-ink' : 'text-muted hover:bg-cream hover:text-ink'
                 }`}
                 aria-current={active ? 'page' : undefined}
               >
@@ -125,6 +126,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
+        <Link href="/settings" className="mb-3 flex items-center gap-3 rounded-3xl border border-line bg-cream p-3 transition hover:border-brand/40 hover:bg-brand-soft/50" aria-label="Editar o teu perfil">
+          <Avatar name={profile.displayName} size={40} className="h-10 w-10 shrink-0 text-sm" />
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-extrabold leading-tight text-ink">{profile.displayName ?? 'O teu Lumio'}</span>
+            <span className="mt-0.5 block text-[11px] font-bold text-muted">Editar perfil e definições →</span>
+          </span>
+        </Link>
         <div className="rounded-3xl bg-cream p-4 text-xs text-muted">
           <p className="font-extrabold text-ink">Os teus dados ficam contigo</p>
           <p className="mt-1 leading-relaxed">Guardados neste browser. Podes exportar uma cópia nas definições.</p>
@@ -138,21 +146,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </Link>
         <div className="flex items-center gap-2 text-xs font-extrabold">
           <motion.span
-            className="pill bg-white text-muted"
+            className="pill bg-surface text-muted"
             title={`${streakDays} dias consecutivos`}
             animate={streakDays > 0 ? { scale: [1, 1.22, 1] } : { scale: 1 }}
             transition={streakDays > 0 ? { repeat: Infinity, duration: 1.9, ease: 'easeInOut' } : undefined}
           >
             <Flame size={13} className="text-danger" /> {streakDays}
           </motion.span>
-          <span className="pill bg-white" title={`Liga ${league.name}`}>{league.emblem}</span>
+          <span className="pill bg-surface" title={`Liga ${league.name}`}>{league.emblem}</span>
           <span className="pill bg-sun"><Trophy size={13} /> {xp} XP</span>
-          <Link href="/settings" className="flex h-8 w-8 items-center justify-center rounded-full border border-line bg-white" aria-label="Definições">
-            <Settings size={16} />
+          <Link href="/settings" className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface transition hover:border-brand/40" aria-label="Perfil e definições">
+            <Avatar name={profile.displayName} size={28} className="h-7 w-7 text-[10px]" />
           </Link>
         </div>
       </header>
-      <div className="flex items-center gap-3 border-b border-line bg-white px-4 py-2 lg:hidden">
+      <div className="flex items-center gap-3 border-b border-line bg-surface px-4 py-2 lg:hidden">
         <span className="text-[11px] font-extrabold uppercase tracking-wider text-muted">A aprender</span>
         <select
           className="min-w-0 flex-1 rounded-xl border border-line bg-cream px-3 py-1.5 text-sm font-extrabold"
@@ -204,7 +212,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main id="conteudo-principal" tabIndex={-1} className="mx-auto w-full max-w-5xl px-4 pb-28 pt-6 outline-none sm:px-6 lg:pb-12 lg:pt-10">{children}</main>
       )}
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-white/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Navegação inferior">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Navegação inferior">
         {bottomNavigation.map((item) => {
           const active = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
           const Icon = item.icon;
@@ -212,10 +220,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center gap-1 py-2.5 text-[10px] font-bold ${active ? 'text-ink' : 'text-muted'}`}
+              className={`flex flex-col items-center gap-1 py-2.5 text-[10px] font-bold ${active ? 'text-brand-ink' : 'text-muted'}`}
               aria-current={active ? 'page' : undefined}
             >
-              <span className={`flex h-8 w-10 items-center justify-center rounded-full ${active ? 'bg-sun' : ''}`}>
+              <span className={`flex h-8 w-10 items-center justify-center rounded-full ${active ? 'bg-brand-soft' : ''}`}>
                 <Icon size={19} strokeWidth={2.2} />
               </span>
               {item.label}

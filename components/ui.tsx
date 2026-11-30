@@ -39,7 +39,7 @@ export function SectionTitle({ title, action }: { title: string; action?: ReactN
 
 export function StatTile({ label, value, hint, icon }: { label: string; value: ReactNode; hint?: string; icon?: ReactNode }) {
   return (
-    <div className="h-full rounded-3xl border border-line bg-white p-4 shadow-card">
+    <div className="h-full rounded-3xl border border-line bg-surface p-4 shadow-card">
       <div className="flex items-start justify-between gap-2">
         <p className="text-xs font-extrabold uppercase tracking-wider text-muted">{label}</p>
         {icon && <span aria-hidden>{icon}</span>}
@@ -50,7 +50,7 @@ export function StatTile({ label, value, hint, icon }: { label: string; value: R
   );
 }
 
-export function ProgressBar({ value, max, color = 'bg-sun', label = 'Progresso' }: { value: number; max: number; color?: string; label?: string }) {
+export function ProgressBar({ value, max, color = 'bg-brand', label = 'Progresso' }: { value: number; max: number; color?: string; label?: string }) {
   const percent = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
   return (
     <div className="h-2.5 w-full overflow-hidden rounded-full bg-line" role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={max} aria-valuetext={`${value} de ${max}`}>
@@ -77,7 +77,7 @@ export function EmptyState({
   illustration?: { src: string; alt: string };
 }) {
   return (
-    <div className="rounded-3xl border border-dashed border-line bg-white/60 p-8 text-center">
+    <div className="rounded-3xl border border-dashed border-line bg-surface/60 p-8 text-center">
       {illustration && (
         <div className="mx-auto mb-5 max-w-xs overflow-hidden rounded-2xl border border-line bg-cream shadow-card">
           <Image src={illustration.src} alt={illustration.alt} width={640} height={400} className="h-36 w-full object-cover object-center sm:h-44" />
@@ -97,7 +97,7 @@ export function EmptyState({
 export function Tag({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'sun' | 'green' | 'red' }) {
   const tones = {
     neutral: 'bg-cream text-muted',
-    sun: 'bg-sun text-ink',
+    sun: 'bg-sun text-onsun',
     green: 'bg-success-soft text-success',
     red: 'bg-danger-soft text-danger',
   };
