@@ -28,6 +28,7 @@ import { useApp } from './AppContext';
 import { Mascot } from './Mascot';
 import { Avatar } from './Avatar';
 import { Splash } from './Splash';
+import { PwaManager } from './pwa/PwaManager';
 
 const navigation = [
   { href: '/', label: 'Início', icon: Home },
@@ -87,6 +88,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen lg:pl-64">
       <Splash />
+      <PwaManager />
       <a href="#conteudo-principal" className="skip-link">Saltar para o conteúdo principal</a>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-surface px-5 py-7 lg:flex" aria-label="Barra lateral">
         <Link href="/" className="mb-9 flex items-center gap-3 rounded-2xl px-2">
