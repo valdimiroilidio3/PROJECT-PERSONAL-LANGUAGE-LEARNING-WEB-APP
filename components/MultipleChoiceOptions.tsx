@@ -1,3 +1,6 @@
+'use client';
+
+import { motion } from 'framer-motion';
 import { CheckCircle2, X } from 'lucide-react';
 
 /**
@@ -29,17 +32,20 @@ export function MultipleChoiceOptions({ options, chosen, correctAnswer, onSubmit
         const right = answered && option === correctAnswer;
         const wrongChosen = answered && option === chosen && option !== correctAnswer;
         return (
-          <button
+          <motion.button
             key={option}
             type="button"
             disabled={answered}
             onClick={() => onSubmit(option)}
-            className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3.5 text-left text-sm font-bold transition disabled:cursor-default ${
+            whileTap={answered ? undefined : { scale: 0.97 }}
+            animate={right ? { scale: [1, 1.04, 1] } : wrongChosen ? { x: [0, -7, 6, -4, 2, 0] } : undefined}
+            transition={{ duration: 0.32, ease: 'easeOut' }}
+            className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3.5 text-left text-sm font-bold transition-colors disabled:cursor-default ${
               right
-                ? 'border-success bg-success-soft text-success'
+                ? 'border-success bg-success-soft text-success shadow-[0_0_0_3px_rgb(var(--color-success)/0.18)]'
                 : wrongChosen
                   ? 'border-danger bg-danger-soft text-danger'
-                  : 'border-line bg-white hover:border-ink/40'
+                  : 'border-line bg-surface hover:border-brand/40 hover:bg-brand-soft/40'
             }`}
           >
             <span className="flex min-w-0 items-center gap-3">
@@ -50,7 +56,7 @@ export function MultipleChoiceOptions({ options, chosen, correctAnswer, onSubmit
               {right && <CheckCircle2 size={17} />}
               {wrongChosen && <X size={17} />}
             </span>
-          </button>
+          </motion.button>
         );
       })}
     </div>

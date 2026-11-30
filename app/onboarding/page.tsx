@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Sparkles } from 'lucide-react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useApp } from '@/components/AppContext';
 import { Mascot } from '@/components/Mascot';
 import { Confetti } from '@/components/effects';
@@ -29,6 +29,7 @@ import { lessonsFor } from '@/lib/content';
 import { OnboardingProgress } from '@/components/onboarding/OnboardingProgress';
 import { SelectionCard, SelectionChip } from '@/components/onboarding/SelectionCard';
 import { PlanSummary } from '@/components/onboarding/PlanSummary';
+import { useResolvedReduceMotion as useReducedMotion } from '@/lib/theme';
 
 const TOTAL_STEPS = ONBOARDING_STEPS.length;
 const STEP_INDEX: Record<OnboardingStepId, number> = Object.fromEntries(
@@ -283,7 +284,7 @@ export default function OnboardingPage() {
                   type="button"
                   onClick={() => patch({ dailyGoalMinutes: item.value })}
                   aria-pressed={draft.dailyGoalMinutes === item.value}
-                  className={`rounded-2xl border py-6 text-center transition ${draft.dailyGoalMinutes === item.value ? 'border-ink bg-sun' : 'border-line bg-white hover:border-ink/30'}`}
+                  className={`rounded-2xl border py-6 text-center transition ${draft.dailyGoalMinutes === item.value ? 'border-ink bg-sun' : 'border-line bg-surface hover:border-ink/30'}`}
                 >
                   <span className="block text-2xl font-black">{item.value}</span>
                   <span className="block text-xs font-bold text-muted">minutos — {item.hint}</span>

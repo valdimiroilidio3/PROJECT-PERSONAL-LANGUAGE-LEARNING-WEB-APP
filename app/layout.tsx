@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from 'next';
-import { MotionConfig } from 'framer-motion';
 import './globals.css';
 import { AppProvider } from '@/components/AppContext';
 import { AppShell } from '@/components/AppShell';
+import { MotionProvider } from '@/components/MotionProvider';
+import { themeInitScript } from '@/lib/theme';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://lumio-english.vercel.app'),
@@ -18,7 +19,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#F7F5EF',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#F6F5FA' },
+    { media: '(prefers-color-scheme: dark)', color: '#121116' },
+  ],
   width: 'device-width',
   initialScale: 1,
 };
@@ -27,11 +31,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="pt-PT">
       <body>
-        <MotionConfig reducedMotion="user">
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <MotionProvider>
           <AppProvider>
             <AppShell>{children}</AppShell>
           </AppProvider>
-        </MotionConfig>
+        </MotionProvider>
       </body>
     </html>
   );

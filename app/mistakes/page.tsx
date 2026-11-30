@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, Lightbulb, RotateCcw, X } from 'lucide-react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useApp } from '@/components/AppContext';
 import { SpeakControl } from '@/components/Speech';
 import { Confetti } from '@/components/effects';
@@ -12,6 +12,7 @@ import { MultipleChoiceOptions } from '@/components/MultipleChoiceOptions';
 import { allPendingMistakes, MAX_SESSION, practiceSession, type PendingMistake } from '@/lib/mistakes';
 import { correctAnswerOf, isExerciseCorrect, accuracyPercent, type SubmittedAnswer } from '@/lib/scoring';
 import type { Exercise } from '@/lib/types';
+import { useResolvedReduceMotion as useReducedMotion } from '@/lib/theme';
 
 type Phase = 'setup' | 'session' | 'summary';
 
@@ -235,7 +236,7 @@ export default function MistakesPage() {
   return (
     <div className="mx-auto max-w-2xl">
       <div className="mb-5 flex items-center gap-4">
-        <button type="button" onClick={() => setPhase('setup')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-white hover:bg-cream" aria-label="Sair da prática"><X size={17} /></button>
+        <button type="button" onClick={() => setPhase('setup')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface hover:bg-cream" aria-label="Sair da prática"><X size={17} /></button>
         <div className="flex-1"><ProgressBar value={index} max={queue.length} label="Progresso da prática" /></div>
       </div>
       <p className="mb-3 text-xs font-extrabold uppercase tracking-wider text-muted" aria-live="polite">{progressLabel}</p>
@@ -277,14 +278,14 @@ export default function MistakesPage() {
             <div className="flex min-h-14 flex-wrap items-center gap-2 rounded-2xl border border-dashed border-line bg-cream p-3">
               {order.length === 0 && <span className="text-xs text-muted">Toca nas palavras para montar a frase…</span>}
               {order.map((wordIndex) => (
-                <button key={wordIndex} type="button" disabled={!!feedback} onClick={() => setOrder((previous) => previous.filter((value) => value !== wordIndex))} className="rounded-xl border border-line bg-white px-3 py-3 text-sm font-bold">
+                <button key={wordIndex} type="button" disabled={!!feedback} onClick={() => setOrder((previous) => previous.filter((value) => value !== wordIndex))} className="rounded-xl border border-line bg-surface px-3 py-3 text-sm font-bold">
                   {exercise.words[wordIndex]}
                 </button>
               ))}
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               {shuffledWords.map(({ word, wordIndex }) => (
-                <button key={wordIndex} type="button" disabled={!!feedback || order.includes(wordIndex)} onClick={() => setOrder((previous) => [...previous, wordIndex])} className="rounded-2xl border border-line bg-white px-4 py-3 text-sm font-bold transition hover:border-ink/40 disabled:opacity-40">
+                <button key={wordIndex} type="button" disabled={!!feedback || order.includes(wordIndex)} onClick={() => setOrder((previous) => [...previous, wordIndex])} className="rounded-2xl border border-line bg-surface px-4 py-3 text-sm font-bold transition hover:border-ink/40 disabled:opacity-40">
                   {word}
                 </button>
               ))}
@@ -299,7 +300,7 @@ export default function MistakesPage() {
               {exercise.pairs.map((pair) => {
                 const matched = matches[pair.term];
                 return (
-                  <button key={pair.term} type="button" disabled={!!feedback || !!matched} onClick={() => setSelectedTerm(pair.term)} className={`mb-2 w-full rounded-2xl border px-4 py-3 text-left text-sm font-bold transition ${selectedTerm === pair.term ? 'border-ink bg-sun-soft' : matched ? 'border-success bg-success-soft' : 'border-line bg-white hover:border-ink/30'}`}>
+                  <button key={pair.term} type="button" disabled={!!feedback || !!matched} onClick={() => setSelectedTerm(pair.term)} className={`mb-2 w-full rounded-2xl border px-4 py-3 text-left text-sm font-bold transition ${selectedTerm === pair.term ? 'border-brand/50 bg-brand-soft' : matched ? 'border-success bg-success-soft' : 'border-line bg-surface hover:border-ink/30'}`}>
                     {pair.term}
                   </button>
                 );
@@ -312,7 +313,7 @@ export default function MistakesPage() {
                   if (!selectedTerm) return;
                   setMatches((previous) => ({ ...previous, [selectedTerm]: pair.translation }));
                   setSelectedTerm(null);
-                }} className="mb-2 w-full rounded-2xl border border-line bg-white px-4 py-3 text-left text-sm font-bold transition hover:border-ink/30">
+                }} className="mb-2 w-full rounded-2xl border border-line bg-surface px-4 py-3 text-left text-sm font-bold transition hover:border-ink/30">
                   {pair.translation}
                 </button>
               ))}

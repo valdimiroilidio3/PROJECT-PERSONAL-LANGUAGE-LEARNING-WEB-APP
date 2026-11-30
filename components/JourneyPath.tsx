@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { ArrowRight, BookOpen, Check, CheckCircle2, ChevronDown, ChevronUp, Circle, Gift, GraduationCap, Lock, Navigation, Play, Rocket, Star, Trophy } from 'lucide-react';
 import {
   buildJourney,
@@ -22,9 +22,10 @@ import {
 import { ProgressBar } from '@/components/ui';
 import { Mascot } from '@/components/Mascot';
 import type { Lesson, LessonCompletion, LessonLevel } from '@/lib/types';
+import { useResolvedReduceMotion as useReducedMotion } from '@/lib/theme';
 
 const accentStyles: Record<UnitAccent, { box: string; banner: string }> = {
-  sun: { box: 'bg-sun text-ink', banner: 'border-sun-ink/20 bg-sun-soft' },
+  sun: { box: 'bg-sun text-onsun', banner: 'border-sun-ink/20 bg-sun-soft' },
   sky: { box: 'bg-sky text-ink', banner: 'border-ink/10 bg-sky/60' },
   lilac: { box: 'bg-lilac text-ink', banner: 'border-ink/10 bg-lilac/70' },
 };
@@ -80,13 +81,13 @@ function NodeCircle({ node, state }: { node: JourneyNode; state: NodeState }) {
   }
   if (state === 'current') {
     return (
-      <span aria-hidden data-node-circle data-done="false" data-lesson-id={node.lesson.id} className={`${base} border-sun-ink/30 bg-sun text-ink shadow-lift ${checkpoint ? 'ring-4 ring-sun-soft' : ''}`}>
+      <span aria-hidden data-node-circle data-done="false" data-lesson-id={node.lesson.id} className={`${base} border-sun-ink/30 bg-sun text-onsun shadow-lift ${checkpoint ? 'ring-4 ring-sun-soft' : ''}`}>
         {checkpoint ? <GraduationCap size={26} /> : <Play size={24} fill="currentColor" />}
       </span>
     );
   }
   return (
-    <span aria-hidden data-node-circle data-done="false" data-lesson-id={node.lesson.id} className={`${base} ${checkpoint ? 'border-sun-ink/40 bg-sun-soft text-sun-ink' : 'border-line bg-white text-ink'} shadow-card group-hover:-translate-y-0.5 group-hover:border-ink/30 group-focus-visible:-translate-y-0.5 group-active:scale-95 ${checkpoint ? 'ring-4 ring-sun-soft' : ''}`}>
+    <span aria-hidden data-node-circle data-done="false" data-lesson-id={node.lesson.id} className={`${base} ${checkpoint ? 'border-sun-ink/40 bg-sun-soft text-sun-ink' : 'border-line bg-surface text-ink'} shadow-card group-hover:-translate-y-0.5 group-hover:border-ink/30 group-focus-visible:-translate-y-0.5 group-active:scale-95 ${checkpoint ? 'ring-4 ring-sun-soft' : ''}`}>
       {checkpoint ? <GraduationCap size={24} /> : <Play size={24} fill="currentColor" />}
     </span>
   );
@@ -137,12 +138,12 @@ function JourneyNodeRow({
   const reduceMotion = Boolean(reduce);
   const inner = (
     <>
-      {checkpoint && <span className="mb-1.5 rounded-full bg-ink px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-sun">Checkpoint</span>}
+      {checkpoint && <span className="mb-1.5 rounded-full bg-panel px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-sun">Checkpoint</span>}
       <NodeCircle node={node} state={state} />
       {state === 'current' ? (
-        <span className="relative z-10 mt-3 flex w-56 flex-col items-center rounded-3xl border border-line bg-white px-4 pb-3 pt-3.5 text-center shadow-card sm:w-60">
-          <span aria-hidden className="absolute -top-[9px] left-1/2 h-4 w-4 -translate-x-1/2 rotate-45 border-l border-t border-line bg-white" />
-          <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-sun-ink">Lição atual</span>
+        <span className="relative z-10 mt-3 flex w-56 flex-col items-center rounded-3xl border border-line bg-surface px-4 pb-3 pt-3.5 text-center shadow-card sm:w-60">
+          <span aria-hidden className="absolute -top-[9px] left-1/2 h-4 w-4 -translate-x-1/2 rotate-45 border-l border-t border-line bg-surface" />
+          <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-brand-ink">Lição atual</span>
           <span className="mt-1 text-xs font-extrabold leading-snug">{node.lesson.title}</span>
           {node.lesson.objective && (
             <span className="mt-1 line-clamp-2 text-[11px] leading-snug text-muted">{node.lesson.objective}</span>
@@ -167,7 +168,7 @@ function JourneyNodeRow({
       ref={(el) => registerRef(node.lesson.id, el)}
       data-celebrating={celebrate || undefined}
       className="relative flex flex-col items-center py-2.5"
-      style={{ transform: `translateX(${Math.round(offset * 52)}px)` }}
+      style={{ x: Math.round(offset * 52) }}
       initial={reduceMotion ? false : { opacity: 0, y: 26 }}
       whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '0px 0px -48px 0px' }}
@@ -186,9 +187,9 @@ function JourneyNodeRow({
       {state === 'current' && !reduceMotion && (
         <motion.span
           aria-hidden
-          className="absolute top-2.5 z-0 h-16 w-16 rounded-full border-4 border-sun sm:h-[4.5rem] sm:w-[4.5rem]"
-          animate={{ scale: [1, 1.35], opacity: [0.85, 0] }}
-          transition={{ duration: 1.9, repeat: Infinity, ease: 'easeOut' }}
+          className="absolute top-2.5 z-0 h-16 w-16 rounded-full border-4 border-brand sm:h-[4.5rem] sm:w-[4.5rem]"
+          animate={{ scale: [1, 1.32], opacity: [0.85, 0] }}
+          transition={{ duration: 2.2, repeat: Infinity, ease: 'easeOut' }}
         />
       )}
       {state === 'locked' ? (
@@ -199,7 +200,7 @@ function JourneyNodeRow({
         <Link
           href={`/lesson/${node.lesson.id}`}
           aria-current={state === 'current' ? 'step' : undefined}
-          className="group relative flex flex-col items-center rounded-3xl outline-none transition-transform duration-150 focus-visible:ring-4 focus-visible:ring-ink/25 active:scale-[0.97]"
+          className="group relative flex flex-col items-center rounded-3xl outline-none transition-all duration-200 ease-out hover:-translate-y-0.5 focus-visible:bg-brand-soft/40 focus-visible:ring-4 focus-visible:ring-brand/40 active:scale-[0.97]"
         >
           {inner}
         </Link>
@@ -216,8 +217,8 @@ function SectionDivider({ label, topic, completed, total, active = false, next =
   const palette = done
     ? 'border-success/30 bg-success-soft text-success'
     : active
-      ? 'border-sun-ink/40 bg-sun-soft text-sun-ink'
-      : 'border-line bg-white text-muted';
+      ? 'border-brand/40 bg-brand-soft text-brand-ink'
+      : 'border-line bg-surface text-muted';
   return (
     <div className="relative z-10 my-3 flex flex-col items-center gap-1" data-section-state={state}>
       <div className={`flex items-center gap-2 rounded-full border px-4 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.14em] shadow-card ${palette}`}>
@@ -232,8 +233,8 @@ function SectionDivider({ label, topic, completed, total, active = false, next =
         <span aria-hidden>·</span>
         <span className="normal-case tracking-normal">{completed}/{total}</span>
         {active && !done && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-sun px-2 py-0.5 text-[9px] font-black normal-case tracking-normal text-ink">
-            <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-ink" />
+          <span className="inline-flex items-center gap-1 rounded-full bg-brand px-2 py-0.5 text-[9px] font-black normal-case tracking-normal text-white">
+            <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
             Estás aqui
           </span>
         )}
@@ -296,8 +297,8 @@ function ClosedChest({ remaining }: { remaining: number }) {
 
 const unitStateStyles: Record<UnitState, string> = {
   completed: 'border-success/40 bg-success-soft text-success',
-  current: 'border-sun-ink/30 bg-sun text-sun-ink',
-  upcoming: 'border-line bg-white text-muted',
+  current: 'border-brand/40 bg-brand-soft text-brand-ink',
+  upcoming: 'border-line bg-surface text-muted',
   locked: 'border-line bg-cream text-muted',
 };
 
@@ -581,7 +582,7 @@ export function JourneyPath({
                 initial={reduceMotion ? false : { opacity: 0, y: -6 }}
                 animate={reduceMotion ? undefined : { opacity: 1, y: 0 }}
                 transition={{ duration: 0.18, ease: 'easeOut' }}
-                className={`relative z-10 flex flex-wrap items-center justify-center gap-3 rounded-3xl border px-4 py-4 ${isComplete ? 'border-success/30 bg-success-soft' : 'border-line bg-white'}`}
+                className={`relative z-10 flex flex-wrap items-center justify-center gap-3 rounded-3xl border px-4 py-4 ${isComplete ? 'border-success/30 bg-success-soft' : 'border-line bg-surface'}`}
               >
                 {isComplete ? (
                   <>
@@ -645,30 +646,44 @@ export function JourneyPath({
                       <svg data-testid="unit-route" width={route.width} height={route.height} viewBox={`0 0 ${route.width} ${route.height}`} className="pointer-events-none absolute inset-0" aria-hidden="true" focusable="false">
                         <defs>
                           <linearGradient id={gradientId} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={route.height}>
-                            <stop offset="0%" stopColor="#E8CE00" />
-                            <stop offset="55%" stopColor="#FFE500" />
-                            <stop offset="100%" stopColor="#2C7A4E" />
+                            <stop offset="0%" stopColor="rgb(var(--color-sun-deep))" />
+                            <stop offset="55%" stopColor="rgb(var(--color-sun))" />
+                            <stop offset="100%" stopColor="rgb(var(--color-success))" />
                           </linearGradient>
                         </defs>
-                        {total && <path d={total} fill="none" stroke="#E9E6DD" strokeWidth={5} strokeLinecap="round" strokeDasharray="0.5 15" />}
+                        {total && <path d={total} fill="none" stroke="rgb(var(--color-line))" strokeWidth={5} strokeLinecap="round" strokeDasharray="0.5 15" />}
                         {isRevealing ? (
                           <>
                             {walkedBase && <path d={walkedBase} fill="none" stroke={`url(#${gradientId})`} strokeWidth={6} strokeLinecap="round" />}
                             {reduceMotion ? (
                               <path data-kind="walked" d={walkedTip} fill="none" stroke={`url(#${gradientId})`} strokeWidth={6} strokeLinecap="round" />
                             ) : (
-                              <motion.path
-                                key={reveal.nonce}
-                                data-kind="reveal"
-                                d={walkedTip}
-                                fill="none"
-                                stroke={`url(#${gradientId})`}
-                                strokeWidth={6}
-                                strokeLinecap="round"
-                                initial={{ pathLength: 0 }}
-                                animate={{ pathLength: 1 }}
-                                transition={{ duration: 0.7, ease: 'easeOut' }}
-                              />
+                              <>
+                                <motion.path
+                                  key={`glow-${reveal.nonce}`}
+                                  d={walkedTip}
+                                  fill="none"
+                                  stroke="rgb(var(--color-brand))"
+                                  strokeWidth={11}
+                                  strokeLinecap="round"
+                                  style={{ filter: 'blur(7px)' }}
+                                  initial={{ pathLength: 0, opacity: 0 }}
+                                  animate={{ pathLength: [0, 1, 1], opacity: [0, 0.75, 0] }}
+                                  transition={{ duration: 1.5, times: [0, 0.55, 1], ease: 'easeOut' }}
+                                />
+                                <motion.path
+                                  key={reveal.nonce}
+                                  data-kind="reveal"
+                                  d={walkedTip}
+                                  fill="none"
+                                  stroke={`url(#${gradientId})`}
+                                  strokeWidth={6}
+                                  strokeLinecap="round"
+                                  initial={{ pathLength: 0 }}
+                                  animate={{ pathLength: 1 }}
+                                  transition={{ duration: 0.85, ease: 'easeOut' }}
+                                />
+                              </>
                             )}
                           </>
                         ) : (

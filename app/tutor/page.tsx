@@ -345,7 +345,7 @@ export default function TutorPage() {
                 onClick={toggleVoiceMode}
                 disabled={!voiceSupported}
                 aria-pressed={voiceMode}
-                className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-extrabold transition disabled:cursor-not-allowed disabled:opacity-50 ${voiceMode ? 'bg-ink text-white' : 'border border-line bg-white text-muted hover:text-ink'}`}
+                className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-extrabold transition disabled:cursor-not-allowed disabled:opacity-50 ${voiceMode ? 'bg-brand text-white' : 'border border-line bg-surface text-muted hover:text-ink'}`}
                 title={voiceSupported ? 'Ligar/desligar conversa por voz' : 'O teu browser não suporta síntese ou reconhecimento de voz'}
               >
                 {voiceMode ? <Volume2 size={14} /> : <Mic size={14} />} Conversa por voz{voiceMode ? ' · ativa' : ''}
@@ -375,14 +375,14 @@ export default function TutorPage() {
             <div className="flex-1 space-y-4 py-5" role="log" aria-live="polite" aria-label="Conversa com o tutor">
               {messages.map((message) => (
                 <motion.div key={message.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[88%] rounded-3xl px-4 py-3 text-sm sm:max-w-[75%] ${message.role === 'user' ? 'bg-sun text-ink' : 'border border-line bg-cream'}`}>
+                  <div className={`max-w-[88%] rounded-3xl px-4 py-3 text-sm sm:max-w-[75%] ${message.role === 'user' ? 'bg-brand text-white' : 'border border-line bg-cream'}`}>
                     <div className="flex items-start justify-between gap-2">
                       <p className="font-semibold leading-relaxed">{message.text}</p>
                       {message.role === 'tutor' && <SpeakControl text={message.text} compact />}
                     </div>
                     {message.translation && <p className="mt-2 text-xs italic text-muted">{message.translation}</p>}
                     {message.corrections && message.corrections.length > 0 && (
-                      <div className="mt-3 rounded-2xl bg-white p-3 text-xs">
+                      <div className="mt-3 rounded-2xl bg-surface p-3 text-xs">
                         <p className="font-black">Correções</p>
                         {message.corrections.map((correction, index) => (
                           <div key={index} className="mt-2 border-t border-line pt-2">
@@ -409,7 +409,7 @@ export default function TutorPage() {
                 </motion.div>
               ))}
               {messages.filter((item) => item.role === 'user').length >= 2 && (
-                <details className="rounded-2xl border border-line bg-white p-4 text-xs">
+                <details className="rounded-2xl border border-line bg-surface p-4 text-xs">
                   <summary className="cursor-pointer text-xs font-black">Como está a tua fluência (texto)</summary>
                   <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                     <div className="rounded-xl bg-cream p-2 text-center"><p className="text-base font-black">{fluencyReport.words}</p><p className="text-[10px] font-bold text-muted">palavras</p></div>
@@ -512,7 +512,7 @@ function SetupPanel({ scenarios, scenarioId, setScenarioId, personality, setPers
             <p className="label">Personalidade</p>
             <div className="space-y-2">
               {personalities.map((item) => (
-                <button key={item.id} type="button" onClick={() => setPersonality(item.id)} className={`w-full rounded-2xl border p-3 text-left transition ${personality === item.id ? 'border-ink bg-sun-soft' : 'border-line hover:border-ink/30'}`} aria-pressed={personality === item.id}>
+                <button key={item.id} type="button" onClick={() => setPersonality(item.id)} className={`w-full rounded-2xl border p-3 text-left transition ${personality === item.id ? 'border-brand/50 bg-brand-soft' : 'border-line hover:border-ink/30'}`} aria-pressed={personality === item.id}>
                   <span className="block text-sm font-extrabold">{item.label}</span>
                   <span className="block text-[11px] text-muted">{item.description}</span>
                 </button>
@@ -535,9 +535,9 @@ function SetupPanel({ scenarios, scenarioId, setScenarioId, personality, setPers
           <div className="mt-4">
             <p className="label">Modo</p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => setMode('offline')} aria-pressed={mode === 'offline'} className={`rounded-full px-3 py-1.5 text-xs font-extrabold ${mode === 'offline' ? 'bg-ink text-white' : 'border border-line bg-white text-muted'}`}>Offline</button>
+              <button type="button" onClick={() => setMode('offline')} aria-pressed={mode === 'offline'} className={`rounded-full px-3 py-1.5 text-xs font-extrabold ${mode === 'offline' ? 'bg-brand text-white' : 'border border-line bg-surface text-muted'}`}>Offline</button>
               {remoteModes.map((item) => (
-                <button key={item} type="button" onClick={() => setMode(item)} aria-pressed={mode === item} className={`rounded-full px-3 py-1.5 text-xs font-extrabold ${mode === item ? 'bg-ink text-white' : 'border border-line bg-white text-muted'}`}>{item === 'ollama' ? 'Ollama' : 'Compatível'}</button>
+                <button key={item} type="button" onClick={() => setMode(item)} aria-pressed={mode === item} className={`rounded-full px-3 py-1.5 text-xs font-extrabold ${mode === item ? 'bg-brand text-white' : 'border border-line bg-surface text-muted'}`}>{item === 'ollama' ? 'Ollama' : 'Compatível'}</button>
               ))}
             </div>
             {remoteModes.length === 0 && <p className="mt-2 text-[11px] leading-relaxed text-muted">Sem modelo configurado. O modo offline funciona sempre.</p>}
@@ -551,7 +551,7 @@ function SetupPanel({ scenarios, scenarioId, setScenarioId, personality, setPers
           <p className="label">Conversas anteriores</p>
           <div className="max-h-72 space-y-2 overflow-y-auto">
             {sessions.map((session) => (
-              <button key={session.id} type="button" onClick={() => openSession(session)} className="w-full rounded-2xl border border-line bg-white p-3 text-left transition hover:border-ink/30">
+              <button key={session.id} type="button" onClick={() => openSession(session)} className="w-full rounded-2xl border border-line bg-surface p-3 text-left transition hover:border-ink/30">
                 <span className="flex items-center gap-1 text-xs font-extrabold"><MessageCircle size={13} /> {scenarios.find((item) => item.id === session.scenarioId)?.title ?? session.scenarioId}</span>
                 <span className="mt-1 block text-[11px] text-muted">{session.summary ?? `${session.messages.length} mensagens`}</span>
                 <span className="mt-1 block text-[10px] text-muted">{new Date(session.updatedAt).toLocaleDateString('pt-PT')}</span>

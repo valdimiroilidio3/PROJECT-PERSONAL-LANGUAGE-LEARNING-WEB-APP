@@ -35,36 +35,36 @@ async function waitForReady() {
   await waitFor(() => expect(latest?.ready).toBe(true));
 }
 
-function clickByName(name: string | RegExp) {
-  fireEvent.click(screen.getByRole('button', { name }));
+async function clickByName(name: string | RegExp) {
+  fireEvent.click(await screen.findByRole('button', { name }));
 }
 
 async function answerExercise(exercise: Exercise, shouldBeCorrect: boolean) {
   if ('options' in exercise) {
     const correct = correctAnswerOf(exercise);
     const target = shouldBeCorrect ? correct : (exercise.options.find((option) => option !== correct) ?? correct);
-    clickByName(target);
+    await clickByName(target);
   } else if (exercise.type === 'translation' || exercise.type === 'sentence' || exercise.type === 'fill-blank') {
-    const input = screen.getByLabelText('A tua resposta');
+    const input = await screen.findByLabelText('A tua resposta');
     fireEvent.change(input, {
       target: { value: shouldBeCorrect ? exercise.answers[0] : 'Resposta deliberadamente errada' },
     });
-    clickByName('Verificar resposta');
+    await clickByName('Verificar resposta');
   } else if (exercise.type === 'word-order') {
     const sequence = shouldBeCorrect ? exercise.answer.split(' ') : [...exercise.words].reverse();
     for (const token of sequence) {
-      const candidates = screen
-        .getAllByRole('button', { name: token })
-        .filter((button) => !button.hasAttribute('disabled'));
+      const candidates = (await screen.findAllByRole('button', { name: token })).filter(
+        (button: HTMLElement) => !button.hasAttribute('disabled'),
+      );
       fireEvent.click(candidates[candidates.length - 1]);
     }
-    clickByName('Verificar frase');
+    await clickByName('Verificar frase');
   } else if (exercise.type === 'matching') {
     for (const pair of exercise.pairs) {
-      clickByName(pair.term);
-      clickByName(shouldBeCorrect ? pair.translation : exercise.pairs.find((item) => item.term !== pair.term)!.translation);
+      await clickByName(pair.term);
+      await clickByName(shouldBeCorrect ? pair.translation : exercise.pairs.find((item) => item.term !== pair.term)!.translation);
     }
-    clickByName('Verificar associações');
+    await clickByName('Verificar associações');
   }
 
   const explanation = await screen.findByText(exercise.explanation);
@@ -77,11 +77,11 @@ async function answerExercise(exercise: Exercise, shouldBeCorrect: boolean) {
   }
   const advanceName = /Próximo exercício|Ver resultado/;
   await waitFor(() => expect(screen.getByRole('button', { name: advanceName })).toBeTruthy());
-  clickByName(advanceName);
+  await clickByName(advanceName);
 }
 
 async function runLesson(wrongIndex: number | null) {
-  fireEvent.click(screen.getByRole('button', { name: /Começar lição/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /Começar lição/ }));
   await waitFor(() => expect(screen.getByText('Exercício 1 de 7')).toBeTruthy());
   for (let index = 0; index < lesson.exercises.length; index += 1) {
     await answerExercise(lesson.exercises[index], index !== wrongIndex);

@@ -11,8 +11,10 @@ import {
   Flame,
   GraduationCap,
   Lock,
+  MessageCircle,
   Sparkles,
   Trophy,
+  Volume2,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Mascot } from '@/components/Mascot';
@@ -82,11 +84,11 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <section className="relative overflow-hidden rounded-4xl bg-ink px-6 py-7 text-white sm:px-9">
+      <section className="relative overflow-hidden rounded-4xl bg-panel px-6 py-7 text-white sm:px-9">
         <div className="absolute -right-8 -top-10 h-48 w-48 rounded-full bg-sun/20 blur-2xl" aria-hidden />
         <div className="relative flex flex-wrap items-center gap-6">
           <div className="min-w-[240px] flex-1">
-            <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-sun">{greeting}!</p>
+            <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-sun">{greeting}{profile.displayName ? `, ${profile.displayName.split(' ')[0]}` : ''}!</p>
             <h1 className="mt-2 text-3xl font-black leading-tight sm:text-4xl">
               O teu {language.label.toLowerCase()} cresce<br />um dia de cada vez.
             </h1>
@@ -102,6 +104,18 @@ export default function DashboardPage() {
             <Mascot className="h-40 w-40 sm:h-48 sm:w-48" mood="wink" />
           </motion.div>
         </div>
+      </section>
+
+      <section aria-label="Atalhos rápidos" className="flex flex-wrap gap-2">
+        <Link href="/tutor" className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-xs font-extrabold text-muted transition hover:border-brand/40 hover:text-brand-ink">
+          <MessageCircle size={14} aria-hidden /> Tutor por voz
+        </Link>
+        <Link href="/practice" className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-xs font-extrabold text-muted transition hover:border-brand/40 hover:text-brand-ink">
+          <Volume2 size={14} aria-hidden /> Cenário de prática
+        </Link>
+        <Link href="/exames" className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-xs font-extrabold text-muted transition hover:border-brand/40 hover:text-brand-ink">
+          <GraduationCap size={14} aria-hidden /> Simulados
+        </Link>
       </section>
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
@@ -130,7 +144,7 @@ export default function DashboardPage() {
             >
               <div className="flex items-start justify-between gap-2">
                 <p className="font-extrabold">{quest.title}</p>
-                <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-black ${quest.completed ? 'bg-success text-white' : 'bg-cream text-muted'}`}>
+                <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-black ${quest.completed ? 'bg-[#1F5D3A] text-white' : 'bg-cream text-muted'}`}>
                   {quest.completed ? <CheckCircle2 size={16} /> : `${quest.progress}`}
                 </span>
               </div>
@@ -146,7 +160,7 @@ export default function DashboardPage() {
       </section>
 
       <section className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
-        <div className="flex items-center gap-4 rounded-4xl border border-line bg-white p-5 shadow-card">
+        <div className="flex items-center gap-4 rounded-4xl border border-line bg-surface p-5 shadow-card">
           <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-3xl bg-sun-soft text-3xl" aria-hidden>{league.emblem}</span>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-extrabold uppercase tracking-wider text-muted">A tua liga</p>
@@ -166,7 +180,7 @@ export default function DashboardPage() {
             className="hidden h-28 w-28 shrink-0 rounded-3xl border border-line object-cover sm:block"
           />
         </div>
-        <div className="rounded-4xl border border-line bg-white p-5 shadow-card">
+        <div className="rounded-4xl border border-line bg-surface p-5 shadow-card">
           <p className="text-xs font-extrabold uppercase tracking-wider text-muted">Como funcionam as ligas</p>
           <p className="mt-2 text-sm leading-relaxed text-muted">
             Não há rivais inventados: a liga sobe apenas com o XP que ganhaste nas lições, prática e revisões guardadas neste browser.
@@ -177,10 +191,10 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      <section className="relative overflow-hidden rounded-4xl bg-ink text-white shadow-card">
+      <section className="relative overflow-hidden rounded-4xl bg-panel text-white shadow-card">
         <div className="absolute -left-10 -bottom-12 h-44 w-44 rounded-full bg-sun/15 blur-2xl" aria-hidden />
         <div className="relative flex flex-wrap items-center gap-5 p-5 sm:p-6">
-          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-3xl bg-sun text-ink" aria-hidden>
+          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-3xl bg-sun text-onsun" aria-hidden>
             <Trophy size={30} />
           </span>
           <div className="min-w-[220px] flex-1">
@@ -250,7 +264,7 @@ export default function DashboardPage() {
                   className={`flex h-9 items-center justify-center rounded-xl text-[10px] font-black ${
                     day.active
                       ? day.isToday
-                        ? 'bg-ink text-white'
+                        ? 'bg-brand text-white'
                         : 'bg-success-soft text-success'
                       : 'bg-line text-muted'
                   }`}
@@ -270,7 +284,7 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      <section className="rounded-4xl border border-line bg-white p-5 shadow-card sm:p-6">
+      <section className="rounded-4xl border border-line bg-surface p-5 shadow-card sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl">
             <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-muted">O teu próximo passo</p>
@@ -298,9 +312,9 @@ export default function DashboardPage() {
                 <Link
                   key={lesson.id}
                   href={unlocked ? `/lesson/${lesson.id}` : '/learn'}
-                  className={`flex items-center gap-4 rounded-3xl border bg-white p-4 shadow-card transition ${unlocked ? 'hover:border-ink/30' : 'opacity-60'}`}
+                  className={`flex items-center gap-4 rounded-3xl border bg-surface p-4 shadow-card transition ${unlocked ? 'hover:border-ink/30' : 'opacity-60'}`}
                 >
-                  <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-sm font-black ${done ? 'bg-success-soft text-success' : unlocked ? 'bg-sun text-ink' : 'bg-cream text-muted'}`}>
+                  <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-sm font-black ${done ? 'bg-success-soft text-success' : unlocked ? 'bg-brand-soft text-brand-ink' : 'bg-cream text-muted'}`}>
                     {done ? <CheckCircle2 size={20} /> : unlocked ? index + 1 : <Lock size={17} />}
                   </span>
                   <div className="min-w-0 flex-1">

@@ -2,8 +2,11 @@
 
 /** Nori, the original Lumio mascot: a small lantern-like learning robot. */
 export function Mascot({ className = 'h-28 w-28', mood = 'happy' }: { className?: string; mood?: 'happy' | 'wink' | 'celebrate' }) {
+  // 'celebrate' já tem a animação própria do chamador; o repouso ganha
+  // uma respiração quase impercetível (desligada em movimento reduzido).
+  const breathe = mood === 'celebrate' ? '' : ' nori-breathe';
   return (
-    <svg viewBox="0 0 220 220" className={className} role="img" aria-label="Nori, o robô tutor do Lumio">
+    <svg viewBox="0 0 220 220" className={className + breathe} role="img" aria-label="Nori, o robô tutor do Lumio">
       <defs>
         <linearGradient id="nori-body" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#FFF38A" />

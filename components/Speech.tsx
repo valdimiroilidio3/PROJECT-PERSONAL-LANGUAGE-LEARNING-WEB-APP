@@ -29,7 +29,7 @@ export function SpeakControl({ text, compact = false }: { text: string; compact?
       <button
         type="button"
         onClick={() => void play()}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-white text-ink transition hover:border-ink/30 hover:bg-sun-soft"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-ink transition hover:border-ink/30 hover:bg-sun-soft"
         aria-label={speaking ? 'A reproduzir áudio' : 'Ouvir a frase'}
         title="Ouvir a frase"
       >
@@ -39,7 +39,7 @@ export function SpeakControl({ text, compact = false }: { text: string; compact?
         <button
           type="button"
           onClick={() => setSlow((value) => !value)}
-          className={`rounded-full px-2.5 py-1.5 text-[11px] font-extrabold transition ${slow ? 'bg-sun text-ink' : 'bg-cream text-muted hover:text-ink'}`}
+          className={`rounded-full px-2.5 py-1.5 text-[11px] font-extrabold transition ${slow ? 'bg-brand text-white' : 'bg-cream text-muted hover:text-ink'}`}
           aria-pressed={slow}
           title="Reprodução mais lenta"
         >
@@ -125,7 +125,7 @@ export function SpeechInput({
           <button
             type="button"
             onClick={toggle}
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition ${listening ? 'bg-danger text-white' : 'border border-line bg-white text-ink hover:bg-sun-soft'}`}
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition ${listening ? 'bg-danger text-white' : 'border border-line bg-surface text-ink hover:bg-sun-soft'}`}
             aria-label={listening ? 'Parar gravação' : 'Falar a resposta'}
             title={listening ? 'Parar gravação' : 'Falar a resposta'}
           >

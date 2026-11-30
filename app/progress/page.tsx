@@ -62,8 +62,9 @@ export default function ProgressPage() {
                 </div>
               ))}
             </div>
-            <div className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4 text-sm">
+            <div className="mt-5 grid grid-cols-3 gap-3 border-t border-line pt-4 text-sm">
               <p><span className="block text-xs text-muted">Sequência atual</span><strong>{analytics.streak} dias</strong></p>
+              <p><span className="block text-xs text-muted">Melhor sequência</span><strong>{analytics.personalBestStreak} dias</strong></p>
               <p><span className="block text-xs text-muted">Melhor dia</span><strong>{analytics.personalBestXp} XP</strong></p>
             </div>
           </div>
@@ -136,7 +137,7 @@ export default function ProgressPage() {
                 <p className="mt-3 text-xs font-extrabold">{badge.progress}</p>
               </motion.div>
             ) : (
-              <div key={badge.id} className="rounded-3xl border border-line bg-white p-5">
+              <div key={badge.id} className="rounded-3xl border border-line bg-surface p-5">
                 <div className="flex items-start justify-between gap-3">
                   <Award size={22} className="text-line" />
                 </div>
@@ -217,6 +218,14 @@ export default function ProgressPage() {
           </div>
         )}
         <p className="mt-3 text-xs text-muted">Resultados indicativos: não são exames oficiais nem emitem certificados.</p>
+      </section>
+
+      <section className="mt-8" aria-label="Comparação com outros alunos">
+        <SectionTitle title="Classificações entre alunos" />
+        <EmptyState
+          title="Ainda não disponível"
+          description="Não há uma base social partilhada nesta app — o Lumio é pessoal e os teus dados ficam contigo. Comparações, ligas entre amigos e perfis públicos só farão sentido quando existir essa infraestrutura, e nunca com números inventados."
+        />
       </section>
 
       <section className="mt-8">

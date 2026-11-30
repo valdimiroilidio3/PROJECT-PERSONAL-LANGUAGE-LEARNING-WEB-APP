@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, GraduationCap, ListRestart, Play, Volume2, X } from 'lucide-react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useApp } from '@/components/AppContext';
 import { Mascot } from '@/components/Mascot';
 import { SpeakControl } from '@/components/Speech';
@@ -31,6 +31,7 @@ import {
 import { speak } from '@/lib/speech';
 import { examsFor, examAttemptStats } from '@/lib/exams';
 import type { VocabularyItem } from '@/lib/types';
+import { useResolvedReduceMotion as useReducedMotion } from '@/lib/theme';
 
 type Phase = 'setup' | 'session' | 'summary';
 type Focus = 'priority' | 'due' | 'new';
@@ -251,7 +252,7 @@ export default function ReviewPage() {
       )}
 
       {phase === 'setup' && examStats.length > 0 && (
-        <aside className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-white p-4 shadow-card" aria-label="Resultados dos simulados">
+        <aside className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-surface p-4 shadow-card" aria-label="Resultados dos simulados">
           <div className="flex min-w-[240px] items-center gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sun-soft text-sun-ink"><GraduationCap size={20} /></span>
             <div>
@@ -317,7 +318,7 @@ export default function ReviewPage() {
                       disabled={disabled}
                       onClick={() => setFocus(id)}
                       aria-pressed={focus === id}
-                      className={`rounded-full px-4 py-2 text-xs font-extrabold transition disabled:cursor-not-allowed disabled:opacity-40 ${focus === id ? 'bg-ink text-white' : 'border border-line bg-white text-muted hover:text-ink'}`}
+                      className={`rounded-full px-4 py-2 text-xs font-extrabold transition disabled:cursor-not-allowed disabled:opacity-40 ${focus === id ? 'bg-brand text-white' : 'border border-line bg-surface text-muted hover:text-ink'}`}
                     >
                       {focusLabels[id]}
                     </button>
@@ -332,7 +333,7 @@ export default function ReviewPage() {
                     type="button"
                     onClick={() => setSessionSize(size)}
                     aria-pressed={sessionSize === size}
-                    className={`h-10 w-12 rounded-2xl text-sm font-black transition ${sessionSize === size ? 'bg-sun text-ink shadow-sm' : 'border border-line bg-white text-muted hover:text-ink'}`}
+                    className={`h-10 w-12 rounded-2xl text-sm font-black transition ${sessionSize === size ? 'bg-sun text-onsun shadow-sm' : 'border border-line bg-surface text-muted hover:text-ink'}`}
                   >
                     {size}
                   </button>
@@ -382,7 +383,7 @@ export default function ReviewPage() {
                   <button
                     type="button"
                     onClick={() => speak(currentItem.term, { rate: 0.95, lang: language.locale })}
-                    className="mx-auto mt-5 flex h-24 w-24 items-center justify-center rounded-full bg-sun text-ink shadow transition hover:scale-105 focus:outline-none focus-visible:ring-4 focus-visible:ring-sun/50"
+                    className="mx-auto mt-5 flex h-24 w-24 items-center justify-center rounded-full bg-sun text-onsun shadow transition hover:scale-105 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/40"
                     aria-label="Ouvir a palavra"
                   >
                     <Volume2 size={40} />
@@ -400,7 +401,7 @@ export default function ReviewPage() {
                         type="button"
                         disabled={busy}
                         onClick={() => answerChoice(option)}
-                        className="rounded-2xl border border-line bg-white px-4 py-3 text-sm font-bold transition hover:-translate-y-0.5 hover:border-sun hover:shadow disabled:opacity-50"
+                        className="rounded-2xl border border-line bg-surface px-4 py-3 text-sm font-bold transition hover:-translate-y-0.5 hover:border-sun hover:shadow disabled:opacity-50"
                       >
                         {option}
                       </button>
@@ -463,7 +464,7 @@ export default function ReviewPage() {
             </div>
             <p className="mt-3 text-xs font-bold text-muted">Precisão: {accuracy}%</p>
             {consolidated.length > 0 && (
-              <div className="mt-5 rounded-2xl border border-line bg-white p-4 text-left">
+              <div className="mt-5 rounded-2xl border border-line bg-surface p-4 text-left">
                 <p className="text-xs font-extrabold uppercase tracking-wide text-muted">Palavras para consolidar</p>
                 <ul className="mt-2 divide-y divide-line">
                   {consolidated.map((entry) => (

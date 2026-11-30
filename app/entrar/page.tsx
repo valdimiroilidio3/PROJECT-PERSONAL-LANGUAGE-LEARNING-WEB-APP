@@ -84,7 +84,7 @@ export default function EntrarPage() {
       <PageHeader eyebrow="Conta opcional" title={mode === 'sign-in' ? 'Entrar' : 'Criar conta'} description="A conta só serve para sincronizar o teu progresso entre dispositivos. A app continua a funcionar sem ela." />
 
       {probe === 'probing' && (
-        <p role="status" className="rounded-2xl border border-line bg-white p-6 text-center text-sm font-bold text-muted">A preparar…</p>
+        <p role="status" className="rounded-2xl border border-line bg-surface p-6 text-center text-sm font-bold text-muted">A preparar…</p>
       )}
 
       {probe === 'unavailable' && (
@@ -98,8 +98,8 @@ export default function EntrarPage() {
       {probe === 'available' && (
         <form onSubmit={submit} className="card space-y-4">
           <div className="flex rounded-full border border-line bg-cream p-1 text-xs font-extrabold" role="tablist" aria-label="Entrar ou criar conta">
-            <button type="button" role="tab" aria-selected={mode === 'sign-in'} onClick={() => setMode('sign-in')} className={`flex-1 rounded-full py-2 transition ${mode === 'sign-in' ? 'bg-white text-ink shadow-sm' : 'text-muted'}`}>Entrar</button>
-            <button type="button" role="tab" aria-selected={mode === 'sign-up'} onClick={() => setMode('sign-up')} className={`flex-1 rounded-full py-2 transition ${mode === 'sign-up' ? 'bg-white text-ink shadow-sm' : 'text-muted'}`}>Criar conta</button>
+            <button type="button" role="tab" aria-selected={mode === 'sign-in'} onClick={() => setMode('sign-in')} className={`flex-1 rounded-full py-2 transition ${mode === 'sign-in' ? 'bg-surface text-ink shadow-sm' : 'text-muted'}`}>Entrar</button>
+            <button type="button" role="tab" aria-selected={mode === 'sign-up'} onClick={() => setMode('sign-up')} className={`flex-1 rounded-full py-2 transition ${mode === 'sign-up' ? 'bg-surface text-ink shadow-sm' : 'text-muted'}`}>Criar conta</button>
           </div>
 
           {mode === 'sign-up' && (

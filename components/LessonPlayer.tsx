@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { motion, useAnimation, useReducedMotion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, CheckCircle2, Heart, RotateCcw, Star, Trophy, X } from 'lucide-react';
+import { AnimatePresence, motion, useAnimation } from 'framer-motion';
+import { ArrowLeft, ArrowRight, CheckCircle2, Flame, Heart, RotateCcw, Star, Trophy, X } from 'lucide-react';
 import { useApp } from './AppContext';
 import { Mascot } from './Mascot';
 import { SpeakControl } from './Speech';
@@ -13,10 +13,12 @@ import { ProgressBar, Tag } from './ui';
 import { MultipleChoiceOptions } from './MultipleChoiceOptions';
 import { Confetti, CountUp, popIn } from './effects';
 import { levelLabel } from '@/lib/languages';
+import { buildEvents, calculateStreak } from '@/lib/analytics';
 import { buildJourney, starsFor } from '@/lib/journey';
 import { lessonsFor } from '@/lib/content';
 import { correctAnswerOf, isExerciseCorrect, accuracyPercent, type SubmittedAnswer } from '@/lib/scoring';
 import type { Exercise, Lesson, LessonMistake } from '@/lib/types';
+import { useResolvedReduceMotion as useReducedMotion } from '@/lib/theme';
 
 interface Feedback {
   correct: boolean;
@@ -60,7 +62,8 @@ function additionalExample(lesson: Lesson, exercise: Exercise | undefined): stri
 }
 
 export function LessonPlayer({ lesson }: { lesson: Lesson }) {
-  const { language, recordAttempt, completeLesson, storageMode, completions, profile } = useApp();
+  const { language, recordAttempt, completeLesson, storageMode, completions, profile, attempts } = useApp();
+  const streakDays = useMemo(() => calculateStreak(buildEvents(completions, attempts)), [completions, attempts]);
   const [phase, setPhase] = useState<'intro' | 'playing' | 'summary'>('intro');
   const [index, setIndex] = useState(0);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -334,7 +337,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
               priority
               className="h-32 w-full object-cover object-[50%_28%] sm:h-44"
             />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-ink/55 via-ink/10 to-transparent" aria-hidden />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-panel/55 via-panel/10 to-transparent" aria-hidden />
           </div>
           <div className="mt-6 rounded-3xl bg-cream p-5">
             <p className="text-xs font-extrabold uppercase tracking-wider text-muted">Objetivo da lição</p>
@@ -440,6 +443,9 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
       <div className="mx-auto max-w-2xl">
         <div className="card relative overflow-hidden text-center">
           {summary.xp > 0 && <Confetti mode="rain" />}
+          {summary.xp > 0 && !reduceMotion && (
+            <motion.div aria-hidden className="pointer-events-none absolute left-1/2 top-20 h-52 w-52 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgb(139_92_246/0.4),transparent_68%)] blur-2xl" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: [0, 1, 0.75], scale: [0.6, 1.15, 1] }} transition={{ duration: 1.1, ease: 'easeOut' }} />
+          )}
           <motion.div animate={!reduceMotion && summary.xp > 0 ? { y: [0, -16, 0] } : { y: 0 }} transition={{ duration: 0.65, repeat: summary.xp > 0 ? 2 : 0, ease: 'easeOut' }}>
             <Mascot className="mx-auto h-32 w-32" mood={summary.xp > 0 ? 'celebrate' : 'happy'} />
           </motion.div>
@@ -465,6 +471,11 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
               </div>
             );
           })()}
+          {streakDays > 0 && (
+            <p className="mx-auto mt-4 inline-flex items-center gap-1.5 rounded-full bg-danger-soft px-4 py-1.5 text-xs font-extrabold text-danger" role="status">
+              <Flame size={14} aria-hidden /> Streak de {streakDays} {streakDays === 1 ? 'dia' : 'dias'} consecutivos
+            </p>
+          )}
           <div className="mt-6 grid grid-cols-3 gap-3">
             <div className="rounded-2xl bg-sun-soft p-4"><p className="text-2xl font-black"><CountUp value={summary.xp} /></p><p className="text-xs font-bold text-muted">XP recebido</p></div>
             <div className="rounded-2xl bg-success-soft p-4"><p className="text-2xl font-black"><CountUp value={accuracyPercent(summary.correct, summary.total)} />%</p><p className="text-xs font-bold text-muted">acerto</p></div>
@@ -477,10 +488,16 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
             </div>
           )}
           {summary.xp === 0 && <p className="mt-4 rounded-2xl bg-cream p-3 text-xs text-muted">Esta lição já tinha sido concluída, por isso não atribui XP duplicado.</p>}
-          <div className="mt-7 flex flex-col gap-2 sm:flex-row">
+          <p className="mx-auto mt-5 max-w-xs text-[11px] leading-snug text-muted">
+            O vocabulário desta lição foi guardado no teu caderno — volta na revisão no momento certo.
+          </p>
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <Link href="/learn" className="btn-primary flex-1">Voltar ao percurso</Link>
             <Link href="/review" className="btn-ghost flex-1">Rever vocabulário</Link>
           </div>
+          <Link href="/" className="mt-4 inline-flex min-h-[32px] items-center text-xs font-extrabold text-brand-ink hover:underline">
+            Ver o progresso das missões de hoje
+          </Link>
         </div>
 
         <section className="card mt-5 text-left">
@@ -497,7 +514,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
                   </div>
                   <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={skill.correct} aria-valuemin={0} aria-valuemax={skill.total} aria-label={`Precisão em ${skill.label}`}>
                     <motion.div
-                      className={`h-full rounded-full ${skill.correct === skill.total ? 'bg-success' : 'bg-sun'}`}
+                      className={`h-full rounded-full ${skill.correct === skill.total ? 'bg-success' : 'bg-brand'}`}
                       initial={{ width: 0 }}
                       animate={{ width: `${percent}%` }}
                       transition={reduceMotion ? { duration: 0 } : { duration: 0.7, delay: 0.3 + index * 0.09, ease: 'easeOut' }}
@@ -543,7 +560,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   return (
     <div className="mx-auto max-w-2xl">
       <div className="mb-5 flex items-center gap-4">
-        <Link href="/learn" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-white hover:bg-cream" aria-label="Sair da lição"><X size={17} /></Link>
+        <Link href="/learn" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface hover:bg-cream" aria-label="Sair da lição"><X size={17} /></Link>
         <div className="flex-1"><ProgressBar value={index} max={lesson.exercises.length} label="Progresso da lição" /></div>
         <motion.div key={hearts} className="flex items-center gap-1 text-sm font-extrabold" aria-label={`${hearts} corações restantes`} initial={reduceMotion ? false : { scale: 1.45 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 15 }}>
           {[0, 1, 2].map((value) => <Heart key={value} size={18} className={value < hearts ? 'fill-danger text-danger' : 'text-line'} />)}
@@ -552,7 +569,15 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
       <p className="mb-3 text-xs font-extrabold uppercase tracking-wider text-muted" aria-live="polite">Exercício {index + 1} de {lesson.exercises.length}</p>
 
       <motion.div animate={cardControls}>
-      <motion.div key={exercise.id} initial={reduceMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="card relative">
+      <AnimatePresence mode="wait" initial={false}>
+      <motion.div
+        key={exercise.id}
+        initial={reduceMotion ? false : { opacity: 0, x: 28 }}
+        animate={{ opacity: 1, x: 0 }}
+        exit={reduceMotion ? undefined : { opacity: 0, x: -26, transition: { duration: 0.18 } }}
+        transition={{ duration: 0.26, ease: 'easeOut' }}
+        className="card relative"
+      >
         <h1 ref={headingRef} tabIndex={-1} className="text-xl font-black leading-snug outline-none">{exercise.prompt}</h1>
 
         {exercise.type === 'listening' && language.speech && (
@@ -586,14 +611,14 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
             <div className="flex min-h-14 flex-wrap items-center gap-2 rounded-2xl border border-dashed border-line bg-cream p-3">
               {order.length === 0 && <span className="text-xs text-muted">Toca nas palavras para montar a frase…</span>}
               {order.map((wordIndex) => (
-                <button key={wordIndex} type="button" disabled={!!feedback} onClick={() => setOrder((previous) => previous.filter((value) => value !== wordIndex))} className="rounded-xl border border-line bg-white px-3 py-3 text-sm font-bold">
+                <button key={wordIndex} type="button" disabled={!!feedback} onClick={() => setOrder((previous) => previous.filter((value) => value !== wordIndex))} className="rounded-xl border border-line bg-surface px-3 py-3 text-sm font-bold">
                   {exercise.words[wordIndex]}
                 </button>
               ))}
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               {shuffledWords.map(({ word, i }) => (
-                <button key={i} type="button" disabled={!!feedback || order.includes(i)} onClick={() => setOrder((previous) => [...previous, i])} className="rounded-2xl border border-line bg-white px-4 py-3 text-sm font-bold transition hover:border-ink/40 disabled:opacity-40">
+                <button key={i} type="button" disabled={!!feedback || order.includes(i)} onClick={() => setOrder((previous) => [...previous, i])} className="rounded-2xl border border-line bg-surface px-4 py-3 text-sm font-bold transition hover:border-ink/40 disabled:opacity-40">
                   {word}
                 </button>
               ))}
@@ -608,7 +633,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
               {exercise.pairs.map((pair) => {
                 const matched = matches[pair.term];
                 return (
-                  <button key={pair.term} type="button" disabled={!!feedback || !!matched} onClick={() => setSelectedEnglish(pair.term)} className={`mb-2 w-full rounded-2xl border px-4 py-3 text-left text-sm font-bold transition ${selectedEnglish === pair.term ? 'border-ink bg-sun-soft' : matched ? 'border-success bg-success-soft' : 'border-line bg-white hover:border-ink/30'}`}>
+                  <button key={pair.term} type="button" disabled={!!feedback || !!matched} onClick={() => setSelectedEnglish(pair.term)} className={`mb-2 w-full rounded-2xl border px-4 py-3 text-left text-sm font-bold transition ${selectedEnglish === pair.term ? 'border-brand/50 bg-brand-soft' : matched ? 'border-success bg-success-soft' : 'border-line bg-surface hover:border-ink/30'}`}>
                     {pair.term}
                   </button>
                 );
@@ -621,7 +646,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
                   if (!selectedEnglish) return;
                   setMatches((previous) => ({ ...previous, [selectedEnglish]: pair.translation }));
                   setSelectedEnglish(null);
-                }} className="mb-2 w-full rounded-2xl border border-line bg-white px-4 py-3 text-left text-sm font-bold transition hover:border-ink/30">
+                }} className="mb-2 w-full rounded-2xl border border-line bg-surface px-4 py-3 text-left text-sm font-bold transition hover:border-ink/30">
                   {pair.translation}
                 </button>
               ))}
@@ -702,6 +727,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
           </p>
         )}
       </motion.div>
+      </AnimatePresence>
       </motion.div>
 
       <div className="mt-4 flex items-center justify-between text-xs text-muted">

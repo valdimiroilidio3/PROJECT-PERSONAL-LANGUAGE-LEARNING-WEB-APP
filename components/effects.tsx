@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { animate, motion, useReducedMotion } from 'framer-motion';
+import { animate, motion } from 'framer-motion';
+import { DURATION, EASE, SPRING, fadeUpItem } from '@/lib/motion';
+import { useResolvedReduceMotion as useReducedMotion } from '@/lib/theme';
 
 const CONFETTI_COLORS = ['#FFE500', '#3FA66B', '#E46B5A', '#8FBFE8', '#C9B8E8', '#20201D'];
 
@@ -17,6 +19,7 @@ interface ConfettiPiece {
   round: boolean;
   dx: number;
   dy: number;
+  burstDuration: number;
 }
 
 function makePieces(count: number): ConfettiPiece[] {
@@ -35,6 +38,7 @@ function makePieces(count: number): ConfettiPiece[] {
       round: Math.random() < 0.35,
       dx: Math.cos(angle) * distance,
       dy: Math.sin(angle) * distance - 30,
+      burstDuration: 0.9 + Math.random() * 0.45,
     };
   });
 }
@@ -65,7 +69,7 @@ export function Confetti({ mode = 'rain', count, className = '' }: { mode?: 'rai
               }}
               initial={{ y: -32, x: 0, opacity: 1, rotate: 0 }}
               animate={{ y: '60vh', x: piece.drift, opacity: [1, 1, 0.9, 0], rotate: piece.rotate }}
-              transition={{ duration: piece.duration, delay: piece.delay, ease: [0.2, 0.6, 0.45, 1] }}
+              transition={{ duration: piece.duration, delay: piece.delay, ease: EASE.out }}
             />
           ))
         : pieces.map((piece) => (
@@ -80,7 +84,7 @@ export function Confetti({ mode = 'rain', count, className = '' }: { mode?: 'rai
               }}
               initial={{ x: 0, y: 0, opacity: 1, scale: 1, rotate: 0 }}
               animate={{ x: piece.dx, y: piece.dy + 90, opacity: 0, scale: 0.6, rotate: piece.rotate }}
-              transition={{ duration: 0.9 + Math.random() * 0.45, delay: piece.delay * 0.4, ease: 'easeOut' }}
+              transition={{ duration: piece.burstDuration, delay: piece.delay * 0.4, ease: 'easeOut' }}
             />
           ))}
     </div>
@@ -113,7 +117,7 @@ export function popIn(delay = 0) {
   return {
     initial: { scale: 0.4, opacity: 0, rotate: -8 },
     animate: { scale: 1, opacity: 1, rotate: 0 },
-    transition: { type: 'spring' as const, stiffness: 320, damping: 16, delay },
+    transition: { ...SPRING.pop, delay },
   };
 }
 
@@ -122,10 +126,7 @@ const staggerContainer = {
   show: { transition: { staggerChildren: 0.05 } },
 };
 
-const staggerItem = {
-  hidden: { opacity: 0, y: 14 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.3, ease: 'easeOut' as const } },
-};
+const staggerItem: typeof fadeUpItem = fadeUpItem;
 
 /** Entrada suave em cascata para listas e grelhas — respeita prefers-reduced-motion. */
 export function Stagger({ className = '', children }: { className?: string; children: ReactNode }) {
@@ -154,7 +155,7 @@ export function FadeUp({ delay = 0, className = '', children }: { delay?: number
   const reduceMotion = useReducedMotion();
   if (reduceMotion) return <div className={className}>{children}</div>;
   return (
-    <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay, ease: 'easeOut' }} className={className}>
+    <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: DURATION.slow, delay, ease: EASE.out }} className={className}>
       {children}
     </motion.div>
   );

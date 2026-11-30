@@ -118,7 +118,7 @@ export default function PracticePage() {
             priority
             className="h-44 w-full object-cover object-[50%_38%] sm:h-56"
           />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-ink/75 via-ink/30 to-transparent" aria-hidden />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-panel/75 via-panel/30 to-transparent" aria-hidden />
           <div className="pointer-events-none absolute inset-0 flex flex-col justify-center p-5 sm:p-7">
             <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-sun">Cenas da vida real</p>
             <p className="mt-1 max-w-[260px] text-lg font-black leading-snug text-white sm:max-w-xs sm:text-2xl">O Nori interpreta quem está do outro lado da cena.</p>

@@ -99,7 +99,7 @@ export default function VocabularyPage() {
         </div>
         <div className="no-scrollbar flex gap-2 overflow-x-auto">
           {([['all', 'Todas'], ['new', 'Novas'], ['learning', 'Em aprendizagem'], ['consolidating', 'A consolidar'], ['mastered', 'Dominadas'], ['review', 'A rever']] as const).map(([id, label]) => (
-            <button key={id} type="button" onClick={() => setFilter(id)} className={`shrink-0 rounded-full px-3 py-2 text-xs font-extrabold ${filter === id ? 'bg-ink text-white' : 'border border-line bg-white text-muted'}`} aria-pressed={filter === id}>{label}</button>
+            <button key={id} type="button" onClick={() => setFilter(id)} className={`shrink-0 rounded-full px-3 py-2 text-xs font-extrabold ${filter === id ? 'bg-brand text-white' : 'border border-line bg-surface text-muted'}`} aria-pressed={filter === id}>{label}</button>
           ))}
         </div>
       </div>
