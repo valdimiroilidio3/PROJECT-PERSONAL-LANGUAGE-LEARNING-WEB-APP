@@ -36,7 +36,7 @@ Evidência: `validation/lesson-summary.png`, `validation/browser-validation.log`
 - Com a rede do browser desligada **depois de carregar a aplicação**, a lição `greetings` foi concluída normalmente e não foi feito qualquer pedido a hosts externos.
 - Ao voltar a ligar a rede, `/progress` mostrou a lição guardada — a persistência em `IndexedDB` funciona na prática.
 - `/api/tutor` reporta `{"modes":[]}` e a interface mostra “Sem modelo configurado. O modo offline funciona sempre.” O tutor offline respondeu em inglês com tradução em português europeu e sugestões, sem chamadas externas. Evidência: `validation/tutor-offline.png`.
-- Limitação: não existe service worker; um recarregamento **a frio sem rede** ainda depende dos ficheiros já descarregados. O modo offline-first verificado cobre o uso da aplicação já carregada e a persistência local, não uma PWA instalável.
+- Limitação: não existe service worker; um recarregamento **a frio sem rede** ainda depende dos ficheiros já descarregados. O modo offline-first verificado cobre o uso da aplicação já carregada e a persistência local, não uma PWA instalável. *(Superado por “PWA e modo offline — 26 nov 2026” no fim do relatório: a limitação foi removida do README e o SW passou a existir.)*
 
 ## Publicação na Vercel
 
@@ -1141,3 +1141,30 @@ Fase dedicada a endurecer a sincronização sem a reconstruir: tombstones de eli
 4. `resetAll` preserva tombstones de propósito (propagação de eliminações); outros dispositivos ressuscitam dados não eliminados via as próprias sincronizações (comportamento esperado da união).
 5. Conflito de preferências do perfil resolve para o dispositivo atual (reportado).
 6. Sem verificação física Android/iPhone; pendentes de `sentence`/`listening` intocados.
+
+## PWA e modo offline — 26 nov 2026 (EM ABERTO — sem verificação em browser)
+
+**Ambiente desta verificação: sem browser.** Esta sandbox não tem Chromium/Playwright/Puppeteer instalado (e instalar o runtime de um browser externo está fora do alcance da rede permitida). Nada abaixo deve ser lido como um aval em browser real.
+
+### O que foi implementado
+- `public/sw.js` — service worker escrito à mão (sem dependências novas; a abordagem mais simples compatível com Next 15 + App Router: um ficheiro público servido com `Service-Worker-Allowed: /` e `Cache-Control: max-age=0, must-revalidate`). Pré-cache da casca: `/`, todas as rotas principais (`/learn`, `/practice`, `/tutor`, `/vocabulary`, `/review`, `/progress`, `/exames`, `/settings`, `/onboarding`), `/manifest.webmanifest`, ícones, `/favicon.ico` e as 8 imagens de `public/images/` (obrigatório para a casca, tolerante a falha só para ícones/imagens). Runtime: `/_next/static/*` cache-first; navegações network-first com fallback para cache e, em último recurso, `/offline.html` (página PT autónoma, sem assets externos). `/api/*` (snapshot, auth, tutor) **nunca** fica em cache — `network-only`; offline devolve `503` JSON `{ error, offline: true }`, que o cliente de sync apresenta como mensagem PT clara. Caches versionados `lumio-*-v1`; na ativação, caches `lumio-*` de versões anteriores são apagadas.
+- `public/sw-classifier.js` (+ `.d.ts`) — todo o critério de cache vive em funções puras (`classifyRequest`, `staleCacheNames`), importáveis pelo SW (via `importScripts`) e pelos testes.
+- `components/pwa/PwaManager.tsx` — regista o SW **apenas em produção**; indicador discreto de estado online/offline (`role="status"`, com texto e ícone); aviso “Nova versão do Lumio pronta” com “Atualizar agora” (mensagem `SKIP_WAITING`; o SW ativa e `controllerchange` recarrega — **nunca** sozinho a meio de uma lição). Montado no `AppShell`.
+- `next.config.mjs` — headers para `/sw.js`, `/sw-classifier.js`, `/offline.html`.
+- O SW não toca em IndexedDB, localStorage nem nos dados do utilizador.
+
+### O que foi verificado (sem browser)
+- `npm run typecheck` ✔ · `npm run lint` ✔ 0 · **`npm test` → 375/375 (60 ficheiros)** ✔ — incluindo os 16 novos testes de `tests/sw-classifier.test.ts`: classificação de pedidos (`/_next/static`→cache-first; navegação→network-first; `/api/snapshot`, `/api/auth/*`, `/api/tutor`→network-only; outra origem→passthrough; não-GET→network-only; assets públicos→cache-first), limpeza de caches antigas na ativação (mock de `caches`), e o fluxo do handler fetch com mocks de rede/cache (navegação offline devolve `offline.html` ou a página guardada; `/api/tutor` offline devolve 503 JSON; conteúdo de `/_next/static` servido sem rede; resposta de navegação online guardada para uso offline).
+- `npm run build` ✔ 16/16 rotas · `npm start`: `/sw.js` 200 com `Service-Worker-Allowed: /`, `Content-Type: application/javascript` e `max-age=0, must-revalidate`; `/sw-classifier.js` 200; `/offline.html` 200; `/manifest.webmanifest` JSON válido; `/`, `/learn`, `/onboarding` 200.
+
+### O que NÃO foi verificado (e tem de ser, antes de dar a PWA por concluída)
+1. Recarregamento a frio sem rede (DevTools → Offline) com a app e a lição já visitadas — **não executado**.
+2. `/api/tutor` e `/api/snapshot` offline em browser — deve falhar controlado, sem erros de consola não tratados — **não executado**.
+3. Lição concluída offline e visível em `/progress` após reconectar — **não executado**.
+4. Instalabilidade (manifest + SW ativo) e screenshots em `validation/` — **não executado**.
+5. iPhone/Android físico — mantém-se pendente desde a FASE anterior.
+6. Ativação real de uma versão nova do SW em browser (banner → “Atualizar agora”) — **não executado**.
+
+### Notas
+- XP incoerente `greetings` (`xp: 20` no conteúdo vs. 25 atribuídos numa execução perfeita por `calculateLessonXp`) — reportado; **não corrigido** conforme instruído.
+- O README declara “350 unit/integration tests” mas a suíte real era 359 e é agora **375** — reportado; **não corrigido** conforme instruído (contadores fora do âmbito deste PR).
