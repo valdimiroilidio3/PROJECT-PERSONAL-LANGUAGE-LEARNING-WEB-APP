@@ -91,6 +91,61 @@ body {
   transform-origin: 50% 100%;
 }
 
+/* FASE 8 — introdução cinematográfica: ambiente e vida da mascote.
+   Tudo transform/opacity; tudo desativado por prefers-reduced-motion (regra global acima). */
+@keyframes nori-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+.nori-float {
+  animation: nori-float 4.6s ease-in-out infinite;
+}
+
+@keyframes nori-tilt {
+  0%, 100% { transform: rotate(-1.4deg); }
+  50% { transform: rotate(1.7deg); }
+}
+.nori-tilt {
+  transform-box: fill-box;
+  transform-origin: 50% 88%;
+  animation: nori-tilt 7.4s ease-in-out infinite;
+}
+
+@keyframes nori-blink {
+  0%, 91.5%, 100% { transform: scaleY(1); }
+  94.5% { transform: scaleY(0.08); }
+}
+.nori-blink {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: nori-blink 4.9s ease-in-out infinite;
+}
+
+@keyframes intro-drift-a {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  33% { transform: translate3d(3%, -4%, 0) scale(1.06); }
+  66% { transform: translate3d(-2%, 2%, 0) scale(0.96); }
+}
+@keyframes intro-drift-b {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-4%, 3%, 0) scale(1.08); }
+}
+@keyframes intro-drift-c {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(2%, -5%, 0); }
+}
+.intro-drift-a { animation: intro-drift-a 16s ease-in-out infinite; }
+.intro-drift-b { animation: intro-drift-b 19s ease-in-out infinite; }
+.intro-drift-c { animation: intro-drift-c 13s ease-in-out infinite; }
+
+@keyframes intro-chip-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-12px) rotate(1.6deg); }
+}
+.intro-chip-float { animation: intro-chip-float 5.6s ease-in-out infinite; }
+.intro-chip-float-late { animation: intro-chip-float 6.8s ease-in-out 1.1s infinite; }
+.intro-chip-float-slow { animation: intro-chip-float 7.6s ease-in-out 0.6s infinite; }
+
 @keyframes progress-shine {
   0% { transform: translateX(-100%); }
   55%, 100% { transform: translateX(100%); }

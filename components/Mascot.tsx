@@ -1,10 +1,13 @@
 'use client';
 
 /** Nori, the original Lumio mascot: a small lantern-like learning robot. */
-export function Mascot({ className = 'h-28 w-28', mood = 'happy' }: { className?: string; mood?: 'happy' | 'wink' | 'celebrate' }) {
+export function Mascot({ className = 'h-28 w-28', mood = 'happy', lively = false }: { className?: string; mood?: 'happy' | 'wink' | 'celebrate'; /** Ativa flutuação, inclinação ocasional e pestanejar (intro). Desligado por omissão e sob reduced-motion. */ lively?: boolean }) {
   // 'celebrate' já tem a animação própria do chamador; o repouso ganha
   // uma respiração quase impercetível (desligada em movimento reduzido).
-  const breathe = mood === 'celebrate' ? '' : ' nori-breathe';
+  const breathe = mood === 'celebrate' ? '' : lively ? ' nori-float' : ' nori-breathe';
+  const tilt = lively ? ' nori-tilt' : '';
+  // Pestanejar só com os dois olhos abertos — no mood 'wink' o olho já é uma curva.
+  const blink = lively && mood !== 'wink' ? 'nori-blink' : undefined;
   return (
     <svg viewBox="0 0 220 220" className={className + breathe} role="img" aria-label="Nori, o robô tutor do Lumio">
       <defs>
@@ -22,6 +25,7 @@ export function Mascot({ className = 'h-28 w-28', mood = 'happy' }: { className?
         </filter>
       </defs>
 
+      <g className={tilt || undefined}>
       {/* antenna with a leaf */}
       <path d="M110 45 C108 30 112 22 124 14" fill="none" stroke="#20201D" strokeWidth="6" strokeLinecap="round" />
       <path d="M123 15 C138 6 151 12 148 25 C137 30 126 27 123 15Z" fill="#7DBE73" stroke="#20201D" strokeWidth="3" />
@@ -37,19 +41,21 @@ export function Mascot({ className = 'h-28 w-28', mood = 'happy' }: { className?
         <rect x="55" y="66" width="110" height="88" rx="38" fill="url(#nori-screen)" />
         <path d="M64 79 C77 68 96 66 110 68" fill="none" stroke="#FFFFFF" strokeOpacity="0.22" strokeWidth="5" strokeLinecap="round" />
 
-        {mood === 'wink' ? (
-          <>
-            <ellipse cx="88" cy="100" rx="10" ry="15" fill="#FFFDF4" />
-            <path d="M121 101 C128 94 140 94 146 101" fill="none" stroke="#FFFDF4" strokeWidth="5" strokeLinecap="round" />
-          </>
-        ) : (
-          <>
-            <ellipse cx="88" cy="100" rx="10" ry="15" fill="#FFFDF4" />
-            <ellipse cx="132" cy="100" rx="10" ry="15" fill="#FFFDF4" />
-          </>
-        )}
-        <circle cx="90" cy="105" r="3" fill="#20201D" opacity="0.75" />
-        <circle cx="134" cy="105" r="3" fill="#20201D" opacity="0.75" />
+        <g className={blink}>
+          {mood === 'wink' ? (
+            <>
+              <ellipse cx="88" cy="100" rx="10" ry="15" fill="#FFFDF4" />
+              <path d="M121 101 C128 94 140 94 146 101" fill="none" stroke="#FFFDF4" strokeWidth="5" strokeLinecap="round" />
+            </>
+          ) : (
+            <>
+              <ellipse cx="88" cy="100" rx="10" ry="15" fill="#FFFDF4" />
+              <ellipse cx="132" cy="100" rx="10" ry="15" fill="#FFFDF4" />
+            </>
+          )}
+          <circle cx="90" cy="105" r="3" fill="#20201D" opacity="0.75" />
+          <circle cx="134" cy="105" r="3" fill="#20201D" opacity="0.75" />
+        </g>
         <path
           d={mood === 'celebrate' ? 'M95 126 C104 139 121 139 130 126' : 'M99 124 C108 132 118 132 126 124'}
           fill="none"
@@ -71,6 +77,7 @@ export function Mascot({ className = 'h-28 w-28', mood = 'happy' }: { className?
           <circle cx="190" cy="58" r="4" fill="#7DBE73" />
         </>
       )}
+      </g>
     </svg>
   );
 }
