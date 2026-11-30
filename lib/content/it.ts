@@ -63,7 +63,7 @@ export const itLessons = [
         { term: 'tre', translation: 'três' },
       ], 'Associa cada número ao seu valor.'),
       translate('Traduz: “São duas horas.”', ['Sono le due'], 'Depois da uma hora, usa-se “sono le”.'),
-      read('Ciao, mi chiamo Mia. Ho due fratelli e una sorella. È l’una.', 'Quantos irmãos tem a Mia?', ['Tre', 'Due', 'Uno'], 1, 'O texto diz “due fratelli”.'),
+      read('Ciao, mi chiamo Mia. Ho due fratelli e una sorella. È l’una.', 'Quantos irmãos e irmãs tem a Mia no total?', ['Tre', 'Due', 'Uno'], 0, 'O texto diz “due fratelli e una sorella” — três no total.'),
     ],
     'it',
   ),

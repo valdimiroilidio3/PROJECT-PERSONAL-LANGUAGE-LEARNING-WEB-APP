@@ -63,7 +63,7 @@ export const frLessons = [
         { term: 'trois', translation: 'três' },
       ], 'Associa cada número ao seu valor.'),
       translate('Traduz: “São duas horas.”', ['Il est deux heures'], 'Depois da uma hora, usa-se “heures” no plural.'),
-      read('Bonjour, je m’appelle Léa. J’ai deux frères et une sœur. Il est une heure.', 'Quantos irmãos tem a Léa?', ['Três', 'Dois', 'Um'], 1, 'O texto diz “deux frères et une sœur” — dois irmãos.'),
+      read('Bonjour, je m’appelle Léa. J’ai deux frères et une sœur. Il est une heure.', 'Quantos irmãos e irmãs tem a Léa no total?', ['Três', 'Dois', 'Um'], 0, 'O texto diz “deux frères et une sœur” — três no total.'),
     ],
     'fr',
   ),

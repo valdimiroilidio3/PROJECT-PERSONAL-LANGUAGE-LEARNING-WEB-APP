@@ -18,6 +18,7 @@ import { Confetti, CountUp } from '@/components/effects';
 import { EmptyState, PageHeader, ProgressBar, Tag } from '@/components/ui';
 import { examsFor, parseExamScore, scoreExam, type ExamQuestion, type ExamScore, type ExamSection } from '@/lib/exams';
 import { speak, speechSynthesisSupported } from '@/lib/speech';
+import { seededShuffle } from '@/lib/shuffle';
 
 const SECTION_LABELS: Record<ExamSection, string> = {
   reading: 'A · Leitura',
@@ -296,22 +297,29 @@ export default function ExamesPage() {
                       </div>
                     )}
                     <div className="mt-3 grid gap-2">
-                      {question.options.map((option, index) => (
+                      {/* Ordem determinística por questão (anti-enviesamento de posição); a resposta guardada continua a ser o índice ORIGINAL. */}
+                      {seededShuffle(
+                        question.options.map((_, index) => index),
+                        question.id,
+                      ).map((originalIndex) => {
+                        const option = question.options[originalIndex];
+                        return (
                         <label
-                          key={index}
-                          className={`flex cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-bold transition ${answers[question.id] === index ? 'border-brand/50 bg-brand-soft' : 'border-line hover:border-ink/30'}`}
+                          key={originalIndex}
+                          className={`flex cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-bold transition ${answers[question.id] === originalIndex ? 'border-brand/50 bg-brand-soft' : 'border-line hover:border-ink/30'}`}
                         >
                           <input
                             type="radio"
                             name={question.id}
-                            value={index}
-                            checked={answers[question.id] === index}
-                            onChange={() => setAnswers((previous) => ({ ...previous, [question.id]: index }))}
+                            value={originalIndex}
+                            checked={answers[question.id] === originalIndex}
+                            onChange={() => setAnswers((previous) => ({ ...previous, [question.id]: originalIndex }))}
                             className="h-4 w-4 accent-ink"
                           />
                           {option}
                         </label>
-                      ))}
+                        );
+                      })}
                     </div>
                   </fieldset>
                 );

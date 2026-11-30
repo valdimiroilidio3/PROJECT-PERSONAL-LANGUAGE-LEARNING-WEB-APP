@@ -63,7 +63,7 @@ export const esLessons = [
         { term: 'tres', translation: 'três' },
       ], 'Associa cada número ao seu valor.'),
       translate('Traduz: “São duas horas.”', ['Son las dos'], 'Com horas depois da uma, usa-se “son las”.'),
-      read('Hola, me llamo Luis. Tengo tres hermanos y dos hermanas. Es la una.', 'Quantos irmãos tem o Luis?', ['Cinco', 'Três', 'Dois'], 0, 'O texto diz três irmãos e duas irmãs — cinco no total.'),
+      read('Hola, me llamo Luis. Tengo tres hermanos y dos hermanas. Es la una.', 'Quantos irmãos e irmãs tem o Luis no total?', ['Cinco', 'Três', 'Dois'], 0, 'O texto diz três irmãos e duas irmãs — cinco no total.'),
     ],
     'es',
   ),
@@ -89,7 +89,7 @@ export const esLessons = [
     [
       mc('O que significa “quiero”?', ['quero', 'como', 'tenho'], 0, '“Quiero” é a forma de “quero”.'),
       listen('Quiero un café y un pan, por favor.', 'O que a pessoa pediu?', ['Café e pão', 'Chá e queijo', 'Água e maçã'], 0, 'Ouviu-se “un café y un pan”.'),
-      translate('Traduz: “Eu quero água, por favor.”', ['Quiero agua, por favor', 'Quiero un agua, por favor'], '“Quiero agua, por favor” é a forma mais simples.'),
+      translate('Traduz: “Eu quero água, por favor.”', ['Quiero agua, por favor'], '“Quiero agua, por favor” é a forma mais simples.'),
       word(['quiero', 'un', 'café'], 'Quiero un café', 'O verbo vem antes do artigo.'),
       match([
         { term: 'pan', translation: 'pão' },

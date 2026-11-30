@@ -17,7 +17,7 @@ export const a1Lessons = [
         v('How are you?', 'Como estás?', 'How are you today?', 'Pergunta comum sobre o estado de alguém.'),
         v("I'm fine", 'Estou bem', "I'm fine, thank you.", 'Resposta curta e natural.'),
         v('thank you', 'obrigado', 'Thank you very much.', 'Mais formal do que “thanks”.'),
-        v('nice to meet you', 'prazer em conocê-lo', 'Nice to meet you, Sam.', 'Dito ao conhecer alguém.'),
+        v('nice to meet you', 'prazer em conhecê-lo', 'Nice to meet you, Sam.', 'Dito ao conhecer alguém.'),
         v('goodbye', 'adeus', 'Goodbye! See you tomorrow.', 'Despedida.'),
         v('My name is', 'O meu nome é', 'My name is Alex.', 'Apresentação simples.'),
       ],
@@ -113,7 +113,7 @@ export const a1Lessons = [
         'Atenção: “sister” é irmã e “brother” é irmão.',
       ),
       translate('Traduza: “O meu irmão é alto.”', ['My brother is tall', 'My brother is very tall'], 'O advérbio “very” é opcional; a estrutura é My brother + is + adjetivo.'),
-      fill('We ____ in Coimbra.', ['live', 'lives'], 'Com “we”, use “live” sem -s.', 'Nós moramos em Coimbra.'),
+      fill('We ____ in Coimbra.', ['live'], 'Com “we”, use “live” sem -s.', 'Nós moramos em Coimbra.'),
       read('My name is Mia. I have one brother and one sister. My brother is tall and my sister is kind. We live in Lisbon.', 'Quantos irmãos tem a Mia?', ['Two siblings', 'One sibling', 'Three siblings'], 0, 'O texto diz “one brother and one sister” — dois irmãos no total.'),
       word(['is', 'My', 'kind', 'sister'], 'My sister is kind', 'Possessivo + substantivo + verbo + adjetivo.'),
     ],
@@ -143,7 +143,7 @@ export const a1Lessons = [
     [
       mc('O que significa “I am hungry”?', ['Estou com sede', 'Estou com fome', 'Estou cansado'], 1, '“Hungry” é fome; “thirsty” é sede.'),
       listen('I would like a coffee and some bread.', 'O que a pessoa pediu?', ['Coffee and bread', 'Tea and cheese', 'Water and an apple'], 0, 'Ouviu-se “a coffee and some bread”.'),
-      translate('Traduza: “Eu gosto de maçãs.”', ['I like apples', 'I like apple'], 'Com um substantivo contável no plural, diga “I like apples”.'),
+      translate('Traduza: “Eu gosto de maçãs.”', ['I like apples'], 'Com um substantivo contável no plural, diga “I like apples”.'),
       word(['like', 'I', 'cheese', 'would', 'some'], 'I would like some cheese', '“I would like …” é uma forma educada de pedir.'),
       match(
         [
@@ -182,8 +182,8 @@ export const a1Lessons = [
     [
       dialogue(['Good afternoon! ____', 'A table for two, please.', 'Of course. Here is the menu.'], ['Can I help you?', 'How much is the bill?', 'Where do you live?'], 0, 'O empregado começa com “Can I help you?”.'),
       mc('Como pede a conta?', ['Can we have the bill?', 'Can we have the water?', 'Do you like the bill?'], 0, '“Can we have the bill?” é a forma padrão de pedir a conta.'),
-      sentence('Peça um chá de forma educada.', 'Use “I’ll have …”', ["I'll have tea, please", "I will have tea, please", 'I have tea'], '“I’ll have tea, please” soa natural num café.'),
-      fill('A table ____ two, please.', ['for', 'to', 'of'], 'Depois de “table”, use “for” para indicar o número de pessoas.'),
+      sentence('Peça um chá de forma educada.', 'Use “I’ll have …”', ["I'll have tea, please", "I will have tea, please"], '“I’ll have tea, please” soa natural num café.'),
+      fill('A table ____ two, please.', ['for'], 'Depois de “table”, use “for” para indicar o número de pessoas.'),
       translate('Traduza: “Quanto custa o bolo?”', ['How much is the cake?', 'How much does the cake cost?'], 'Ambas as formas são corretas; a primeira é mais comum.'),
       listen('Would you like coffee or tea?', 'O que o empregado perguntou?', ['Se quer café ou chá', 'Se quer a conta', 'Se quer um bolo'], 0, 'A pergunta oferece café ou chá: “coffee or tea”.'),
     ],
@@ -213,7 +213,7 @@ export const a1Lessons = [
     [
       mc('O que significa “I usually wake up at seven”?', ['Acordo sempre às sete', 'Normalmente acordo às sete', 'Nunca acordo às sete'], 1, '“Usually” indica algo frequente, mas não obrigatoriamente todos os dias.'),
       word(['study', 'I', 'English', 'every day'], 'I study English every day', 'Sujeito + verbo + objeto + expressão de frequência.'),
-      fill('I ____ drink coffee. (nunca)', ['never', 'usually'], '“Never” exprime frequência zero.'),
+      fill('I ____ drink coffee. (nunca)', ['never'], '“Never” exprime frequência zero.'),
       read('I wake up at six. I usually go to work by bus. At night, I study English and read a book. I never go to bed before eleven.', 'Quando é que a pessoa estuda?', ['De manhã', 'À tarde', 'À noite'], 2, 'O texto diz “At night, I study English”.'),
       translate('Traduza: “Às vezes como pão ao pequeno-almoço.”', ['Sometimes I eat bread for breakfast', 'I sometimes eat bread for breakfast'], '“Sometimes” pode ir no início ou antes do verbo.'),
       match(
@@ -262,7 +262,7 @@ export const a1Lessons = [
         ],
         'Palavras úteis para comprar roupa.',
       ),
-      fill('Can I ____ it on?', ['try', 'put', 'take'], 'A expressão é “try it on”.'),
+      fill('Can I ____ it on?', ['try'], 'A expressão é “try it on”.'),
       sentence('Pergunte se têm um tamanho maior.', 'Comece com “Do you have …”', ['Do you have a bigger size?'], 'A pergunta com “Do you have …” é a forma correta.'),
     ],
   ),
@@ -294,7 +294,7 @@ export const a1Lessons = [
       word(['left', 'Turn', 'the', 'at', 'corner'], 'Turn left at the corner', 'Ordem: verbo + direção + ponto de referência.'),
       read('The museum is opposite the park. From the station, go straight for five minutes and turn left. The museum is on your right, near the café.', 'Onde fica o museu?', ['Em frente ao parque', 'Ao lado da estação', 'Dentro do café'], 0, 'O texto afirma: “The museum is opposite the park.”'),
       translate('Traduza: “Com licença, onde fica a estação?”', ['Excuse me, where is the station?', 'Excuse me, where is the train station?'], '“Where is …?” é a pergunta básica para localização.'),
-      fill('The café is ____ the hotel. (em frente a)', ['opposite', 'near'], '“Opposite” significa exatamente em frente; “near” significa perto.'),
+      fill('The café is ____ the hotel. (em frente a)', ['opposite'], '“Opposite” significa exatamente em frente; “near” significa perto.'),
     ],
   ),
 
@@ -360,7 +360,7 @@ export const a1Lessons = [
     },
     [
       mc('Como se diz “está a chover”?', ['It is sunny', 'It is raining', 'It is cloudy'], 1, '“To rain” → “It is raining”.'),
-      fill('It is very ____ in July. (quente)', ['hot', 'cold'], 'Julho é quente: “hot”.'),
+      fill('It is very ____ in July. (quente)', ['hot'], 'Julho é quente: “hot”.'),
       read('In Coimbra, spring is mild and rainy. Summer is hot and sunny. I like autumn because it is quiet and cool.', 'Como é a primavera em Coimbra?', ['Quente e solarenga', 'Amena e chuvosa', 'Fria e ventosa'], 1, 'O texto diz “spring is mild and rainy”.'),
       translate('Traduza: “Hoje está vento.”', ["It's windy today", 'It is windy today'], 'Em inglês, usa-se “It is” para falar do tempo.'),
       word(['is', 'It', 'today', 'rainy'], 'It is rainy today', 'Estrutura: It + is + adjetivo + today.'),

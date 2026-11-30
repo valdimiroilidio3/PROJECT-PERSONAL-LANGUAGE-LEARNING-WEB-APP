@@ -63,7 +63,7 @@ export const deLessons = [
         { term: 'drei', translation: 'três' },
       ], 'Associa cada número ao seu valor.'),
       translate('Traduz: “São duas horas.”', ['Es ist zwei Uhr'], 'Em alemão, usa-se “es ist” para a hora.'),
-      read('Hallo, ich bin Mia. Ich habe zwei Brüder und eine Schwester. Es ist eine Uhr.', 'Quantos irmãos tem a Mia?', ['Drei', 'Zwei', 'Eins'], 1, 'O texto diz “zwei Brüder”.'),
+      read('Hallo, ich bin Mia. Ich habe zwei Brüder und eine Schwester. Es ist eine Uhr.', 'Quantos irmãos e irmãs tem a Mia no total?', ['Drei', 'Zwei', 'Eins'], 0, 'O texto diz “zwei Brüder und eine Schwester” — três no total.'),
     ],
     'de',
   ),

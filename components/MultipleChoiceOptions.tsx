@@ -1,7 +1,9 @@
 'use client';
 
+import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { CheckCircle2, X } from 'lucide-react';
+import { seededShuffle } from '@/lib/shuffle';
 
 /**
  * Opções de escolha única partilhadas pela lição (LessonPlayer) e por /mistakes.
@@ -26,9 +28,12 @@ export interface MultipleChoiceOptionsProps {
 
 export function MultipleChoiceOptions({ options, chosen, correctAnswer, onSubmit }: MultipleChoiceOptionsProps) {
   const answered = chosen !== null;
+  // Ordem de exibição determinística por conjunto de opções — remove o enviesamento
+  // de posição herdado do conteúdo (muitas questões autoradas tinham a correta em A/B).
+  const displayOptions = useMemo(() => seededShuffle(options, options.join('|')), [options]);
   return (
     <div className="mt-5 space-y-2">
-      {options.map((option, optionIndex) => {
+      {displayOptions.map((option, optionIndex) => {
         const right = answered && option === correctAnswer;
         const wrongChosen = answered && option === chosen && option !== correctAnswer;
         return (
