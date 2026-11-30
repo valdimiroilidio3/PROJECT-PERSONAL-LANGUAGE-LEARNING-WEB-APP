@@ -5,7 +5,7 @@ import { scenarioOpening } from '../lib/tutor/offline';
 import { languages } from '../lib/languages';
 import type { LanguageId } from '../lib/types';
 
-const packs: LanguageId[] = ['en', 'es', 'nl', 'fr', 'de', 'it', 'javascript', 'python'];
+const packs: LanguageId[] = ['en', 'es', 'nl', 'fr', 'de', 'it', 'sv', 'nb', 'javascript', 'python'];
 
 describe('catálogo de conteúdo por pacote', () => {
   it('cada pacote tem pelo menos 3 lições', () => {
@@ -22,7 +22,7 @@ describe('catálogo de conteúdo por pacote', () => {
   });
 
   it('os novos cenários têm palavras-chave e modelos com o mesmo comprimento dos prompts', () => {
-    const newScenarioIds = ['es-cafe', 'nl-winkel', 'fr-restaurant', 'de-bahnhof', 'it-mercato', 'js-arrays', 'py-ciclos', 'en-networking', 'es-entrevista', 'nl-sollicitatie', 'fr-entretien', 'de-vorstellungsgespraech', 'it-colloquio'];
+    const newScenarioIds = ['es-cafe', 'nl-winkel', 'fr-restaurant', 'de-bahnhof', 'it-mercato', 'js-arrays', 'py-ciclos', 'en-networking', 'es-entrevista', 'nl-sollicitatie', 'fr-entretien', 'de-vorstellungsgespraech', 'it-colloquio', 'sv-presentera', 'sv-kafe', 'nb-presentere', 'nb-kafe'];
     for (const id of newScenarioIds) {
       const all = packs.flatMap((pack) => scenariosFor(pack));
       const scenario = all.find((item) => item.id === id);
@@ -36,7 +36,7 @@ describe('catálogo de conteúdo por pacote', () => {
   });
 
   it('cada cenário novo tem personagem e abertura do tutor em personagem', () => {
-    const newScenarioIds = ['es-cafe', 'nl-winkel', 'fr-restaurant', 'de-bahnhof', 'it-mercato', 'js-arrays', 'py-ciclos', 'en-networking', 'es-entrevista', 'nl-sollicitatie', 'fr-entretien', 'de-vorstellungsgespraech', 'it-colloquio'];
+    const newScenarioIds = ['es-cafe', 'nl-winkel', 'fr-restaurant', 'de-bahnhof', 'it-mercato', 'js-arrays', 'py-ciclos', 'en-networking', 'es-entrevista', 'nl-sollicitatie', 'fr-entretien', 'de-vorstellungsgespraech', 'it-colloquio', 'sv-presentera', 'sv-kafe', 'nb-presentere', 'nb-kafe'];
     for (const id of newScenarioIds) {
       const character = characterFor(id);
       expect(character.name.length).toBeGreaterThan(0);
@@ -54,6 +54,32 @@ describe('catálogo de conteúdo por pacote', () => {
       'nl-winkelen': 'nl',
       'fr-restaurant': 'fr',
       'de-einkauf': 'de',
+      'es-viajes': 'es',
+      'es-compras': 'es',
+      'nl-klok': 'nl',
+      'nl-familie': 'nl',
+      'fr-achats': 'fr',
+      'fr-la-ville': 'fr',
+      'de-uhrzeit': 'de',
+      'de-familie': 'de',
+      'it-spesa': 'it',
+      'it-citta': 'it',
+      'sv-halsningar': 'sv',
+      'sv-nummer': 'sv',
+      'sv-mat': 'sv',
+      'sv-familj': 'sv',
+      'nb-hilsener': 'nb',
+      'nb-tall': 'nb',
+      'nb-mat': 'nb',
+      'nb-familie': 'nb',
+      'sv-arbete': 'sv',
+      'sv-planer': 'sv',
+      'sv-asikter': 'sv',
+      'nb-arbeid': 'nb',
+      'nb-planer': 'nb',
+      'nb-meninger': 'nb',
+      'sv-exam-skyltar': 'sv',
+      'nb-exam-skilt': 'nb',
       'it-ristorante': 'it',
       'js-arrays': 'javascript',
       'py-ciclos': 'python',

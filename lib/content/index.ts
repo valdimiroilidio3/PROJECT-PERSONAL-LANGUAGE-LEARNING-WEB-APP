@@ -7,6 +7,8 @@ import { nlLessons } from './nl';
 import { frLessons } from './fr';
 import { deLessons } from './de';
 import { itLessons } from './it';
+import { svLessons } from './sv';
+import { nbLessons } from './nb';
 import { javascriptLessons } from './javascript';
 import { pythonLessons } from './python';
 import { examPrepLessons } from './examprep';
@@ -20,6 +22,8 @@ const packs: Record<LanguageId, Lesson[]> = {
   fr: [...frLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'fr')],
   de: [...deLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'de')],
   it: [...itLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'it')],
+  sv: [...svLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'sv')],
+  nb: [...nbLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'nb')],
   javascript: [...javascriptLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'javascript')],
   python: [...pythonLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'python')],
 };

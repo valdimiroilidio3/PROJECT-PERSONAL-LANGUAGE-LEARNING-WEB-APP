@@ -40,13 +40,14 @@ npm start
 | `npm start` | Serves the production build |
 | `npm run typecheck` | Strict TypeScript check with no emit |
 | `npm run lint` | ESLint over `app`, `components`, `lib` and `tests` |
-| `npm test` | Runs 214 unit/integration tests (scoring, XP, analytics, SRS, backup, IndexedDB, full lesson flow, language packs, progress isolation, gamification, weekly and monthly routines, voice ranking, tutor fluency and characters, visual life, content catalogue, sample exams, achievements, the intro splash, the full onboarding flow and the cloud sync routes/rules) |
+| `npm test` | Runs 350 unit/integration tests (scoring, XP, analytics, SRS, backup, IndexedDB, full lesson flow, language packs, progress isolation, gamification, weekly and monthly routines, voice ranking, tutor fluency and characters, visual life, content catalogue, sample exams, achievements, the intro splash, the full onboarding flow and the cloud sync routes/rules) |
 
 ## What is included
 
-- **Eight learning packs, 46 lessons total**, all authored as validated structured data with real questions, Portuguese explanations and examples:
+- **Ten learning packs, 72 lessons total**, all authored as validated structured data with real questions, Portuguese explanations and examples:
   - English — 17 lessons (A1→B1), the full original curriculum plus an exam-style reading/formal-email drill
-  - Spanish — 5 lessons, Dutch — 4, French — 4, German — 4, Italian — 4 (each with a new A2 exam-format drill: notices, announcements and formal register)
+  - Spanish — 7 lessons, Dutch — 6, French — 6, German — 6, Italian — 6 (each with an A2 exam-format drill: notices, announcements and formal register — plus two extra A1 lessons each: travel/directions/family/time/shopping themes)
+  - Swedish — 8 lessons (4 A1 + 3 A2/B1 + 1 A2 exam drill), Norwegian — 8 lessons (same profile); both now carry practice scenarios and in-character tutor dialogues, A1–A2 sample exams and an A2 exam-style drill, but still lack human review by a fluent speaker
   - JavaScript — 4 lessons, Python — 4 lessons (an L3 code-reading exam drill each)
   - Programming packs use `L1/L2/L3` difficulty labels instead of inventing CEFR levels and have no fake listening/audio exercises.
 - **Progress isolation**: completions, attempts, vocabulary and tutor sessions are tagged with the language id; switching packs never mixes statistics. Backups contain every pack and validate the new fields.
@@ -74,7 +75,7 @@ npm start
 - **Original illustrations** (Nori's journey for onboarding and OpenGraph, the league podium, the habit garden, Nori at the café counter for practice, Nori at his reading nook for review/empty states, Nori on the summit for progress, Nori on the path for learn and Nori at the chalkboard for lesson intros) were commissioned for Lumio and live in `public/images/`. The mascot remains an inline SVG; no borrowed characters or assets.
 - **Motion feedback**: confetti on correct answers and lesson/practice/review completions, counted-up XP, staggered entrances on grids (practice scenarios), fade-up section entrances, shimmer on progress bars and spring-pop achievement badges — all respecting `prefers-reduced-motion`. Illustrated empty states (review, vocabulary) keep no-data screens friendly instead of blank.
 - **Backup**: export/import validated JSON and reset with explicit confirmation.
-- **Sample exams (“Simulados”)**: original mock exams at `/exames` — A1 for English, Spanish, Dutch, French, German and Italian (10 questions, 10 minutes), plus A2 for English and Spanish (15 questions, 15 minutes, reading 6 / listening 5 / vocabulary 4). Reading questions share a passage, listening uses the system voice (replayable) and vocabulary checks exam-register terms; strict timer with automatic submission, per-section scoring, indicative pass mark of 60%, XP (1 per correct answer + 10 pass bonus) and confetti on approval. Every question is original, not taken from any official exam; results are indicative only and never certify anything. Attempts are stored as regular practice attempts. En/ES learners get an A1–A2 level picker; programming packs get an honest empty state instead of a fake exam.
+- **Sample exams (“Simulados”)**: original mock exams at `/exames` — A1 for English, Spanish, Dutch, French, German, Italian, Swedish and Norwegian (10 questions, 10 minutes), plus A2 for English, Spanish, Swedish and Norwegian (15 questions, 15 minutes, reading 6 / listening 5 / vocabulary 4). Reading questions share a passage, listening uses the system voice (replayable) and vocabulary checks exam-register terms; strict timer with automatic submission, per-section scoring, indicative pass mark of 60%, XP (1 per correct answer + 10 pass bonus) and confetti on approval. Every question is original, not taken from any official exam; results are indicative only and never certify anything. Attempts are stored as regular practice attempts. En/ES/Sv/Nb learners get an A1–A2 level picker; programming packs get an honest empty state instead of a fake exam.
 - **Responsive UI**: desktop sidebar and mobile bottom navigation, accessible focus states, reduced-motion support, loading/empty/error states.
 
 ## Routes
@@ -90,7 +91,7 @@ npm start
 | `/tutor` | Offline-first AI conversation interface |
 | `/vocabulary` | Personal word notebook with the five-state evidence-based status (Nova / Em aprendizagem / A consolidar / Dominada / A rever) and filters by status |
 | `/review` | Smart Learning sessions: prioritised spaced-repetition queue from real evidence, recognition/recall/translation/listening card types, immediate feedback with explanations, end-of-session consolidation round for misses, configurable session length (5/10/15) and a verify-first persistence flow |
-| `/exames` | Sample A1 (all natural packs) and A2 (English, Spanish) exams with timer, per-section scoring and indicative results |
+| `/exames` | Sample A1 (all eight natural packs) and A2 (English, Spanish, Swedish, Norwegian) exams with timer, per-section scoring and indicative results |
 | `/progress` | Analytics and achievements, including the “Onde estás a tropeçar” panel: error buckets classified from real attempts (vocabulário, tradução, ordem das palavras, compreensão auditiva, leitura) with minimum evidence thresholds and concrete recommendations |
 | `/settings` | Learning preferences (language, level, goal, support locale, daily target), privacy note and optional account sync — no technical backup/delete/voice sections are exposed |
 

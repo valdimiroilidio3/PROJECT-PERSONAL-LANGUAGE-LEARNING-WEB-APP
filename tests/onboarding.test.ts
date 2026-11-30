@@ -38,7 +38,7 @@ describe('onboarding — lógica pura e tipos', () => {
   });
 
   it('firstLessonFor devolve a primeira lição real de cada pacote', () => {
-    for (const id of ['en', 'es', 'nl', 'fr', 'de', 'it', 'javascript', 'python'] as LanguageId[]) {
+    for (const id of ['en', 'es', 'nl', 'fr', 'de', 'it', 'sv', 'nb', 'javascript', 'python'] as LanguageId[]) {
       const first = firstLessonFor(id);
       const expected = lessonsFor(id)[0];
       expect(first.id).toBe(expected.id);

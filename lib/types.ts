@@ -5,6 +5,8 @@ export type LanguageId =
   | 'fr'
   | 'de'
   | 'it'
+  | 'sv'
+  | 'nb'
   | 'javascript'
   | 'python';
 

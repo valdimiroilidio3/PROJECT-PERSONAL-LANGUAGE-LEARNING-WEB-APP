@@ -84,6 +84,31 @@ const scripts: Record<string, { lines: string[]; translations: string[]; followU
   },
 };
 
+
+
+const extraScriptsSvNb: Record<string, { lines: string[]; translations: string[]; followUps: string[] }> = {
+  'sv-presentera': {
+    lines: ['Hej! Jag heter Nori. Vad heter du?', 'Trevligt att träffas. Varifrån kommer du?', 'Vad kul. Vad gillar du att göra?', 'Bra! Berätta något du vill öva på.'],
+    translations: ['Olá! Sou o Nori. Como te chamas?', 'Prazer em conhecer-te. De onde és?', 'Que bem! O que gostas de fazer?', 'Ótimo! Diz-me algo que queiras praticar.'],
+    followUps: ['Jag heter Ana.', 'Jag kommer från Portugal.', 'Jag gillar att läsa.', 'Jag vill öva på att prata.'],
+  },
+  'sv-kafe': {
+    lines: ['Hej och välkommen! Vad vill du ha?', 'Bra val. Vill du ha något att äta?', 'Varsågod. Var det bra så?', 'Tack! Välkommen tillbaka!'],
+    translations: ['Olá e bem-vindo! O que queres?', 'Boa escolha. Queres algo para comer?', 'Aqui tens. Estava tudo bem?', 'Obrigado! Bem-vindo de volta!'],
+    followUps: ['Jag vill ha en kaffe, tack.', 'En bulle också, tack.', 'Ja tack, det var bra.', 'Tack så mycket!'],
+  },
+  'nb-presentere': {
+    lines: ['Hei! Jeg heter Nori. Hva heter du?', 'Hyggelig å hilse på deg. Hvor kommer du fra?', 'Så hyggelig. Hva liker du å gjøre?', 'Bra! Fortell meg noe du vil øve på.'],
+    translations: ['Olá! Sou o Nori. Como te chamas?', 'Prazer em conhecer-te. De onde és?', 'Que bem! O que gostas de fazer?', 'Ótimo! Diz-me algo que queiras praticar.'],
+    followUps: ['Jeg heter Ana.', 'Jeg kommer fra Portugal.', 'Jeg liker å lese.', 'Jeg vil øve på å snakke.'],
+  },
+  'nb-kafe': {
+    lines: ['Hei og velkommen! Hva vil du ha?', 'Godt valg. Vil du ha noe å spise?', 'Vær så god. Var det alt?', 'Takk! Velkommen tilbake!'],
+    translations: ['Olá e bem-vindo! O que queres?', 'Boa escolha. Queres algo para comer?', 'Aqui tens. Era tudo?', 'Obrigado! Bem-vindo de volta!'],
+    followUps: ['Jeg vil ha en kaffe, takk.', 'En bolle også, takk.', 'Ja takk, det var alt.', 'Takk skal du ha!'],
+  },
+};
+
 const extraScripts: Record<string, { lines: string[]; translations: string[]; followUps: string[] }> = {
   'es-presentarse': {
     lines: ['¡Hola! Soy Nori. ¿Cómo te llamas?', 'Mucho gusto. ¿De dónde eres?', 'Qué bien. ¿Qué te gusta hacer?', 'Genial. Dime algo que quieras practicar.'],
@@ -180,6 +205,7 @@ const extraScripts: Record<string, { lines: string[]; translations: string[]; fo
     translations: ['Bom dia. Obrigado por estar presente. Apresente-se, por favor.', 'Porque quer trabalhar aqui?', 'Que experiência tem?', 'Obrigado. Entramos em contacto muito em breve.'],
     followUps: ['Mi chiamo Ana e vengo dal Portogallo.', 'Voglio imparare e crescere.', 'Ho lavorato due anni in un negozio.', 'Grazie per il suo tempo.'],
   },
+  ...extraScriptsSvNb,
 };
 
 const openersByLanguage: Record<LanguageId, Record<Personality, string>> = {
@@ -189,6 +215,8 @@ const openersByLanguage: Record<LanguageId, Record<Personality, string>> = {
   fr: { friendly: 'Super ! ', patient: 'Prends ton temps. ', formal: 'Merci. ' },
   de: { friendly: 'Super! ', patient: 'Kein Problem, nimm dir Zeit. ', formal: 'Danke. ' },
   it: { friendly: 'Ottimo! ', patient: 'Tranquillo, prenditi il tuo tempo. ', formal: 'Grazie. ' },
+  sv: { friendly: 'Vad bra! ', patient: 'Ta det lugnt, vi har tid. ', formal: 'Tack. ' },
+  nb: { friendly: 'Så bra! ', patient: 'Ta det med ro, vi har god tid. ', formal: 'Takk. ' },
   javascript: { friendly: 'Bom trabalho! ', patient: 'Sem pressa — vamos passo a passo. ', formal: 'Obrigado. ' },
   python: { friendly: 'Bom trabalho! ', patient: 'Sem pressa — vamos passo a passo. ', formal: 'Obrigado. ' },
 };
@@ -244,6 +272,8 @@ export function offlineReply({ languageId = 'en', scenarioId, personality, diffi
     fr: 'Essayons autrement. ',
     de: 'Versuchen wir es anders. ',
     it: 'Proviamo in un altro modo. ',
+    sv: 'Försök på ett annat sätt. ',
+    nb: 'Prøv på en annen måte. ',
     javascript: 'Vamos tentar outra abordagem. ',
     python: 'Vamos tentar outra abordagem. ',
   };
