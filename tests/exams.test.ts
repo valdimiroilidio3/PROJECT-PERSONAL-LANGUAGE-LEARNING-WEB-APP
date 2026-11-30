@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { EXAMS, examAttemptHistory, examAttemptStats, examFor, examsFor, parseExamScore, scoreExam } from '../lib/exams';
 import type { LanguageId } from '../lib/types';
 
-const naturalPacks: LanguageId[] = ['en', 'es', 'nl', 'fr', 'de', 'it'];
+const naturalPacks: LanguageId[] = ['en', 'es', 'nl', 'fr', 'de', 'it', 'sv', 'nb'];
+const a2Packs: LanguageId[] = ['en', 'es', 'sv', 'nb'];
 
 describe('simulados de proficiência', () => {
   it('existe um simulado A1 por língua natural, com 10 questões e 3 secções', () => {
@@ -21,9 +22,9 @@ describe('simulados de proficiência', () => {
     }
   });
 
-  it('inglês e espanhol têm também simulado A2 com 15 questões em 15 min', () => {
-    expect(EXAMS.length).toBe(naturalPacks.length + 2);
-    for (const id of ['en', 'es'] as LanguageId[]) {
+  it('inglês, espanhol, sueco e norueguês têm também simulado A2 com 15 questões em 15 min', () => {
+    expect(EXAMS.length).toBe(naturalPacks.length + a2Packs.length);
+    for (const id of a2Packs) {
       const exam = examFor(id, 'A2');
       expect(exam, `${id} A2`).toBeTruthy();
       expect(exam?.level).toBe('A2');
@@ -38,8 +39,9 @@ describe('simulados de proficiência', () => {
       expect(sections.get('listening')).toBe(5);
       expect(sections.get('vocabulary')).toBe(4);
     }
-    expect(examsFor('en').map((item) => item.level)).toEqual(['A1', 'A2']);
-    expect(examsFor('es').map((item) => item.level)).toEqual(['A1', 'A2']);
+    for (const id of a2Packs) {
+      expect(examsFor(id).map((item) => item.level)).toEqual(['A1', 'A2']);
+    }
     for (const id of ['nl', 'fr', 'de', 'it'] as LanguageId[]) {
       expect(examsFor(id).map((item) => item.level)).toEqual(['A1']);
       expect(examFor(id, 'A2')).toBeUndefined();

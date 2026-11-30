@@ -513,6 +513,240 @@ export const EXAMS: SampleExam[] = [
       },
     ],
   },
+  /* ------------------------------ Swedish A1 ----------------------------- */
+  {
+    id: 'sv-a1',
+    languageId: 'sv',
+    level: 'A1',
+    title: 'Simulado A1 · Svenska',
+    description: 'Läsning, lyssnande och ordförråd — nivå A1.',
+    durationMinutes: 10,
+    passPercent: 60,
+    questions: [
+      {
+        id: 'sv-a1-r1', section: 'reading', passage: 'Hej. Jag heter Sara. Jag kommer från Göteborg. Jag jobbar i en bokhandel. På lördagar går jag ofta på stranden eller på torget. Jag gillar ost och bröd.',
+        question: 'Var kommer Sara ifrån?', options: ['Stockholm', 'Göteborg', 'Malmö'], correctIndex: 1, explanation: 'O texto diz “Jag kommer från Göteborg”.',
+      },
+      {
+        id: 'sv-a1-r2', section: 'reading', passage: 'Hej. Jag heter Sara. Jag kommer från Göteborg. Jag jobbar i en bokhandel. På lördagar går jag ofta på stranden eller på torget. Jag gillar ost och bröd.',
+        question: 'Var jobbar Sara?', options: ['I en bokhandel', 'I en stormarknad', 'På ett kafé'], correctIndex: 0, explanation: 'O texto diz “Jag jobbar i en bokhandel”.',
+      },
+      {
+        id: 'sv-a1-r3', section: 'reading', passage: 'Hej. Jag heter Sara. Jag kommer från Göteborg. Jag jobbar i en bokhandel. På lördagar går jag ofta på stranden eller på torget. Jag gillar ost och bröd.',
+        question: 'Vad gör Sara på lördagar?', options: ['Tränar', 'Går på stranden eller torget', 'Går på bio'], correctIndex: 1, explanation: 'O texto diz “På lördagar går jag ofta på stranden eller på torget”.',
+      },
+      {
+        id: 'sv-a1-r4', section: 'reading', passage: 'Hej. Jag heter Sara. Jag kommer från Göteborg. Jag jobbar i en bokhandel. På lördagar går jag ofta på stranden eller på torget. Jag gillar ost och bröd.',
+        question: 'Vad gillar Sara?', options: ['Ost och bröd', 'Fisk och kött', 'Grönsaker'], correctIndex: 0, explanation: 'O texto diz “Jag gillar ost och bröd”.',
+      },
+      {
+        id: 'sv-a1-a1', section: 'listening', audioText: 'Mötet börjar klockan halv tre.',
+        question: 'När börjar mötet?', options: ['Klockan tre', 'Klockan halv tre', 'Klockan två'], correctIndex: 1, explanation: '“Klockan halv tre” = às duas e meia (em sueco, “halv tre” refere a hora que falta).',
+      },
+      {
+        id: 'sv-a1-a2', section: 'listening', audioText: 'Jag vill ha en kaffe med mjölk.',
+        question: 'Vad beställer kunden?', options: ['Kaffe med mjölk', 'Te', 'Espresso'], correctIndex: 0, explanation: 'Ouviu-se “en kaffe med mjölk”.',
+      },
+      {
+        id: 'sv-a1-a3', section: 'listening', audioText: 'Biblioteket stänger klockan sex.',
+        question: 'När stänger biblioteket?', options: ['Klockan fem', 'Klockan sex', 'Klockan sju'], correctIndex: 1, explanation: '“Klockan sex” = às seis.',
+      },
+      {
+        id: 'sv-a1-v1', section: 'vocabulary', question: 'Vilket ord betyder “obrigado”?', options: ['snälla', 'tack', 'gärna'], correctIndex: 1, explanation: '“Tack” = obrigado.',
+      },
+      {
+        id: 'sv-a1-v2', section: 'vocabulary', question: 'Välj rätt fråga: “_____ heter du?”', options: ['Varför', 'Vad', 'Hur'], correctIndex: 1, explanation: '“Vad heter du?” = Como te chamas?',
+      },
+      {
+        id: 'sv-a1-v3', section: 'vocabulary', question: 'Var kan du köpa en bok?', options: ['Hos slaktaren', 'I bokhandeln', 'Hos bagaren'], correctIndex: 1, explanation: 'Livros compram-se na livraria (bokhandeln).',
+      },
+    ],
+  },
+  /* ----------------------------- Norwegian A1 ----------------------------- */
+  {
+    id: 'nb-a1',
+    languageId: 'nb',
+    level: 'A1',
+    title: 'Simulado A1 · Norsk',
+    description: 'Leseforståelse, lytting og ordforråd — nivå A1.',
+    durationMinutes: 10,
+    passPercent: 60,
+    questions: [
+      {
+        id: 'nb-a1-r1', section: 'reading', passage: 'Hei. Jeg heter Sara. Jeg kommer fra Bergen. Jeg jobber i en bokhandel. På lørdager går jeg ofte på stranden eller på markedet. Jeg liker ost og brød.',
+        question: 'Hvor kommer Sara fra?', options: ['Oslo', 'Bergen', 'Trondheim'], correctIndex: 1, explanation: 'O texto diz “Jeg kommer fra Bergen”.',
+      },
+      {
+        id: 'nb-a1-r2', section: 'reading', passage: 'Hei. Jeg heter Sara. Jeg kommer fra Bergen. Jeg jobber i en bokhandel. På lørdager går jeg ofte på stranden eller på markedet. Jeg liker ost og brød.',
+        question: 'Hvor jobber Sara?', options: ['I en bokhandel', 'I en storbutikk', 'På en kafé'], correctIndex: 0, explanation: 'O texto diz “Jeg jobber i en bokhandel”.',
+      },
+      {
+        id: 'nb-a1-r3', section: 'reading', passage: 'Hei. Jeg heter Sara. Jeg kommer fra Bergen. Jeg jobber i en bokhandel. På lørdager går jeg ofte på stranden eller på markedet. Jeg liker ost og brød.',
+        question: 'Hva gjør Sara på lørdager?', options: ['Trener', 'Går på stranden eller markedet', 'Går på kino'], correctIndex: 1, explanation: 'O texto diz “På lørdager går jeg ofte på stranden eller på markedet”.',
+      },
+      {
+        id: 'nb-a1-r4', section: 'reading', passage: 'Hei. Jeg heter Sara. Jeg kommer fra Bergen. Jeg jobber i en bokhandel. På lørdager går jeg ofte på stranden eller på markedet. Jeg liker ost og brød.',
+        question: 'Hva liker Sara?', options: ['Ost og brød', 'Fisk og kjøtt', 'Grønnsaker'], correctIndex: 0, explanation: 'O texto diz “Jeg liker ost og brød”.',
+      },
+      {
+        id: 'nb-a1-a1', section: 'listening', audioText: 'Møtet begynner klokken halv tre.',
+        question: 'Når begynner møtet?', options: ['Klokken tre', 'Klokken halv tre', 'Klokken to'], correctIndex: 1, explanation: '“Klokken halv tre” = às duas e meia (em norueguês, “halv tre” refere a hora que falta).',
+      },
+      {
+        id: 'nb-a1-a2', section: 'listening', audioText: 'Jeg vil gjerne ha en kaffe med melk.',
+        question: 'Hva bestiller kunden?', options: ['Kaffe med melk', 'Te', 'Espresso'], correctIndex: 0, explanation: 'Ouviu-se “en kaffe med melk”.',
+      },
+      {
+        id: 'nb-a1-a3', section: 'listening', audioText: 'Biblioteket stenger klokken seks.',
+        question: 'Når stenger biblioteket?', options: ['Klokken fem', 'Klokken seks', 'Klokken sju'], correctIndex: 1, explanation: '“Klokken seks” = às seis.',
+      },
+      {
+        id: 'nb-a1-v1', section: 'vocabulary', question: 'Hvilket ord betyr “obrigado”?', options: ['vær så snill', 'takk', 'gjerne'], correctIndex: 1, explanation: '“Takk” = obrigado.',
+      },
+      {
+        id: 'nb-a1-v2', section: 'vocabulary', question: 'Velg riktig spørsmål: “_____ heter du?”', options: ['Hvorfor', 'Hva', 'Hvordan'], correctIndex: 1, explanation: '“Hva heter du?” = Como te chamas?',
+      },
+      {
+        id: 'nb-a1-v3', section: 'vocabulary', question: 'Hvor kan du kjøpe en bok?', options: ['Hos slakteren', 'I bokhandelen', 'Hos bakeren'], correctIndex: 1, explanation: 'Livros compram-se na livraria (bokhandelen).',
+      },
+    ],
+  },
+  /* ------------------------------ Swedish A2 ----------------------------- */
+  {
+    id: 'sv-a2',
+    languageId: 'sv',
+    level: 'A2',
+    title: 'Simulado A2 · Svenska',
+    description: 'Läsning, lyssnande, ordförråd och vardagssituationer — nivå A2.',
+    durationMinutes: 15,
+    passPercent: 60,
+    questions: [
+      {
+        id: 'sv-a2-r1', section: 'reading', passage: 'Hej Mark!\nJag ska åka till Stockholm nästa vecka för att hälsa på min syster. Vi ska äta middag på en ny restaurang på fredag och på lördag ska vi gå på museum. Vädret ser bra ut, så vi ska promenera längs vattnet. Jag är lite nervös eftersom jag inte har varit där förut. Vi hörs på söndag!\nKram, Lisa',
+        question: 'Vart ska Lisa åka nästa vecka?', options: ['Göteborg', 'Stockholm', 'Malmö'], correctIndex: 1, explanation: 'O texto diz “Jag ska åka till Stockholm”.',
+      },
+      {
+        id: 'sv-a2-r2', section: 'reading', passage: 'Hej Mark!\nJag ska åka till Stockholm nästa vecka för att hälsa på min syster. Vi ska äta middag på en ny restaurang på fredag och på lördag ska vi gå på museum. Vädret ser bra ut, så vi ska promenera längs vattnet. Jag är lite nervös eftersom jag inte har varit där förut. Vi hörs på söndag!\nKram, Lisa',
+        question: 'Varför åker hon dit?', options: ['För att hälsa på sin syster', 'För jobbet', 'För att gå på museum'], correctIndex: 0, explanation: 'O texto diz “för att hälsa på min syster”.',
+      },
+      {
+        id: 'sv-a2-r3', section: 'reading', passage: 'Hej Mark!\nJag ska åka till Stockholm nästa vecka för att hälsa på min syster. Vi ska äta middag på en ny restaurang på fredag och på lördag ska vi gå på museum. Vädret ser bra ut, så vi ska promenera längs vattnet. Jag är lite nervös eftersom jag inte har varit där förut. Vi hörs på söndag!\nKram, Lisa',
+        question: 'Vad ska de göra på fredag?', options: ['Gå på museum', 'Äta middag på restaurang', 'Promenera längs vattnet'], correctIndex: 1, explanation: 'O texto diz “Vi ska äta middag på en ny restaurang på fredag”.',
+      },
+      {
+        id: 'sv-a2-r4', section: 'reading', passage: 'Hej Mark!\nJag ska åka till Stockholm nästa vecka för att hälsa på min syster. Vi ska äta middag på en ny restaurang på fredag och på lördag ska vi gå på museum. Vädret ser bra ut, så vi ska promenera längs vattnet. Jag är lite nervös eftersom jag inte har varit där förut. Vi hörs på söndag!\nKram, Lisa',
+        question: 'Vad ska de göra längs vattnet?', options: ['Cykla', 'Promenera', 'Simma'], correctIndex: 1, explanation: 'O texto diz “vi ska promenera längs vattnet”.',
+      },
+      {
+        id: 'sv-a2-r5', section: 'reading', passage: 'Hej Mark!\nJag ska åka till Stockholm nästa vecka för att hälsa på min syster. Vi ska äta middag på en ny restaurang på fredag och på lördag ska vi gå på museum. Vädret ser bra ut, så vi ska promenera längs vattnet. Jag är lite nervös eftersom jag inte har varit där förut. Vi hörs på söndag!\nKram, Lisa',
+        question: 'Varför är Lisa lite nervös?', options: ['Hon är sjuk', 'Hon har inte varit där förut', 'Vädret är dåligt'], correctIndex: 1, explanation: 'O texto diz “jag inte har varit där förut”.',
+      },
+      {
+        id: 'sv-a2-r6', section: 'reading', passage: 'Hej Mark!\nJag ska åka till Stockholm nästa vecka för att hälsa på min syster. Vi ska äta middag på en ny restaurang på fredag och på lördag ska vi gå på museum. Vädret ser bra ut, så vi ska promenera längs vattnet. Jag är lite nervös eftersom jag inte har varit där förut. Vi hörs på söndag!\nKram, Lisa',
+        question: 'När ses de på telefon?', options: ['Söndag', 'Fredag', 'Lördag'], correctIndex: 0, explanation: 'O texto diz “Vi hörs på söndag”.',
+      },
+      {
+        id: 'sv-a2-a1', section: 'listening', audioText: 'Ursäkta, var ligger närmaste apotek? Det ligger i hörnet av Storgatan vid banken.',
+        question: 'Var ligger apoteket?', options: ['I hörnet av Storgatan, vid banken', 'Bakom stationen', 'I biblioteket'], correctIndex: 0, explanation: '“Det ligger i hörnet av Storgatan vid banken.”',
+      },
+      {
+        id: 'sv-a2-a2', section: 'listening', audioText: 'Biblioteket stänger på måndag på grund av helgdag. Det öppnar igen på tisdag klockan nio.',
+        question: 'När öppnar biblioteket igen?', options: ['Måndag klockan nio', 'Tisdag klockan nio', 'Söndag klockan tio'], correctIndex: 1, explanation: '“Det öppnar igen på tisdag klockan nio.”',
+      },
+      {
+        id: 'sv-a2-a3', section: 'listening', audioText: 'Jag brukar springa i parken innan frukost, men idag regnar det så jag stannar hemma.',
+        question: 'Varför stannar hon hemma idag?', options: ['Hon är trött', 'Parken är stängd', 'Det regnar'], correctIndex: 2, explanation: '“Idag regnar det så jag stannar hemma.”',
+      },
+      {
+        id: 'sv-a2-a4', section: 'listening', audioText: 'Vårt kvartersgym har en pool. Avgiften är tjugofem euro i månaden och alla klasser ingår.',
+        question: 'Hur mycket kostar avgiften?', options: ['Femton euro i månaden', 'Tjugofem euro i månaden', 'Femtio euro i månaden'], correctIndex: 1, explanation: '“Avgiften är tjugofem euro i månaden.”',
+      },
+      {
+        id: 'sv-a2-a5', section: 'listening', audioText: 'Kan du sänka musiken, tack? Jag pluggar till provet och kan inte koncentrera mig.',
+        question: 'Vad vill personen?', options: ['Att de sänker musiken', 'Låna anteckningar', 'Plugga tillsammans'], correctIndex: 0, explanation: '“Kan du sänka musiken, tack?”',
+      },
+      {
+        id: 'sv-a2-v1', section: 'vocabulary', question: 'Vilket ord betyder “compromisso”?', options: ['möte', 'frist', 'avtal'], correctIndex: 0, explanation: '“Möte” = reunião / compromisso.',
+      },
+      {
+        id: 'sv-a2-v2', section: 'vocabulary', question: 'Välj rätt frågeord: “_____ slutade du jobbet igår?”', options: ['Varför', 'När', 'Vem'], correctIndex: 1, explanation: 'Pergunta sobre tempo: “När slutade du jobbet?”',
+      },
+      {
+        id: 'sv-a2-v3', section: 'vocabulary', question: 'Vad är motsatsen till “dyrt”?', options: ['billigt', 'stort', 'långsamt'], correctIndex: 0, explanation: '“Billigt” = barato — oposto de dyrt.',
+      },
+      {
+        id: 'sv-a2-v4', section: 'vocabulary', question: 'Var kan du simma och träna?', options: ['I bageriet', 'I biblioteket', 'På gymmet'], correctIndex: 2, explanation: 'Ginásio (gymmet) com piscina (pool).',
+      },
+    ],
+  },
+  /* ----------------------------- Norwegian A2 ----------------------------- */
+  {
+    id: 'nb-a2',
+    languageId: 'nb',
+    level: 'A2',
+    title: 'Simulado A2 · Norsk',
+    description: 'Leseforståelse, lytting, ordforråd og hverdagssituasjoner — nivå A2.',
+    durationMinutes: 15,
+    passPercent: 60,
+    questions: [
+      {
+        id: 'nb-a2-r1', section: 'reading', passage: 'Hei Mark!\nJeg skal reise til Oslo neste uke for å besøke søsteren min. Vi skal spise middag på en ny restaurant på fredag, og på lørdag skal vi på museum. Været ser bra ut, så vi skal gå tur langs vannet. Jeg er litt nervøs fordi jeg ikke har vært der før. Vi snakkes på søndag!\nKlem, Lisa',
+        question: 'Hvor skal Lisa reise neste uke?', options: ['Bergen', 'Oslo', 'Trondheim'], correctIndex: 1, explanation: 'O texto diz “Jeg skal reise til Oslo”.',
+      },
+      {
+        id: 'nb-a2-r2', section: 'reading', passage: 'Hei Mark!\nJeg skal reise til Oslo neste uke for å besøke søsteren min. Vi skal spise middag på en ny restaurant på fredag, og på lørdag skal vi på museum. Været ser bra ut, så vi skal gå tur langs vannet. Jeg er litt nervøs fordi jeg ikke har vært der før. Vi snakkes på søndag!\nKlem, Lisa',
+        question: 'Hvorfor reiser hun dit?', options: ['For å besøke søsteren sin', 'For jobben', 'For å gå på museum'], correctIndex: 0, explanation: 'O texto diz “for å besøke søsteren min”.',
+      },
+      {
+        id: 'nb-a2-r3', section: 'reading', passage: 'Hei Mark!\nJeg skal reise til Oslo neste uke for å besøke søsteren min. Vi skal spise middag på en ny restaurant på fredag, og på lørdag skal vi på museum. Været ser bra ut, så vi skal gå tur langs vannet. Jeg er litt nervøs fordi jeg ikke har vært der før. Vi snakkes på søndag!\nKlem, Lisa',
+        question: 'Hva skal de gjøre på fredag?', options: ['Gå på museum', 'Spise middag på restaurant', 'Gå tur langs vannet'], correctIndex: 1, explanation: 'O texto diz “Vi skal spise middag på en ny restaurant på fredag”.',
+      },
+      {
+        id: 'nb-a2-r4', section: 'reading', passage: 'Hei Mark!\nJeg skal reise til Oslo neste uke for å besøke søsteren min. Vi skal spise middag på en ny restaurant på fredag, og på lørdag skal vi på museum. Været ser bra ut, så vi skal gå tur langs vannet. Jeg er litt nervøs fordi jeg ikke har vært der før. Vi snakkes på søndag!\nKlem, Lisa',
+        question: 'Hva skal de gjøre langs vannet?', options: ['Sykle', 'Gå tur', 'Svømme'], correctIndex: 1, explanation: 'O texto diz “vi skal gå tur langs vannet”.',
+      },
+      {
+        id: 'nb-a2-r5', section: 'reading', passage: 'Hei Mark!\nJeg skal reise til Oslo neste uke for å besøke søsteren min. Vi skal spise middag på en ny restaurant på fredag, og på lørdag skal vi på museum. Været ser bra ut, så vi skal gå tur langs vannet. Jeg er litt nervøs fordi jeg ikke har vært der før. Vi snakkes på søndag!\nKlem, Lisa',
+        question: 'Hvorfor er Lisa litt nervøs?', options: ['Hun er syk', 'Hun har ikke vært der før', 'Været er dårlig'], correctIndex: 1, explanation: 'O texto diz “jeg ikke har vært der før”.',
+      },
+      {
+        id: 'nb-a2-r6', section: 'reading', passage: 'Hei Mark!\nJeg skal reise til Oslo neste uke for å besøke søsteren min. Vi skal spise middag på en ny restaurant på fredag, og på lørdag skal vi på museum. Været ser bra ut, så vi skal gå tur langs vannet. Jeg er litt nervøs fordi jeg ikke har vært der før. Vi snakkes på søndag!\nKlem, Lisa',
+        question: 'Når skal de snakke sammen igjen?', options: ['Søndag', 'Fredag', 'Lørdag'], correctIndex: 0, explanation: 'O texto diz “Vi snakkes på søndag”.',
+      },
+      {
+        id: 'nb-a2-a1', section: 'listening', audioText: 'Unnskyld, hvor ligger nærmeste apotek? Det ligger i hjørnet av Storgata ved banken.',
+        question: 'Hvor ligger apoteket?', options: ['I hjørnet av Storgata, ved banken', 'Bak stasjonen', 'I biblioteket'], correctIndex: 0, explanation: '“Det ligger i hjørnet av Storgata ved banken.”',
+      },
+      {
+        id: 'nb-a2-a2', section: 'listening', audioText: 'Biblioteket stenger mandag på grunn av helligdag. Det åpner igjen på tirsdag klokken ni.',
+        question: 'Når åpner biblioteket igjen?', options: ['Mandag klokken ni', 'Tirsdag klokken ni', 'Søndag klokken ti'], correctIndex: 1, explanation: '“Det åpner igjen på tirsdag klokken ni.”',
+      },
+      {
+        id: 'nb-a2-a3', section: 'listening', audioText: 'Jeg pleier å løpe i parken før frokost, men i dag regner det så jeg blir hjemme.',
+        question: 'Hvorfor blir hun hjemme i dag?', options: ['Hun er trøtt', 'Parken er stengt', 'Det regner'], correctIndex: 2, explanation: '“I dag regner det så jeg blir hjemme.”',
+      },
+      {
+        id: 'nb-a2-a4', section: 'listening', audioText: 'Vår kvartersgym har basseng. Kontingenten er tjuefem euro i måneden og alle klasser er inkludert.',
+        question: 'Hvor mye koster kontingenten?', options: ['Femten euro i måneden', 'Tjuefem euro i måneden', 'Femti euro i måneden'], correctIndex: 1, explanation: '“Kontingenten er tjuefem euro i måneden.”',
+      },
+      {
+        id: 'nb-a2-a5', section: 'listening', audioText: 'Kan du skru ned musikken, takk? Jeg leser til prøven og klarer ikke å konsentrere meg.',
+        question: 'Hva vil personen?', options: ['At de skrur ned musikken', 'Låne notater', 'Lese sammen'], correctIndex: 0, explanation: '“Kan du skru ned musikken, takk?”',
+      },
+      {
+        id: 'nb-a2-v1', section: 'vocabulary', question: 'Hvilket ord betyr “compromisso”?', options: ['møte', 'frist', 'avtale'], correctIndex: 0, explanation: '“Møte” = reunião / compromisso.',
+      },
+      {
+        id: 'nb-a2-v2', section: 'vocabulary', question: 'Velg riktig spørreord: “_____ sluttet du på jobben i går?”', options: ['Hvorfor', 'Når', 'Hvem'], correctIndex: 1, explanation: 'Pergunta sobre tempo: “Når sluttet du på jobben?”',
+      },
+      {
+        id: 'nb-a2-v3', section: 'vocabulary', question: 'Hva er det motsatte av “dyrt”?', options: ['billig', 'stort', 'sakte'], correctIndex: 0, explanation: '“Billig” = barato — oposto de dyrt.',
+      },
+      {
+        id: 'nb-a2-v4', section: 'vocabulary', question: 'Hvor kan du svømme og trene?', options: ['På bakeriet', 'I biblioteket', 'På treningssenteret'], correctIndex: 2, explanation: 'Centro de treino (treningssenteret) com piscina (basseng).',
+      },
+    ],
+  },
 ];
 
 /** Todos os simulados disponíveis para a língua (A1 primeiro; A2 quando existe). */

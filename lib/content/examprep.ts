@@ -252,6 +252,88 @@ export const itExamLessons = [
   ),
 ];
 
+export const svExamLessons = [
+  createLesson(
+    {
+      id: 'sv-exam-skyltar',
+      title: 'Provet A2: skyltar och meddelanden',
+      subtitle: 'Compreender sinais e anúncios públicos em sueco',
+      objective: 'Compreender anúncios de comboios, autocarros e museus.',
+      level: 'A2',
+      category: 'Provas',
+      minutes: 8,
+      xp: 25,
+      vocabulary: [
+        v('annons', 'anúncio', 'Observera, ett viktigt meddelande.', 'Abertura de avisos públicos.'),
+        v('försenad', 'atrasado', 'Tåget är försenat med 30 minuter.', 'Estado de um serviço atrasado.'),
+        v('spår', 'via', 'Tåget går från spår 3.', 'Número da via na estação.'),
+        v('gratis', 'grátis', 'Inträdet är gratis på söndagar.', 'Ausência de custo.'),
+        v('stängt', 'fechado', 'Museet är stängt på måndagar.', 'Estado de espaços públicos.'),
+        v('från och med', 'a partir de', 'Från och med måndag är trafiken normal igen.', 'Início de uma mudança.'),
+      ],
+    },
+    [
+      listen('Observera, meddelande: tåget till Stockholm är försenat med trettio minuter.', 'Quanto atrasa o comboio?', ['Trinta minutos', 'Dez minutos', 'Uma hora'], 0, '“Försenat med trettio minuter” = trinta minutos de atraso.'),
+      read('Bästa resenärer,\npå grund av arbete kör inte buss 7 i helgen. Från och med måndag blir trafiken normal igen. Vi ber om ursäkt för besväret.', 'O que acontece este fim de semana?', ['O autocarro 7 não circula', 'O autocarro 7 é grátis', 'O autocarro 7 tem dez minutos de atraso'], 0, '“Kör inte buss 7 i helgen.”'),
+      read('Bästa resenärer,\npå grund av arbete kör inte buss 7 i helgen. Från och med måndag blir trafiken normal igen. Vi ber om ursäkt för besväret.', 'A partir de quando o serviço volta ao normal?', ['A partir de segunda-feira', 'A partir de domingo', 'A partir de sábado'], 0, '“Från och med måndag blir trafiken normal igen.”'),
+      mc('O que significa “stängt”?', ['Fechado', 'Atrasado', 'Grátis'], 0, '“Stängt” indica que o espaço está fechado.'),
+      fill('Museet är ____ på måndagar.', ['stängt'], '“Stängt” descreve o museu quando está fechado.', 'O museu está fechado à segunda-feira.'),
+      match(
+        [
+          { term: 'annons', translation: 'anúncio' },
+          { term: 'spår', translation: 'via' },
+          { term: 'försenad', translation: 'atrasado' },
+          { term: 'från och med', translation: 'a partir de' },
+        ],
+        'Vocabulário de transportes — leitura e audição do exame A2.',
+      ),
+      word(['går', 'tåget', 'från', 'spår', 'tre'], 'Tåget går från spår tre', 'A ordem é: sujeito + verbo + “från spår …”.'),
+    ],
+    'sv',
+  ),
+];
+
+export const nbExamLessons = [
+  createLesson(
+    {
+      id: 'nb-exam-skilt',
+      title: 'Prøven A2: skilt og meldinger',
+      subtitle: 'Compreender sinais e avisos públicos em norueguês',
+      objective: 'Compreender meldinger de comboios, autocarros e museus.',
+      level: 'A2',
+      category: 'Provas',
+      minutes: 8,
+      xp: 25,
+      vocabulary: [
+        v('melding', 'aviso / mensagem', 'Obs, en viktig melding.', 'Abertura de avisos públicos.'),
+        v('forsinket', 'atrasado', 'Toget er forsinket med 30 minutter.', 'Estado de um serviço atrasado.'),
+        v('spor', 'via', 'Toget går fra spor 3.', 'Número da via na estação.'),
+        v('gratis', 'grátis', 'Inngangen er gratis på søndager.', 'Ausência de custo.'),
+        v('stengt', 'fechado', 'Museet er stengt på mandager.', 'Estado de espaços públicos.'),
+        v('fra og med', 'a partir de', 'Fra og med mandag blir trafikken normal igjen.', 'Início de uma mudança.'),
+      ],
+    },
+    [
+      listen('Obs, melding: toget til Oslo er forsinket med tretti minutter.', 'Quanto atrasa o comboio?', ['Trinta minutos', 'Dez minutos', 'Uma hora'], 0, '“Forsinket med tretti minutter” = trinta minutos de atraso.'),
+      read('Kjære reisende,\npå grunn av arbeid kjører ikke buss 7 i helgen. Fra og med mandag blir trafikken normal igjen. Vi ber om unnskyldning for ulempen.', 'O que acontece este fim de semana?', ['O autocarro 7 não circula', 'O autocarro 7 é grátis', 'O autocarro 7 tem dez minutos de atraso'], 0, '“Kjører ikke buss 7 i helgen.”'),
+      read('Kjære reisende,\npå grunn av arbeid kjører ikke buss 7 i helgen. Fra og med mandag blir trafikken normal igjen. Vi ber om unnskyldning for ulempen.', 'A partir de quando o serviço volta ao normal?', ['A partir de segunda-feira', 'A partir de domingo', 'A partir de sábado'], 0, '“Fra og med mandag blir trafikken normal igjen.”'),
+      mc('O que significa “stengt”?', ['Fechado', 'Atrasado', 'Grátis'], 0, '“Stengt” indica que o espaço está fechado.'),
+      fill('Museet er ____ på mandager.', ['stengt'], '“Stengt” descreve o museu quando está fechado.', 'O museu está fechado à segunda-feira.'),
+      match(
+        [
+          { term: 'melding', translation: 'aviso' },
+          { term: 'spor', translation: 'via' },
+          { term: 'forsinket', translation: 'atrasado' },
+          { term: 'fra og med', translation: 'a partir de' },
+        ],
+        'Vocabulário de transportes — leitura e audição do exame A2.',
+      ),
+      word(['går', 'toget', 'fra', 'spor', 'tre'], 'Toget går fra spor tre', 'A ordem é: sujeito + verbo + “fra spor …”.'),
+    ],
+    'nb',
+  ),
+];
+
 export const javascriptExamLessons = [
   createLesson(
     {
@@ -341,6 +423,8 @@ export const examPrepLessons = [
   ...frExamLessons,
   ...deExamLessons,
   ...itExamLessons,
+  ...svExamLessons,
+  ...nbExamLessons,
   ...javascriptExamLessons,
   ...pythonExamLessons,
 ];
