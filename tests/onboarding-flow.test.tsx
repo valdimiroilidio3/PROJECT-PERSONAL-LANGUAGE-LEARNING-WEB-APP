@@ -40,7 +40,8 @@ async function waitForReady() {
 
 async function goToGoalStep() {
   fireEvent.click(await screen.findByRole('button', { name: /vamos começar/i }));
-  fireEvent.click(screen.getByRole('button', { name: /^continuar$/i })); // língua (inglês pré-selecionado)
+  // A saída da introdução é assíncrona (~240ms) — espera pelo ecrã de línguas.
+  fireEvent.click(await screen.findByRole('button', { name: /^continuar$/i })); // língua (inglês pré-selecionado)
 }
 
 describe('fluxo de onboarding (integração)', () => {
@@ -57,8 +58,9 @@ describe('fluxo de onboarding (integração)', () => {
     renderOnboarding();
     await waitForReady();
 
-    // welcome
+    // welcome — a saída cinematográfica é assíncrona; espera pelo ecrã de línguas
     fireEvent.click(await screen.findByRole('button', { name: /vamos começar/i }));
+    await screen.findByRole('button', { name: /inglês/i });
 
     // língua — inglês vem pré-selecionado; o botão continua ativo
     expect(screen.getByRole('button', { name: /inglês/i }).getAttribute('aria-pressed')).toBe('true');

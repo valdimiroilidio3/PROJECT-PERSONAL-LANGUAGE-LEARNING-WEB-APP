@@ -29,6 +29,7 @@ import { lessonsFor } from '@/lib/content';
 import { OnboardingProgress } from '@/components/onboarding/OnboardingProgress';
 import { SelectionCard, SelectionChip } from '@/components/onboarding/SelectionCard';
 import { PlanSummary } from '@/components/onboarding/PlanSummary';
+import { IntroHero } from '@/components/intro/IntroHero';
 import { useResolvedReduceMotion as useReducedMotion } from '@/lib/theme';
 
 const TOTAL_STEPS = ONBOARDING_STEPS.length;
@@ -141,24 +142,11 @@ export default function OnboardingPage() {
     );
   }
 
-  /* ------------------------------ Passo 1 — Boas-vindas ------------------------------ */
+  /* ------------------------------ Passo 1 — Boas-vindas (intro cinematográfica) ------------------------------ */
   if (draft.step === 'welcome') {
     return (
-      <div className="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center gap-6 py-10 text-center">
-        <motion.div
-          initial={reduceMotion ? false : { opacity: 0, scale: 0.7, y: 24 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 200, damping: 16 }}
-        >
-          <Mascot className="h-36 w-36 sm:h-44 sm:w-44" mood="happy" />
-        </motion.div>
-        <div>
-          <h1 className="text-3xl font-black leading-tight sm:text-4xl">Vamos aprender uma nova língua?</h1>
-          <p className="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-muted">Um pouco de prática todos os dias pode transformar a forma como comunicas.</p>
-        </div>
-        <button type="button" onClick={next} className="btn-primary w-full sm:w-auto">
-          Vamos começar <ArrowRight size={16} />
-        </button>
+      <div className="mx-auto flex min-h-[70vh] max-w-3xl flex-col items-center justify-center py-6 sm:py-10">
+        <IntroHero onBegin={next} />
       </div>
     );
   }
