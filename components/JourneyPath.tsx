@@ -12,6 +12,7 @@ import {
   isCheckpoint,
   nodeState,
   offsetFor,
+  packCompletions,
   starsFor,
   unitProgress,
   type JourneyNode,
@@ -19,6 +20,7 @@ import {
   type RoutePoint,
   type UnitAccent,
 } from '@/lib/journey';
+import { maxLessonXp } from '@/lib/scoring';
 import { ProgressBar } from '@/components/ui';
 import { Mascot } from '@/components/Mascot';
 import type { Lesson, LessonCompletion, LessonLevel } from '@/lib/types';
@@ -148,7 +150,7 @@ function JourneyNodeRow({
           {node.lesson.objective && (
             <span className="mt-1 line-clamp-2 text-[11px] leading-snug text-muted">{node.lesson.objective}</span>
           )}
-          <span className="mt-1.5 text-[10px] font-bold text-muted">{node.lesson.minutes} min · {node.lesson.xp} XP</span>
+          <span className="mt-1.5 text-[10px] font-bold text-muted">{node.lesson.minutes} min · {maxLessonXp()} XP</span>
           <span className="btn-primary mt-2 w-full !px-4 !py-1.5 text-[11px] shadow-lift group-active:translate-y-0.5 group-active:shadow-none">Começar</span>
         </span>
       ) : (
@@ -323,10 +325,12 @@ export function JourneyPath({
   celebrateUnitId?: string | null;
 }) {
   const reduceMotion = Boolean(useReducedMotion());
-  const completedIds = useMemo(() => completionIdSet(completions), [completions]);
+  // Conclusões fora do pack (outro idioma) nunca entram no percurso.
+  const packScoped = useMemo(() => packCompletions(completions, lessons), [completions, lessons]);
+  const completedIds = useMemo(() => completionIdSet(packScoped), [packScoped]);
   const completionByLesson = useMemo(
-    () => new Map(completions.map((item) => [item.lessonId, item])),
-    [completions],
+    () => new Map(packScoped.map((item) => [item.lessonId, item])),
+    [packScoped],
   );
   const journey = useMemo(() => buildJourney(lessons), [lessons]);
   const units = useMemo(
@@ -344,12 +348,12 @@ export function JourneyPath({
     for (const unit of journey) {
       for (const lesson of unit.lessons) unitByLesson.set(lesson.id, unit.id);
     }
-    for (const completion of completions) {
+    for (const completion of packScoped) {
       const unitId = unitByLesson.get(completion.lessonId);
       if (unitId) map.set(unitId, (map.get(unitId) ?? 0) + completion.xpAwarded);
     }
     return map;
-  }, [journey, completions]);
+  }, [journey, packScoped]);
   // Completed units start collapsed to keep long journeys navigable.
   const [collapsed, setCollapsed] = useState<Set<string>>(
     () => new Set(units.filter((unit) => unitStates.get(unit.id) === 'completed').map((unit) => unit.id)),

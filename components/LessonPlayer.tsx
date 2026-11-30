@@ -4,10 +4,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { AnimatePresence, motion, useAnimation } from 'framer-motion';
-import { ArrowLeft, ArrowRight, CheckCircle2, Flame, Heart, RotateCcw, Star, Trophy, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Flame, Heart, RotateCcw, Star, Trophy, VolumeX, X } from 'lucide-react';
 import { useApp } from './AppContext';
 import { Mascot } from './Mascot';
 import { SpeakControl } from './Speech';
+import { speechSynthesisSupported } from '@/lib/speech';
 import { clearLessonSession, loadLessonSession, saveLessonSession, type LessonSessionSnapshot } from '@/lib/lesson-session';
 import { ProgressBar, Tag } from './ui';
 import { MultipleChoiceOptions } from './MultipleChoiceOptions';
@@ -16,7 +17,7 @@ import { levelLabel } from '@/lib/languages';
 import { buildEvents, calculateStreak } from '@/lib/analytics';
 import { buildJourney, starsFor } from '@/lib/journey';
 import { lessonsFor } from '@/lib/content';
-import { correctAnswerOf, isExerciseCorrect, accuracyPercent, type SubmittedAnswer } from '@/lib/scoring';
+import { correctAnswerOf, isExerciseCorrect, accuracyPercent, maxLessonXp, type SubmittedAnswer } from '@/lib/scoring';
 import type { Exercise, Lesson, LessonMistake } from '@/lib/types';
 import { useResolvedReduceMotion as useReducedMotion } from '@/lib/theme';
 
@@ -346,7 +347,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
           <div className="mt-6 grid grid-cols-3 gap-2 text-center text-xs">
             <div className="rounded-2xl border border-line p-3"><p className="font-black">{lesson.exercises.length}</p><p className="text-muted">exercícios</p></div>
             <div className="rounded-2xl border border-line p-3"><p className="font-black">{lesson.minutes} min</p><p className="text-muted">duração estimada</p></div>
-            <div className="rounded-2xl border border-line p-3"><p className="font-black">{lesson.xp} XP</p><p className="text-muted">recompensa máxima</p></div>
+            <div className="rounded-2xl border border-line p-3"><p className="font-black">{maxLessonXp()} XP</p><p className="text-muted">recompensa máxima</p></div>
           </div>
           <h2 className="mt-7 text-sm font-black">Vocabulário desta lição</h2>
           <div className="mt-3 divide-y divide-line rounded-3xl border border-line">
@@ -580,12 +581,17 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
       >
         <h1 ref={headingRef} tabIndex={-1} className="text-xl font-black leading-snug outline-none">{exercise.prompt}</h1>
 
-        {exercise.type === 'listening' && language.speech && (
+        {exercise.type === 'listening' && (language.speech && speechSynthesisSupported() ? (
           <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl bg-cream p-4">
             <SpeakControl text={exercise.audioText} />
             <span className="text-xs text-muted">Ouve quantas vezes quiseres. A velocidade lenta está disponível.</span>
           </div>
-        )}
+        ) : (
+          <div className="mt-5 flex items-start gap-3 rounded-2xl border border-sun bg-sun-soft p-4" role="status">
+            <VolumeX size={17} className="mt-0.5 shrink-0 text-sun-ink" aria-hidden />
+            <p className="text-xs leading-relaxed text-ink">Este browser não consegue reproduzir áudio. Responde pelo contexto — a transcrição aparece depois de responderes.</p>
+          </div>
+        ))}
 
         {exercise.type === 'reading' && (
           <p className="mt-5 whitespace-pre-line rounded-2xl bg-cream p-4 text-sm leading-relaxed">{exercise.passage}</p>
@@ -705,7 +711,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
                 <span className="text-muted">“{additionalExample(lesson, exercise)}”</span>
               </p>
             )}
-            {exercise.type === 'listening' && language.speech && (
+            {exercise.type === 'listening' && (
               <p className="mt-2 text-xs text-muted"><span className="font-bold">Transcrição:</span> {exercise.audioText}</p>
             )}
             {!feedback.correct && (
@@ -739,7 +745,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
 
       <div className="mt-4 flex items-center justify-between text-xs text-muted">
         <span>{lesson.title}</span>
-        <span className="flex items-center gap-1"><Trophy size={13} /> {lesson.xp} XP possíveis</span>
+        <span className="flex items-center gap-1"><Trophy size={13} /> {maxLessonXp()} XP possíveis</span>
       </div>
       {!feedback && <p className="mt-2 text-right"><button type="button" className="inline-flex items-center gap-1 text-xs font-bold text-muted hover:text-ink" onClick={resetExerciseState}><RotateCcw size={13} /> Limpar resposta</button></p>}
     </div>

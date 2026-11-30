@@ -58,14 +58,28 @@ export async function fetchRemoteSnapshot(): Promise<RemotePayload | null> {
   return { snapshot: parseSnapshot(JSON.stringify(data.snapshot)), updatedAt: data.updatedAt };
 }
 
+/** Erro de conflito de escrita condicional (CAS): outro dispositivo escreveu entre a leitura e a confirmação. */
+export class SnapshotConflictError extends Error {
+  readonly updatedAt: string | null;
+  constructor(message: string, updatedAt: string | null) {
+    super(message);
+    this.name = 'SnapshotConflictError';
+    this.updatedAt = updatedAt;
+  }
+}
+
 /** PUT /api/snapshot — envia o estado local para a nuvem; lança em caso de falha. */
-export async function pushRemoteSnapshot(snapshot: AppSnapshot): Promise<string> {
+export async function pushRemoteSnapshot(snapshot: AppSnapshot, expectedUpdatedAt?: string | null): Promise<string> {
   const response = await fetch('/api/snapshot', {
     method: 'PUT',
     credentials: 'same-origin',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ snapshot }),
+    body: JSON.stringify(expectedUpdatedAt ? { snapshot, expectedUpdatedAt } : { snapshot }),
   });
+  if (response.status === 409) {
+    const data = (await response.json().catch(() => ({}))) as { error?: string; updatedAt?: string | null };
+    throw new SnapshotConflictError(data.error ?? 'Outro dispositivo sincronizou entretanto.', typeof data.updatedAt === 'string' ? data.updatedAt : null);
+  }
   if (!response.ok) throw new Error(await errorMessage(response, 'Não foi possível enviar os dados para a nuvem.'));
   const data = (await response.json().catch(() => ({}))) as { updatedAt?: string };
   return data.updatedAt ?? new Date().toISOString();

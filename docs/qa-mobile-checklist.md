@@ -57,7 +57,7 @@ Regra de ouro: **nada nesta lista foi executado num dispositivo físico ainda.**
 3. Responder à última questão e fechar ANTES de "Ver resultado": ao reabrir, oferece concluir sem repetir respostas (XP/conclusão uma vez).
 4. Modo memória (IndexedDB indisponível): concluir lição → aviso honesto “fica apenas em memória” — sem XP fingido.
 5. Repetir lição já concluída: resumo mostra xp = 0 e nota “não atribui XP duplicado”; sem confetti/salto da mascote (xp = 0).
-6. "Repor progresso" apaga tudo, incluindo sessões.
+6. (Removido em FASE 9) "Repor progresso" já não existe na interface pública — não há esta opção para verificar. A persistência/recuperação é coberta por `tests/persistence-atomicity.test.ts` e `tests/persistence-failure.test.tsx`.
 7. Importar backup/sync: sessões em curso naquele dispositivo mantêm-se.
 
 ## G. Conclusão de lições e XP (MANUAL + automático parcial)

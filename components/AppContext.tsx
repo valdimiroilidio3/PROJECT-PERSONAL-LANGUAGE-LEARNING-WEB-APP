@@ -27,6 +27,7 @@ import { LESSON_SESSION_PREFIX } from '@/lib/lesson-session';
 import {
   SYNC_CURSOR_KEY,
   SYNC_FLAG_KEY,
+  SnapshotConflictError,
   deleteRemoteSnapshot,
   fetchRemoteSnapshot,
   pushRemoteSnapshot,
@@ -245,16 +246,32 @@ const withLanguageLocalAll = (local: LocalRecords): LocalRecords => ({
 /**
  * Confirma a cópia na nuvem. Se a reconciliação não acrescentou nada ao remoto,
  * não reescreve a nuvem (evita churn de updated_at entre dispositivos); o cursor
- * avança para o updated_at conhecido. Caso contrário envia o snapshot final.
+ * avança para o updated_at conhecido. Caso contrário envia o snapshot final com
+ * escrita condicional (CAS) na versão reconciliada: se outro dispositivo
+ * escreveu entretanto, refaz a fusão contra a cópia mais recente e tenta uma
+ * única vez — nunca escreve por cima em silêncio. Devolve o snapshot efetivamente
+ * confirmado (pode incluir dados do outro dispositivo após a nova fusão).
  */
-async function confirmCloud(finalSnap: AppSnapshot, remoteNormalized: AppSnapshot, remoteUpdatedAt: string): Promise<string> {
+async function confirmCloud(finalSnap: AppSnapshot, remoteNormalized: AppSnapshot, remoteUpdatedAt: string): Promise<{ updatedAt: string; snapshot: AppSnapshot }> {
   if (snapshotDataSignatureOf(finalSnap) === snapshotDataSignatureOf(remoteNormalized)) {
     await writeKv(SYNC_CURSOR_KEY, remoteUpdatedAt).catch(() => undefined);
-    return remoteUpdatedAt;
+    return { updatedAt: remoteUpdatedAt, snapshot: finalSnap };
   }
-  const updatedAt = await pushRemoteSnapshot(finalSnap);
-  await writeKv(SYNC_CURSOR_KEY, updatedAt).catch(() => undefined);
-  return updatedAt;
+  try {
+    const updatedAt = await pushRemoteSnapshot(finalSnap, remoteUpdatedAt);
+    await writeKv(SYNC_CURSOR_KEY, updatedAt).catch(() => undefined);
+    return { updatedAt, snapshot: finalSnap };
+  } catch (error) {
+    if (!(error instanceof SnapshotConflictError)) throw error;
+    // Outro dispositivo sincronizou entretanto: refaz a fusão contra a cópia atual.
+    const latest = await fetchRemoteSnapshot();
+    if (!latest) throw error;
+    const latestNormalized = normalizeSnapshot(validateSnapshot(latest.snapshot));
+    const { snapshot: merged } = await reconcileRemote(toLocalRecords(finalSnap), latestNormalized);
+    const updatedAt = await pushRemoteSnapshot(merged, latest.updatedAt);
+    await writeKv(SYNC_CURSOR_KEY, updatedAt).catch(() => undefined);
+    return { updatedAt, snapshot: merged };
+  }
 }
 
 /** A mesma verificação para snapshots sem remoto (nuvem vazia): envia o estado local. */
@@ -320,8 +337,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
                   syncConflicts = report.conflicts;
                 }
                 try {
-                  const updatedAt = await confirmCloud(finalSnap, remoteNormalized, remote.updatedAt);
+                  const { updatedAt, snapshot: confirmed } = await confirmCloud(finalSnap, remoteNormalized, remote.updatedAt);
                   cursor = updatedAt;
+                  local = { ...toLocalRecords(confirmed), deletions: confirmed.deletions ?? [] };
                   syncState = 'synced';
                 } catch {
                   syncState = 'error';
@@ -672,8 +690,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return { ...base, syncState: 'syncing', syncError: null, syncNotice: notice ?? previous.syncNotice, syncConflicts: conflicts.length > 0 ? conflicts : previous.syncConflicts };
       });
       try {
-        const updatedAt = await confirmCloud(finalSnap, remoteNormalized, remote.updatedAt);
-        setState((previous) => ({ ...previous, syncState: 'synced', syncError: null, lastSyncedAt: updatedAt, syncNotice: notice ?? previous.syncNotice, syncConflicts: conflicts.length > 0 ? conflicts : previous.syncConflicts }));
+        const { updatedAt, snapshot: confirmed } = await confirmCloud(finalSnap, remoteNormalized, remote.updatedAt);
+        setState((previous) => {
+          // A fusão pode ter trazido mais dados do outro dispositivo (retry após CAS 409).
+          const dataChanged = dataSignatureOf(previous) !== snapshotDataSignatureOf(confirmed);
+          const base = dataChanged
+            ? {
+              ...previous,
+              profile: confirmed.profile,
+              completions: confirmed.completions,
+              attempts: confirmed.attempts,
+              vocabulary: confirmed.vocabulary,
+              sessions: confirmed.sessions,
+              tombstones: confirmed.deletions ?? [],
+            }
+            : previous;
+          return { ...base, syncState: 'synced', syncError: null, lastSyncedAt: updatedAt, syncNotice: notice ?? previous.syncNotice, syncConflicts: conflicts.length > 0 ? conflicts : previous.syncConflicts };
+        });
       } catch {
         setState((previous) => ({
           ...previous,
@@ -755,9 +788,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
           );
           const notice = report.conflicts.length > 0 ? buildSyncNotice(report) : null;
           const conflicts = report.conflicts;
-          const updatedAt = await confirmCloud(finalSnap, remoteNormalized, remote.updatedAt);
+          const { updatedAt, snapshot: confirmed } = await confirmCloud(finalSnap, remoteNormalized, remote.updatedAt);
           await writeKv(SYNC_FLAG_KEY, true);
-          const { deletions, ...restSnap } = finalSnap;
+          const { deletions, ...restSnap } = confirmed;
           setState((prev) => ({
             ...prev,
             syncEnabled: true,

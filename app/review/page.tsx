@@ -28,7 +28,7 @@ import {
   qualityForFirstTry,
   type ReviewCard,
 } from '@/lib/review-game';
-import { speak } from '@/lib/speech';
+import { speak, speechSynthesisSupported } from '@/lib/speech';
 import { examsFor, examAttemptStats } from '@/lib/exams';
 import type { VocabularyItem } from '@/lib/types';
 import { useResolvedReduceMotion as useReducedMotion } from '@/lib/theme';
@@ -98,6 +98,10 @@ export default function ReviewPage() {
   const currentItem = current ? itemsById[current.itemId] : undefined;
   const totalInRound = queue.length;
   const totalSession = mainCount + retryTotal;
+  // Sem síntese de fala no browser, a audição não é possível: a carta cai para
+  // leitura (com aviso honesto) em vez de um botão que não faz nada.
+  const speechOk = speechSynthesisSupported();
+  const listeningUnavailable = current?.type === 'listening' && !speechOk;
 
   const start = (selectedFocus: Focus = focus) => {
     const reference = new Date();
@@ -377,9 +381,9 @@ export default function ReviewPage() {
                   {current.type === 'recognition' && 'Qual é a tradução de'}
                   {current.type === 'recall' && 'Escreve a tradução de'}
                   {current.type === 'translation' && 'Como se diz em inglês'}
-                  {current.type === 'listening' && 'Ouve e escolhe a tradução'}
+                  {current.type === 'listening' && (listeningUnavailable ? 'Audição indisponível neste browser — a palavra é mostrada em texto' : 'Ouve e escolhe a tradução')}
                 </p>
-                {current.type === 'listening' ? (
+                {current.type === 'listening' && speechOk ? (
                   <button
                     type="button"
                     onClick={() => speak(currentItem.term, { rate: 0.95, lang: language.locale })}

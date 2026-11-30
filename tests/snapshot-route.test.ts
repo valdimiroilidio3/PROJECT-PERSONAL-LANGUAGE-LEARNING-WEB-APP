@@ -118,6 +118,63 @@ describe('/api/snapshot — rotas de sincronização', () => {
     expect(body.updatedAt).toContain('2026-11-28');
   });
 
+
+  it('PUT com expectedUpdatedAt coincidente → escrita condicional aplicada (200)', async () => {
+    signedIn();
+    let seen = '';
+    sqlResponds((query) => {
+      seen += query;
+      if (query.includes('INSERT')) return [{ updated_at: '2026-12-01T09:00:00.000Z' }];
+      return [];
+    });
+    const request = new Request('http://localhost/api/snapshot', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ snapshot, expectedUpdatedAt: '2026-11-28T10:05:00.000Z' }),
+    });
+    const response = await PUT(request);
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { ok: boolean; updatedAt: string };
+    expect(body.ok).toBe(true);
+    expect(body.updatedAt).toBe('2026-12-01T09:00:00.000Z');
+    // o UPDATE condicional tem a cláusula de comparação (CAS)
+    expect(seen).toContain('lumio_snapshot.updated_at');
+  });
+
+  it('PUT com expectedUpdatedAt desatualizado → 409 com a versão atual, sem escrever', async () => {
+    signedIn();
+    sqlResponds((query) => {
+      if (query.includes('INSERT')) return []; // a cláusula WHERE não satisfaz → 0 linhas
+      if (query.includes('SELECT') && query.includes('updated_at')) return [{ updated_at: '2026-11-28T12:00:00.000Z' }];
+      return [];
+    });
+    const request = new Request('http://localhost/api/snapshot', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ snapshot, expectedUpdatedAt: '2026-11-28T10:05:00.000Z' }),
+    });
+    const response = await PUT(request);
+    expect(response.status).toBe(409);
+    const body = (await response.json()) as { conflict: boolean; updatedAt: string | null };
+    expect(body.conflict).toBe(true);
+    expect(body.updatedAt).toBe('2026-11-28T12:00:00.000Z');
+  });
+
+  it('PUT sem expectedUpdatedAt mantém o comportamento legado (200)', async () => {
+    signedIn();
+    sqlResponds((query) => {
+      if (query.includes('INSERT')) return [{ updated_at: '2026-11-28T11:00:00.000Z' }];
+      return [];
+    });
+    const request = new Request('http://localhost/api/snapshot', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ snapshot }),
+    });
+    const response = await PUT(request);
+    expect(response.status).toBe(200);
+  });
+
   it('DELETE → 200', async () => {
     signedIn();
     sqlResponds(() => []);

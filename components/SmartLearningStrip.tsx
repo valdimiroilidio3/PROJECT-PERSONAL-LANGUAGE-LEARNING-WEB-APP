@@ -8,6 +8,7 @@ import { deriveAnalytics, recommendLesson } from '@/lib/analytics';
 import { lessonsFor } from '@/lib/content';
 import { getLearningPlan } from '@/lib/recommendations';
 import { eligibleReviewCount } from '@/lib/srs';
+import { maxLessonXp } from '@/lib/scoring';
 
 /**
  * Smart Learning — "o que fazer a seguir" no /learn.
@@ -42,7 +43,7 @@ export function SmartLearningStrip() {
           <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-brand text-white"><Route size={18} aria-hidden /></span>
           <span className="mt-3 text-[10px] font-extrabold uppercase tracking-[0.16em] text-sun">Continuar aprendizagem</span>
           <span className="mt-1 text-base font-black leading-snug">{plan.lesson ? plan.lesson.title : 'Percurso completo — pratica um cenário'}</span>
-          <span className="mt-1 text-xs text-white/70">{plan.lesson ? `+${recommended.xp} XP · ${recommended.minutes} min · próxima lição do currículo` : 'Todas as lições concluídas neste idioma'}</span>
+          <span className="mt-1 text-xs text-white/70">{plan.lesson ? `+${maxLessonXp()} XP · ${recommended.minutes} min · próxima lição do currículo` : 'Todas as lições concluídas neste idioma'}</span>
           <span className="mt-auto inline-flex items-center gap-1 pt-4 text-xs font-extrabold text-sun">
             {plan.lesson ? 'Continuar' : 'Praticar cenário'} <ArrowRight size={13} className="transition group-hover:translate-x-0.5" aria-hidden />
           </span>

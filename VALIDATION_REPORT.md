@@ -1064,7 +1064,7 @@ QA físico Android/iPhone (`docs/qa-mobile-checklist.md`) · revisão humana de 
 2. Eliminações não propagam (sem tombstones).
 3. Conclusões com o mesmo `lessonId` em idiomas diferentes partilham a chave do IndexedDB (reportado; nuvem mantém ambas).
 4. Fusão inválida aborta a sync inteira (fail-safe) em vez de escrever parcialmente.
-5. Sem CAS no PUT — convergência garantida em ciclos de sync subsequentes, não atomicidade entre linhas de dois dispositivos.
+5. Sem CAS no PUT — convergência garantida em ciclos de sync subsequentes, não atomicidade entre linhas de dois dispositivos. **(Resolvido na FASE 9 — escrita condicional `expectedUpdatedAt` no PUT + retry de fusão no 409; ver secção FASE 9.)**
 
 ---
 
@@ -1135,7 +1135,7 @@ Fase dedicada a endurecer a sincronização sem a reconstruir: tombstones de eli
 
 ## Limitações residuais
 
-1. Sem CAS no PUT (`if-match updated_at`) — duas sincronizações entre dispositivos convergem nos ciclos seguintes; nenhuma destrói dados locais.
+1. Sem CAS no PUT (`if-match updated_at`) — duas sincronizações entre dispositivos convergem nos ciclos seguintes; nenhuma destrói dados locais. **(Resolvido na FASE 9 — ver secção FASE 9, item 1.)**
 2. Tombstones retidos para sempre por decisão de segurança (sem política de retenção confirmada).
 3. Conteúdo divergente de vocabulário resolve para o dispositivo atual (reportado).
 4. `resetAll` preserva tombstones de propósito (propagação de eliminações); outros dispositivos ressuscitam dados não eliminados via as próprias sincronizações (comportamento esperado da união).
@@ -1168,3 +1168,32 @@ Fase dedicada a endurecer a sincronização sem a reconstruir: tombstones de eli
 ### Notas
 - XP incoerente `greetings` (`xp: 20` no conteúdo vs. 25 atribuídos numa execução perfeita por `calculateLessonXp`) — reportado; **não corrigido** conforme instruído.
 - O README declara “350 unit/integration tests” mas a suíte real era 359 e é agora **375** — reportado; **não corrigido** conforme instruído (contadores fora do âmbito deste PR).
+
+## FASE 9 — Product Quality, Adaptive Learning & Reliability — 2026-11-26 (em curso, não commitada)
+
+**Ambiente desta verificação: sem browser.** Chromium/Playwright/Puppeteer continuam indisponíveis nesta sandbox; a verificação de interação/layout real e de SW continua pendente (ver PWA acima). O que foi executado correu mesmo: typecheck ✔ · lint ✔ 0 · **`npm test` → 390/390 (64 ficheiros)** ✔ · `npm run build` ✔ 16/16 rotas · `npm start` com todas as rotas principais → 200.
+
+### Correções implementadas (sustentadas pela auditoria)
+
+1. **Sync — janela de escrita perdida (lost update) fechada no servidor.** Antes: o `PUT /api/snapshot` fazia `ON CONFLICT (user_id) DO UPDATE` incondicional — na janela entre o `GET` de reconciliação e o `PUT`, uma escrita de outro dispositivo era substituída em silêncio (autodiagnosticado na FASE anterior como “sem CAS… converge nos ciclos seguintes”). Agora: o cliente envia `expectedUpdatedAt` (a versão que reconciliou); o servidor só aplica se `abs(extract(epoch from (updated_at - expected))) < 0.002` — senão devolve `409 { conflict: true, updatedAt }` sem escrever. No 409, `confirmCloud` refaz a fusão contra a cópia mais recente e tenta **uma** única vez; falhando de novo, erro honesto (nada local se perde; o próximo sync reconcilia). Sem `expectedUpdatedAt`, o `PUT` mantém exatamente o comportamento legado (compatibilidade retroativa). Ficheiros: `app/api/snapshot/route.ts`, `lib/sync.ts` (`SnapshotConflictError`), `components/AppContext.tsx` (3 call sites), testes em `tests/snapshot-route.test.ts` (CAS match/409/legado) e `tests/sync-integrity.test.tsx` (409 end-to-end: re-fetch, re-merge inclui o progresso do outro dispositivo, cursor avança, nada se perde).
+2. **Audição sem síntese no browser — degradação honesta.** Antes: o exercício de escuta exibia “Ouve quantas vezes quiseres…” e o botão de áudio desaparecia em silêncio quando `speechSynthesis` não existe (p.ex. jsdom, browsers antigos) — exercício impossível e texto a fingir que não era. Agora: aviso honesto no lugar do controlo (lição; `components/LessonPlayer.tsx`), a transcrição aparece sempre após responder; na revisão, a carta de audição cai para leitura com aviso (`app/review/page.tsx`); nos simulados, o botão desativado é acompanhado de uma legenda visível (mobile não tem `title` — `app/exames/page.tsx`). Sem XP diferente, sem mudança de SRS. Testes: `tests/listening-degradation.test.tsx` (3).
+3. **Prémios de XP anunciados impossíveis — UI passa a derivar da regra.** O conteúdo anuncia `xp: 20/25/30/35`; o motor (`calculateLessonXp`) só atribui no máximo **25** (primeira conclusão perfeita: 10+10+5). "35 XP" como "recompensa máxima" é impossível; "20 XP" subestima. **Decisão de auditoria: o conteúdo NÃO foi reescrito** (continua por decidir com o utilizador; ver linha 52 desta secção e nota XP greetings). Em vez disso, toda a UI que exibe prémios usa `maxLessonXp()` derivado da regra (`lib/scoring.ts`): nó do percurso e cartão da unidade (`lib/journey.ts` xpTotal, `components/JourneyPath.tsx`), lição (`components/LessonPlayer.tsx`), recomendação (`app/learn/page.tsx`), tira Smart Learning (`components/SmartLearningStrip.tsx`). Teste: `tests/content-xp.test.ts` (3).
+4. **Percurso — conclusões fora do pack nunca contam.** O id de lição é a chave do desbloqueio; conclusões de outros idiomas (ou ids colidem no futuro) inflavam/partilhavam o percurso. Novo `packCompletions` (`lib/journey.ts`): só (idioma, lição) do pack; usado por completedIds/XP por unidade em `components/JourneyPath.tsx`. Mesmo padrão de `doneInPack` já usado no /learn. Teste: `tests/journey-pack.test.ts` (4).
+5. **Cópia pública desatualizada com funcionalidades removidas.** A barra lateral afirmava “Podes exportar uma cópia nas definições” — a UI de exportar/backup/repor já não existe (P5). Agora descreve a sincronização real (`components/AppShell.tsx`). Teste: `tests/app-shell-copy.test.tsx` (1). `docs/qa-mobile-checklist.md` F6 anotado (opção removida).
+
+### Verificado OK (sem alterações necessárias)
+- **Integridade do progresso**: conclusão de lição dupla protegida por referência + transação IndexedDB atómica com `add`/`ConstraintError` (rollback de vocabulário) — `tests/persistence-atomicity.test.ts`, `tests/lesson-flow.test.tsx`, `tests/lesson-attempt-failure.test.tsx`, `tests/persistence-failure.test.tsx` ✔. Tentativas idempotentes; ids sintéticos em colisões cross-device; união por identidade em `reconcileSnapshots` (sem last-write-wins cego); tombstones propagam eliminações de vocabulário. `decideSync` existe apenas como referência/compatibilidade — não é usado. XP = derivado de completions/attempts (nunca somado duas vezes). Streaks/atividade derivados de analytics reais.
+- **Onboarding**: rascunho persistido, gate “setup primeiro”, existente não repete sem necessidade (redireciona só quando `!onboarded`) — `tests/onboarding-*.test.tsx` ✔.
+- **SRS**: fila determinística, dedupe, palavras atrasadas primeiro, histórico preservado (`lib/srs.ts`, `tests/srs.test.ts`, `tests/review-flow.test.tsx`) ✔. Erros recorrentes influenciam a sessão (reviewPriority + consolidação de erros) ✔.
+- **P5 (opções internas proibidas)**: nenhuma ocorrência de “Backup e restauro / Repor progresso / Vozes de leitura / Apagar todos os dados / Exportar/Importar” em `app/`, `components/`, `lib/` (só em `tests/settings-clean.test.tsx` a verificar a ausência). Mecanismos internos de persistência intactos.
+- **setState em render / handlers impuros**: nenhum encontrado nos ficheiros auditados (LessonPlayer, AppContext, review, learn).
+- **Conteúdo**: `validateLessons` corre no import (ids únicos, ≥4 vocab/lição, ≥6 exercícios, respostas não vazias, chips de word-order presentes na resposta). Packs de linguagem de programação não têm exercícios de escuta (correto — `speech: false`).
+- **Sincronização na montagem**: reconcilia com 4s de timeout, read-merge-write numa transação (`applyReconciled`), tombstones unidos — nunca apaga lados.
+
+### Fora de âmbito / por decidir (NÃO corrigido — aguarda decisão)
+- Conteúdo `lesson.xp` (20/25/30/35) vs. regra 25 — **reportado** (linha 52 desta secção + nota XP greetings). UI já não o exibe.
+- README declara “350 tests” (real: 390) — **reportado** (linha 52 desta secção + nota anterior).
+- Sem CAS no caminho “nuvem vazia” (404→INSERT): janela rara de lost-update no primeiro push simultâneo de dois dispositivos; auto-cura no ciclo seguinte. Corrigir exigia contrato adicional (`expectEmpty`); **documentado, não implementado**.
+- `OPENAI_COMPATIBLE_*`/`OLLAMA_*` opcionais no /api/tutor — env-gated, sem custo por defeito; sem alterações.
+- Prática de cenários e simulados atribuem XP repetível por desenho — regra de negócio intacta; a questionar se deve existir teto diário. **Não alterado.**
+- Verificação em browser (PWA, interação/mobile real, instalabilidade) — continua por fazer (sem browser nesta sandbox).

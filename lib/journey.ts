@@ -1,4 +1,5 @@
 import type { Lesson, LessonCompletion, LessonLevel } from './types';
+import { maxLessonXp } from './scoring';
 
 /**
  * Learning-journey model derived from the real curriculum.
@@ -98,7 +99,7 @@ export function buildJourney(lessons: Lesson[]): JourneyUnit[] {
       accent: display.accent,
       sections,
       lessons: unitLessons,
-      xpTotal: unitLessons.reduce((sum, lesson) => sum + lesson.xp, 0),
+      xpTotal: unitLessons.reduce((sum) => sum + maxLessonXp(), 0),
     });
     index = end;
   }
@@ -121,6 +122,22 @@ export function unitProgress(unit: JourneyUnit, completedIds: ReadonlySet<string
 
 export function completionIdSet(completions: LessonCompletion[]): Set<string> {
   return new Set(completions.map((item) => item.lessonId));
+}
+
+/**
+ * Filtra as conclusões para as lições do pack visível.
+ * A identidade de uma conclusão é (idioma, lição); os packs são monolíngues,
+ * por isso uma conclusão só conta para este pack se (a) a lição pertence ao
+ * pack e (b) o idioma da conclusão coincide (em falta, assume-se 'en', como
+ * no resto da app). Conclusões de outros idiomas nunca podem
+ * inflar nem desbloquear caminho nenhum.
+ */
+export function packCompletions(completions: LessonCompletion[], lessons: Lesson[]): LessonCompletion[] {
+  const packIds = new Set(lessons.map((lesson) => lesson.id));
+  const packLanguage = lessons[0]?.languageId ?? 'en';
+  return completions.filter(
+    (item) => packIds.has(item.lessonId) && (item.languageId ?? 'en') === packLanguage,
+  );
 }
 
 /**
