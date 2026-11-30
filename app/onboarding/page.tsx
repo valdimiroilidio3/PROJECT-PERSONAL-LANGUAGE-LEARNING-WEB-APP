@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Sparkles } from 'lucide-react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useApp } from '@/components/AppContext';
 import { Mascot } from '@/components/Mascot';
 import { Confetti } from '@/components/effects';
@@ -29,6 +29,7 @@ import { lessonsFor } from '@/lib/content';
 import { OnboardingProgress } from '@/components/onboarding/OnboardingProgress';
 import { SelectionCard, SelectionChip } from '@/components/onboarding/SelectionCard';
 import { PlanSummary } from '@/components/onboarding/PlanSummary';
+import { useResolvedReduceMotion as useReducedMotion } from '@/lib/theme';
 
 const TOTAL_STEPS = ONBOARDING_STEPS.length;
 const STEP_INDEX: Record<OnboardingStepId, number> = Object.fromEntries(

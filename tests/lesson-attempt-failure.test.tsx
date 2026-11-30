@@ -52,14 +52,14 @@ describe('attempt persistence failure during a lesson', () => {
   it('still completes the lesson and shows a non-blocking warning instead of a fake error', async () => {
     renderApp();
     await waitForReady();
-    fireEvent.click(screen.getByRole('button', { name: /Começar lição/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Começar lição/ }));
     await waitFor(() => expect(screen.getByText('Exercício 1 de 7')).toBeTruthy());
 
     for (let index = 0; index < lesson.exercises.length; index += 1) {
-      answerExercise(lesson.exercises[index]);
+      await answerExercise(lesson.exercises[index]);
       const advance = /Próximo exercício|Ver resultado/;
       await waitFor(() => expect(screen.getByRole('button', { name: advance })).toBeTruthy());
-      fireEvent.click(screen.getByRole('button', { name: advance }));
+      fireEvent.click(await screen.findByRole('button', { name: advance }));
     }
 
     await screen.findByText('Lição concluída', {}, { timeout: 5000 });
@@ -72,25 +72,25 @@ describe('attempt persistence failure during a lesson', () => {
   }, 20_000);
 });
 
-function answerExercise(exercise: Exercise) {
+async function answerExercise(exercise: Exercise) {
   if ('options' in exercise) {
-    fireEvent.click(screen.getByRole('button', { name: correctAnswerOf(exercise) }));
+    fireEvent.click(await screen.findByRole('button', { name: correctAnswerOf(exercise) }));
   } else if (exercise.type === 'translation' || exercise.type === 'sentence' || exercise.type === 'fill-blank') {
-    fireEvent.change(screen.getByLabelText('A tua resposta'), { target: { value: exercise.answers[0] } });
-    fireEvent.click(screen.getByRole('button', { name: 'Verificar resposta' }));
+    fireEvent.change(await screen.findByLabelText('A tua resposta'), { target: { value: exercise.answers[0] } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Verificar resposta' }));
   } else if (exercise.type === 'word-order') {
     for (const token of exercise.answer.split(' ')) {
-      const candidates = screen
-        .getAllByRole('button', { name: token })
-        .filter((button) => !button.hasAttribute('disabled'));
+      const candidates = (await screen.findAllByRole('button', { name: token })).filter(
+        (button: HTMLElement) => !button.hasAttribute('disabled'),
+      );
       fireEvent.click(candidates[candidates.length - 1]);
     }
-    fireEvent.click(screen.getByRole('button', { name: 'Verificar frase' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Verificar frase' }));
   } else if (exercise.type === 'matching') {
     for (const pair of exercise.pairs) {
-      fireEvent.click(screen.getByRole('button', { name: pair.term }));
-      fireEvent.click(screen.getByRole('button', { name: pair.translation }));
+      fireEvent.click(await screen.findByRole('button', { name: pair.term }));
+      fireEvent.click(await screen.findByRole('button', { name: pair.translation }));
     }
-    fireEvent.click(screen.getByRole('button', { name: 'Verificar associações' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Verificar associações' }));
   }
 }

@@ -36,8 +36,8 @@ async function waitForReady() {
   await waitFor(() => expect(latest?.ready).toBe(true));
 }
 
-function clickByName(name: string | RegExp) {
-  fireEvent.click(screen.getByRole('button', { name }));
+async function clickByName(name: string | RegExp) {
+  fireEvent.click(await screen.findByRole('button', { name }));
 }
 
 /** Responde à questão atual (correta ou propositadamente errada) e avança. */
@@ -45,32 +45,32 @@ async function answerExercise(exercise: Exercise, shouldBeCorrect: boolean) {
   if ('options' in exercise) {
     const correct = correctAnswerOf(exercise);
     const target = shouldBeCorrect ? correct : (exercise.options.find((option) => option !== correct) ?? correct);
-    clickByName(target);
+    await clickByName(target);
   } else if (exercise.type === 'translation' || exercise.type === 'sentence' || exercise.type === 'fill-blank') {
-    const input = screen.getByLabelText('A tua resposta');
+    const input = await screen.findByLabelText('A tua resposta');
     fireEvent.change(input, {
       target: { value: shouldBeCorrect ? exercise.answers[0] : 'Resposta deliberadamente errada' },
     });
-    clickByName('Verificar resposta');
+    await clickByName('Verificar resposta');
   } else if (exercise.type === 'word-order') {
     const sequence = shouldBeCorrect ? exercise.answer.split(' ') : [...exercise.words].reverse();
     for (const token of sequence) {
-      const candidates = screen
-        .getAllByRole('button', { name: token })
-        .filter((button) => !button.hasAttribute('disabled'));
+      const candidates = (await screen.findAllByRole('button', { name: token })).filter(
+        (button: HTMLElement) => !button.hasAttribute('disabled'),
+      );
       fireEvent.click(candidates[candidates.length - 1]);
     }
-    clickByName('Verificar frase');
+    await clickByName('Verificar frase');
   } else if (exercise.type === 'matching') {
     for (const pair of exercise.pairs) {
-      clickByName(pair.term);
-      clickByName(shouldBeCorrect ? pair.translation : exercise.pairs.find((item) => item.term !== pair.term)!.translation);
+      await clickByName(pair.term);
+      await clickByName(shouldBeCorrect ? pair.translation : exercise.pairs.find((item) => item.term !== pair.term)!.translation);
     }
-    clickByName('Verificar associações');
+    await clickByName('Verificar associações');
   }
 
   await screen.findByText(exercise.explanation);
-  clickByName(/Próximo exercício|Ver resultado/);
+  await clickByName(/Próximo exercício|Ver resultado/);
 }
 
 async function resetStore() {
@@ -90,7 +90,7 @@ describe('recuperação de sessão de lição interrompida', () => {
     const first = renderApp();
     await waitForReady();
 
-    clickByName(/Começar lição/);
+    await clickByName(/Começar lição/);
     await waitFor(() => expect(screen.getByText('Exercício 1 de 7')).toBeTruthy());
 
     // Exercício 1 certo, exercício 2 errado → 2 respostas confirmadas, sessão guardada.
@@ -111,7 +111,7 @@ describe('recuperação de sessão de lição interrompida', () => {
     await waitFor(() => expect(screen.getByText(/Tens uma sessão por terminar/)).toBeTruthy());
     expect(screen.getByText(/2 respostas confirmadas/)).toBeTruthy();
 
-    clickByName(/Continuar sessão/);
+    await clickByName(/Continuar sessão/);
     await waitFor(() => expect(screen.getByText('Exercício 3 de 7')).toBeTruthy());
     // 1 erro confirmado antes da interrupção → 2 corações restantes.
     expect(screen.getByLabelText('2 corações restantes')).toBeTruthy();
@@ -129,7 +129,7 @@ describe('recuperação de sessão de lição interrompida', () => {
   it('recomeçar do zero descarta a sessão guardada', async () => {
     const first = renderApp();
     await waitForReady();
-    clickByName(/Começar lição/);
+    await clickByName(/Começar lição/);
     await waitFor(() => expect(screen.getByText('Exercício 1 de 7')).toBeTruthy());
     await answerExercise(lesson.exercises[0], true);
     await waitFor(() => expect(screen.getByText('Exercício 2 de 7')).toBeTruthy());
@@ -140,7 +140,7 @@ describe('recuperação de sessão de lição interrompida', () => {
     renderApp();
     await waitForReady();
     await waitFor(() => expect(screen.getByText(/Tens uma sessão por terminar/)).toBeTruthy());
-    clickByName(/Recomeçar do zero/);
+    await clickByName(/Recomeçar do zero/);
     await waitFor(() => expect(screen.getByText('Exercício 1 de 7')).toBeTruthy());
     expect(latest?.completions).toHaveLength(0);
     // A sessão antiga foi apagada.
@@ -160,19 +160,19 @@ describe('recuperação de sessão de lição interrompida', () => {
   it('acertar no segundo tentativo mantém a sessão válida e coerente', async () => {
     const first = renderApp();
     await waitForReady();
-    clickByName(/Começar lição/);
+    await clickByName(/Começar lição/);
     await waitFor(() => expect(screen.getByText('Exercício 1 de 7')).toBeTruthy());
 
     // Exercício 1 (múltipla escolha): errar, tentar de novo, acertar.
     const exercise = lesson.exercises[0];
     const correct = correctAnswerOf(exercise);
     const wrong = ('options' in exercise ? exercise.options : []).find((option) => option !== correct)!;
-    clickByName(wrong);
+    await clickByName(wrong);
     await screen.findByText(exercise.explanation);
-    clickByName(/Tentar novamente/);
-    clickByName(correct);
+    await clickByName(/Tentar novamente/);
+    await clickByName(correct);
     await screen.findByText(exercise.explanation);
-    clickByName(/Próximo exercício/);
+    await clickByName(/Próximo exercício/);
     await waitFor(() => expect(screen.getByText('Exercício 2 de 7')).toBeTruthy());
 
     first.unmount();
@@ -182,7 +182,7 @@ describe('recuperação de sessão de lição interrompida', () => {
     await waitForReady();
     // A repetição apagou o erro → sessão válida, 1 resposta confirmada, 3 corações.
     await waitFor(() => expect(screen.getByText(/Tens uma sessão por terminar/)).toBeTruthy());
-    clickByName(/Continuar sessão/);
+    await clickByName(/Continuar sessão/);
     await waitFor(() => expect(screen.getByText('Exercício 2 de 7')).toBeTruthy());
     expect(screen.getByLabelText('3 corações restantes')).toBeTruthy();
   }, 20_000);

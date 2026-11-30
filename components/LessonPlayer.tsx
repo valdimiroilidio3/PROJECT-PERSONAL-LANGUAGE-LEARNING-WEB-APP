@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { motion, useAnimation, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useAnimation } from 'framer-motion';
 import { ArrowLeft, ArrowRight, CheckCircle2, Flame, Heart, RotateCcw, Star, Trophy, X } from 'lucide-react';
 import { useApp } from './AppContext';
 import { Mascot } from './Mascot';
@@ -18,6 +18,7 @@ import { buildJourney, starsFor } from '@/lib/journey';
 import { lessonsFor } from '@/lib/content';
 import { correctAnswerOf, isExerciseCorrect, accuracyPercent, type SubmittedAnswer } from '@/lib/scoring';
 import type { Exercise, Lesson, LessonMistake } from '@/lib/types';
+import { useResolvedReduceMotion as useReducedMotion } from '@/lib/theme';
 
 interface Feedback {
   correct: boolean;
@@ -442,6 +443,9 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
       <div className="mx-auto max-w-2xl">
         <div className="card relative overflow-hidden text-center">
           {summary.xp > 0 && <Confetti mode="rain" />}
+          {summary.xp > 0 && !reduceMotion && (
+            <motion.div aria-hidden className="pointer-events-none absolute left-1/2 top-20 h-52 w-52 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgb(139_92_246/0.4),transparent_68%)] blur-2xl" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: [0, 1, 0.75], scale: [0.6, 1.15, 1] }} transition={{ duration: 1.1, ease: 'easeOut' }} />
+          )}
           <motion.div animate={!reduceMotion && summary.xp > 0 ? { y: [0, -16, 0] } : { y: 0 }} transition={{ duration: 0.65, repeat: summary.xp > 0 ? 2 : 0, ease: 'easeOut' }}>
             <Mascot className="mx-auto h-32 w-32" mood={summary.xp > 0 ? 'celebrate' : 'happy'} />
           </motion.div>
@@ -565,7 +569,15 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
       <p className="mb-3 text-xs font-extrabold uppercase tracking-wider text-muted" aria-live="polite">Exercício {index + 1} de {lesson.exercises.length}</p>
 
       <motion.div animate={cardControls}>
-      <motion.div key={exercise.id} initial={reduceMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="card relative">
+      <AnimatePresence mode="wait" initial={false}>
+      <motion.div
+        key={exercise.id}
+        initial={reduceMotion ? false : { opacity: 0, x: 28 }}
+        animate={{ opacity: 1, x: 0 }}
+        exit={reduceMotion ? undefined : { opacity: 0, x: -26, transition: { duration: 0.18 } }}
+        transition={{ duration: 0.26, ease: 'easeOut' }}
+        className="card relative"
+      >
         <h1 ref={headingRef} tabIndex={-1} className="text-xl font-black leading-snug outline-none">{exercise.prompt}</h1>
 
         {exercise.type === 'listening' && language.speech && (
@@ -715,6 +727,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
           </p>
         )}
       </motion.div>
+      </AnimatePresence>
       </motion.div>
 
       <div className="mt-4 flex items-center justify-between text-xs text-muted">

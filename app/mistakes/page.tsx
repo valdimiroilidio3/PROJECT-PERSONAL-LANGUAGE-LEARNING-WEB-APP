@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, Lightbulb, RotateCcw, X } from 'lucide-react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useApp } from '@/components/AppContext';
 import { SpeakControl } from '@/components/Speech';
 import { Confetti } from '@/components/effects';
@@ -12,6 +12,7 @@ import { MultipleChoiceOptions } from '@/components/MultipleChoiceOptions';
 import { allPendingMistakes, MAX_SESSION, practiceSession, type PendingMistake } from '@/lib/mistakes';
 import { correctAnswerOf, isExerciseCorrect, accuracyPercent, type SubmittedAnswer } from '@/lib/scoring';
 import type { Exercise } from '@/lib/types';
+import { useResolvedReduceMotion as useReducedMotion } from '@/lib/theme';
 
 type Phase = 'setup' | 'session' | 'summary';
 

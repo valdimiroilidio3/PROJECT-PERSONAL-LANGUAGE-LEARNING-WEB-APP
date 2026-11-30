@@ -149,7 +149,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             className="pill bg-surface text-muted"
             title={`${streakDays} dias consecutivos`}
             animate={streakDays > 0 ? { scale: [1, 1.22, 1] } : { scale: 1 }}
-            transition={streakDays > 0 ? { repeat: Infinity, duration: 1.9, ease: 'easeInOut' } : undefined}
+            transition={streakDays > 0 ? { repeat: 2, duration: 1.9, ease: 'easeInOut' } : undefined}
           >
             <Flame size={13} className="text-danger" /> {streakDays}
           </motion.span>

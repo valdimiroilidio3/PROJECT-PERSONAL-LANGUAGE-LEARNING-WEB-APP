@@ -81,6 +81,16 @@ body {
   box-shadow: var(--card-shadow);
 }
 
+@keyframes nori-breathe {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-3px) scale(1.015); }
+}
+
+.nori-breathe {
+  animation: nori-breathe 3.6s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+
 @keyframes progress-shine {
   0% { transform: translateX(-100%); }
   55%, 100% { transform: translateX(100%); }
@@ -150,15 +160,15 @@ body {
   }
 
   .btn-primary {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-extrabold text-white shadow-[0_10px_24px_-12px_rgb(109_40_217/0.55)] transition hover:bg-brand-deep active:translate-y-0.5 active:shadow-none disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-extrabold text-white shadow-[0_10px_24px_-12px_rgb(109_40_217/0.55)] transition hover:bg-brand-deep active:translate-y-0.5 active:scale-[0.98] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-reward {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-sun px-6 py-3 text-sm font-extrabold text-onsun transition hover:bg-sun-deep active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-sun px-6 py-3 text-sm font-extrabold text-onsun transition hover:bg-sun-deep active:translate-y-0.5 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-ghost {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-line bg-surface px-5 py-3 text-sm font-bold text-ink transition hover:border-brand/40 hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-line bg-surface px-5 py-3 text-sm font-bold text-ink transition hover:border-brand/40 hover:bg-brand-soft active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .pill {

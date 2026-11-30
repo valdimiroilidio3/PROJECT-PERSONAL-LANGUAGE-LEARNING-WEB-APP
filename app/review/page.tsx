@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, GraduationCap, ListRestart, Play, Volume2, X } from 'lucide-react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useApp } from '@/components/AppContext';
 import { Mascot } from '@/components/Mascot';
 import { SpeakControl } from '@/components/Speech';
@@ -31,6 +31,7 @@ import {
 import { speak } from '@/lib/speech';
 import { examsFor, examAttemptStats } from '@/lib/exams';
 import type { VocabularyItem } from '@/lib/types';
+import { useResolvedReduceMotion as useReducedMotion } from '@/lib/theme';
 
 type Phase = 'setup' | 'session' | 'summary';
 type Focus = 'priority' | 'due' | 'new';

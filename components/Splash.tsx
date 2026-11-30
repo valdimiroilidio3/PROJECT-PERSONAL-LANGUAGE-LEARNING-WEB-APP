@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Mascot } from './Mascot';
+import { useResolvedReduceMotion as useReducedMotion } from '@/lib/theme';
 
 const STORAGE_KEY = 'lumio.introSeen';
 const FIRST_VISIT_MS = 5000;
