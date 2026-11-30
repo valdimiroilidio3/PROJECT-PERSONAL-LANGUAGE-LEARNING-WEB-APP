@@ -294,6 +294,9 @@ export default function ExamesPage() {
                         >
                           <Volume2 size={14} /> Ouvir o áudio
                         </button>
+                        {(!speechSynthesisSupported() || !language.speech) && (
+                          <p className="mt-2 text-xs leading-relaxed text-muted">Áudio não disponível neste browser ou pacote — esta questão só pode ser adivinhada ou deixada em branco.</p>
+                        )}
                       </div>
                     )}
                     <div className="mt-3 grid gap-2">

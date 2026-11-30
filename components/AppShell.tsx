@@ -137,7 +137,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </Link>
         <div className="rounded-3xl bg-cream p-4 text-xs text-muted">
           <p className="font-extrabold text-ink">Os teus dados ficam contigo</p>
-          <p className="mt-1 leading-relaxed">Guardados neste browser. Podes exportar uma cópia nas definições.</p>
+          <p className="mt-1 leading-relaxed">Guardados neste browser. Se ativares a sincronização nas Definições, o progresso acompanha a tua conta entre dispositivos.</p>
         </div>
       </aside>
 

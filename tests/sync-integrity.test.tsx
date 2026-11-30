@@ -148,6 +148,53 @@ describe('sincronização — integridade através do provider', () => {
     expect(putBodies.length).toBeGreaterThanOrEqual(1);
   }, 20_000);
 
+
+  it('conflito CAS no PUT: refaz a fusão contra a cópia mais recente e confirma sem perder dados', async () => {
+    const T1 = '2026-11-20T10:00:00.000Z';
+    const T2 = '2026-11-26T09:00:00.000Z';
+    const T3 = '2026-11-26T12:00:00.000Z';
+    const otherDeviceCompletion = { ...cloudCompletion, lessonId: 'other-device-lesson', xpAwarded: 15 };
+    const remoteSnapshot2 = { ...remoteSnapshot, exportedAt: T2, completions: [cloudCompletion, otherDeviceCompletion] };
+    let putCount = 0;
+    let getCount = 0;
+    putBodies = [];
+    global.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method ?? 'GET';
+      if (url.startsWith('/api/snapshot') && method === 'GET') {
+        getCount += 1;
+        const payload = getCount === 1
+          ? { snapshot: remoteSnapshot, updatedAt: T1 }
+          : { snapshot: remoteSnapshot2, updatedAt: T2 };
+        return new Response(JSON.stringify(payload), { status: 200, headers: { 'content-type': 'application/json' } });
+      }
+      if (url.startsWith('/api/snapshot') && method === 'PUT') {
+        putBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+        putCount += 1;
+        if (putCount === 1) {
+          return new Response(JSON.stringify({ error: 'Outro dispositivo sincronizou entretanto.', conflict: true, updatedAt: T2 }), { status: 409, headers: { 'content-type': 'application/json' } });
+        }
+        return new Response(JSON.stringify({ ok: true, updatedAt: T3 }), { status: 200, headers: { 'content-type': 'application/json' } });
+      }
+      throw new Error(`fetch inesperado: ${method} ${url}`);
+    }) as unknown as typeof fetch;
+
+    render(<AppProvider><Probe /></AppProvider>);
+    await waitFor(() => expect(latest?.ready).toBe(true));
+    await waitFor(() => expect(latest?.syncState).toBe('synced'));
+
+    // Nada se perdeu: local + nuvem v1 + nuvem v2 (o outro dispositivo).
+    const lessons = latest!.allCompletions.map((item) => item.lessonId).sort();
+    expect(lessons).toEqual(['cloud-lesson', 'local-lesson', 'other-device-lesson']);
+
+    expect(putBodies.length).toBeGreaterThanOrEqual(2);
+    expect(putBodies[0].expectedUpdatedAt).toBe(T1);
+    expect(putBodies[1].expectedUpdatedAt).toBe(T2);
+    const secondSnapshot = putBodies[1].snapshot as AppSnapshot;
+    expect(secondSnapshot.completions.map((item) => item.lessonId).sort()).toEqual(['cloud-lesson', 'local-lesson', 'other-device-lesson']);
+    expect(latest!.lastSyncedAt).toBe(T3);
+  }, 20_000);
+
   it('eliminação local antes da ativação suprime a palavra da nuvem na primeira sincronização', async () => {
     await writeKv(TOMBSTONE_KEY, [{ entity: 'vocabulary', id: 'en:cloudword', languageId: 'en', deletedAt: '2026-11-22T10:00:00.000Z' }]);
     render(<AppProvider><Probe /></AppProvider>);

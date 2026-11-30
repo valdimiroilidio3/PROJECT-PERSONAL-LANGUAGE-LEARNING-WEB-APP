@@ -12,6 +12,7 @@ import { JourneyPath } from '@/components/JourneyPath';
 import { SmartLearningStrip } from '@/components/SmartLearningStrip';
 import { deriveAchievements, deriveAnalytics, recommendLesson } from '@/lib/analytics';
 import { lessonsFor } from '@/lib/content';
+import { maxLessonXp } from '@/lib/scoring';
 import type { LessonLevel } from '@/lib/types';
 
 const naturalFilters: Array<{ id: LessonLevel | 'all'; label: string }> = [
@@ -80,7 +81,7 @@ export default function LearnPage() {
       return 'Percurso completo! Revê o teu caderno para manteres tudo afiado.';
     }
     const variants = [
-      `A lição “${recommended.title}” está à tua espera — ${recommended.xp} XP a ganhar.`,
+      `A lição “${recommended.title}” está à tua espera — ${maxLessonXp()} XP a ganhar.`,
       `Já completaste ${doneInPack} de ${lessons.length} lições. A seguir: “${recommended.title}”.`,
       `Vamos mais uma? “${recommended.title}” demora poucos minutos.`,
     ];

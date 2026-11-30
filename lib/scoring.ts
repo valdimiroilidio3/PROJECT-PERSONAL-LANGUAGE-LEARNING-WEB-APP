@@ -76,6 +76,15 @@ export function calculateLessonXp({ totalExercises, correctCount, firstCompletio
   return 10 + Math.round(accuracy * 10) + perfectBonus;
 }
 
+/**
+ * Teto real de XP por lição, DERIVADO da regra — nunca um número hardcoded:
+ * primeira conclusão com 100% de acertos = 10 + 10 + 5 = 25. A UI usa isto
+ * (e não `lesson.xp`, decorativo) para nunca anunciar um prémio impossível.
+ */
+export function maxLessonXp(): number {
+  return calculateLessonXp({ totalExercises: 1, correctCount: 1, firstCompletion: true });
+}
+
 export function accuracyPercent(correct: number, total: number): number {
   if (total <= 0) return 0;
   return Math.round((correct / total) * 100);

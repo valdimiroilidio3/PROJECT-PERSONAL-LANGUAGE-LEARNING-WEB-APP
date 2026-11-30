@@ -81,14 +81,45 @@ export async function PUT(request: Request) {
   const sql = getSql();
   if (!sql) return dbUnavailable();
   let snapshot: AppSnapshot;
+  let expectedUpdatedAt: string | null = null;
   try {
-    const body = (await request.json()) as { snapshot?: unknown };
+    const body = (await request.json()) as { snapshot?: unknown; expectedUpdatedAt?: unknown };
     snapshot = parseSnapshot(JSON.stringify(body.snapshot));
+    if (typeof body.expectedUpdatedAt === 'string' && !Number.isNaN(Date.parse(body.expectedUpdatedAt))) {
+      expectedUpdatedAt = new Date(body.expectedUpdatedAt).toISOString();
+    }
   } catch {
     return Response.json({ error: 'Os dados enviados não são um backup válido.' }, { status: 400 });
   }
   try {
     await ensureTable(sql);
+    if (expectedUpdatedAt) {
+      // Escrita condicional (CAS): só atualiza se a nuvem continua na versão que
+      // este dispositivo reconciliou — senão outro dispositivo escreveria por
+      // cima em silêncio. Tolerância de 2 ms para a precisão do timestamptz.
+      const rows = (await sql`
+        INSERT INTO lumio_snapshot (user_id, snapshot, exported_at, updated_at)
+        VALUES (${gate.userId}, ${JSON.stringify(snapshot)}::jsonb, ${snapshot.exportedAt}, now())
+        ON CONFLICT (user_id) DO UPDATE
+          SET snapshot = EXCLUDED.snapshot, exported_at = EXCLUDED.exported_at, updated_at = now()
+          WHERE abs(extract(epoch from (lumio_snapshot.updated_at - ${expectedUpdatedAt}::timestamptz))) < 0.002
+        RETURNING updated_at
+      `) as Array<{ updated_at: string | Date }>;
+      if (rows.length === 0) {
+        const current = (await sql`
+          SELECT updated_at FROM lumio_snapshot WHERE user_id = ${gate.userId}
+        `) as Array<{ updated_at: string | Date }>;
+        const currentUpdatedAt = current[0]
+          ? (current[0].updated_at instanceof Date ? current[0].updated_at.toISOString() : new Date(current[0].updated_at).toISOString())
+          : null;
+        return Response.json(
+          { error: 'Outro dispositivo sincronizou entretanto.', conflict: true, updatedAt: currentUpdatedAt },
+          { status: 409 },
+        );
+      }
+      const updatedAt = rows[0].updated_at instanceof Date ? rows[0].updated_at.toISOString() : new Date(rows[0].updated_at).toISOString();
+      return Response.json({ ok: true, updatedAt });
+    }
     const rows = (await sql`
       INSERT INTO lumio_snapshot (user_id, snapshot, exported_at, updated_at)
       VALUES (${gate.userId}, ${JSON.stringify(snapshot)}::jsonb, ${snapshot.exportedAt}, now())
