@@ -9,6 +9,22 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://lumio-english.vercel.app'),
   title: 'Lumio — Aprende todos os dias',
   description: 'Um espaço pessoal para aprender línguas e programação com lições, vocabulário, conversação e revisão espaçada.',
+  applicationName: 'Lumio English',
+  icons: {
+    icon: [
+      { url: '/icon.svg', type: 'image/svg+xml' },
+      { url: '/icon-192.png', type: 'image/png', sizes: '192x192' },
+    ],
+    apple: [{ url: '/apple-touch-icon.png', type: 'image/png', sizes: '180x180' }],
+  },
+  appleWebApp: {
+    capable: true,
+    title: 'Lumio',
+    statusBarStyle: 'default',
+  },
+  // O Next 15.5 emite apenas `mobile-web-app-capable` a partir de `appleWebApp.capable`;
+  // versões mais antigas do Safari iOS apenas reconhecem a variante legada.
+  other: { 'apple-mobile-web-app-capable': 'yes' },
   openGraph: {
     title: 'Lumio — Aprende todos os dias',
     description: 'Um espaço pessoal para aprender línguas e programação com lições, vocabulário, conversação e revisão espaçada.',

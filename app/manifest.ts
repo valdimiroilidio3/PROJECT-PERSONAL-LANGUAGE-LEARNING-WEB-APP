@@ -1,0 +1,25 @@
+import type { MetadataRoute } from 'next';
+
+/** Web App Manifest (PWA) — ícones reais servidos a partir de /public. */
+export default function manifest(): MetadataRoute.Manifest {
+  return {
+    name: 'Lumio English',
+    short_name: 'Lumio',
+    description:
+      'Um espaço pessoal para aprender línguas e programação com lições, vocabulário, conversação e revisão espaçada.',
+    // Rota inicial válida do projeto; sem perfil configurado, a app encaminha para o onboarding.
+    start_url: '/',
+    display: 'standalone',
+    // Creme Lumio — coerência com o ecrã de abertura (Splash) no tema claro.
+    background_color: '#F6F5FA',
+    // Violeta Lumio 600 — cor da identidade visual.
+    theme_color: '#7C3AED',
+    lang: 'pt-PT',
+    dir: 'ltr',
+    icons: [
+      { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+      { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+    ],
+  };
+}
