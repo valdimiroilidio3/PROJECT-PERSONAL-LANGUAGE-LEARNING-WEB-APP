@@ -1,0 +1,140 @@
+import { createLesson, dialogue, fill, listen, match, mc, read, sentence, translate, v, word } from './builders';
+
+export const svLessons = [
+  createLesson(
+    {
+      id: 'sv-halsningar',
+      title: 'Hälsningar och presentationer',
+      subtitle: 'Começar uma conversa em sueco',
+      objective: 'Saudar, dizer o nome e perguntar como a outra pessoa está.',
+      level: 'A1',
+      category: 'Conversação',
+      minutes: 6,
+      xp: 20,
+      vocabulary: [
+        v('hej', 'olá', 'Hej! Jag heter Ana.', 'Saudação informal.'),
+        v('god morgon', 'bom dia', 'God morgon, hur mår du?', 'Usado de manhã.'),
+        v('hur mår du?', 'como estás?', 'Hej, hur mår du?', 'Pergunta sobre o estado.'),
+        v('bra, tack', 'bem, obrigado', 'Bra, tack.', 'Resposta positiva.'),
+        v('jag heter', 'chamo-me', 'Jag heter Ana.', 'Apresentação do nome.'),
+        v('hej då', 'adeus', 'Hej då! Vi ses.', 'Despedida informal.'),
+      ],
+    },
+    [
+      mc('Escolhe a saudação adequada às 8 da manhã.', ['God natt', 'God morgon', 'God kväll'], 1, '“God morgon” significa bom dia.', 'Bom dia!'),
+      translate('Traduz: “O meu nome é Ana.”', ['Jag heter Ana', 'Mitt namn är Ana'], '“Jag heter” e “Mitt namn är” são ambos naturais.'),
+      word(['heter', 'jag', 'Ana'], 'Jag heter Ana', 'Em sueco, o sujeito vem antes do verbo.'),
+      match([
+        { term: 'hej', translation: 'olá' },
+        { term: 'bra, tack', translation: 'bem, obrigado' },
+        { term: 'hej då', translation: 'adeus' },
+      ], 'Associa a expressão sueca ao significado em português.'),
+      dialogue(['Hej! Jag heter Sam.', '____', 'Roligt att träffas, Ana.'], ['Roligt att träffas, jag heter Ana.', 'Jag är trött.', 'God natt.'], 0, 'Ao conhecer alguém, diz “roligt att träffas” (prazer).'),
+      listen('Hej, god morgon. Hur mår du?', 'O que ouviste?', ['Hej, god morgon. Hur mår du?', 'Hej, god kväll. Hur mår du?', 'Hej då. Vi ses imorgon.'], 0, 'A frase começa com “hej, god morgon”.'),
+    ],
+    'sv',
+  ),
+
+  createLesson(
+    {
+      id: 'sv-nummer',
+      title: 'Siffror och klockan',
+      subtitle: 'Conta e pergunta as horas em sueco',
+      objective: 'Usar os números básicos e perguntar as horas.',
+      level: 'A1',
+      category: 'Numerais',
+      minutes: 6,
+      xp: 20,
+      vocabulary: [
+        v('ett', 'um', 'Jag har ett äpple.', 'Número um.'),
+        v('två', 'dois', 'Vi är två.', 'Número dois.'),
+        v('tre', 'três', 'Tre personer.', 'Número três.'),
+        v('hur mycket är klockan?', 'que horas são?', 'Förlåt, hur mycket är klockan?', 'Pergunta sobre a hora.'),
+        v('klockan ett', 'uma hora', 'Klockan är ett.', 'Hora exata.'),
+        v('nu', 'agora', 'Jag kommer nu.', 'Momento presente.'),
+      ],
+    },
+    [
+      mc('Como se diz “três” em sueco?', ['ett', 'tre', 'två'], 1, '“Tre” significa três.'),
+      fill('Jag har ____ böcker.', ['två'], '“Två” é o número dois.', 'Tenho dois livros.'),
+      word(['mycket', 'hur', 'klockan', 'är'], 'Hur mycket är klockan', 'A pergunta de hora é “hur mycket är klockan?”.'),
+      match([
+        { term: 'ett', translation: 'um' },
+        { term: 'två', translation: 'dois' },
+        { term: 'tre', translation: 'três' },
+      ], 'Associa cada número ao seu valor.'),
+      read('Hej, jag heter Sara. Jag har tre syskon och två katter. Klockan är ett.', 'Quantos irmãos tem a Sara?', ['Cinco', 'Três', 'Dois'], 1, 'O texto diz “tre syskon” — três irmãos.'),
+      translate('Traduz: “São duas horas.”', ['Klockan är två'], 'A hora usa “klockan är”.'),
+      sentence('Escreve como perguntas as horas.', 'Começa com “Hur…”', ['Hur mycket är klockan?', 'Vad är klockan?'], 'Ambas as formas são naturais.'),
+    ],
+    'sv',
+  ),
+
+  createLesson(
+    {
+      id: 'sv-mat',
+      title: 'Mat och dryck',
+      subtitle: 'Pede algo para comer em sueco',
+      objective: 'Pedir comida e bebida com frases simples e educadas.',
+      level: 'A1',
+      category: 'Comida',
+      minutes: 6,
+      xp: 20,
+      vocabulary: [
+        v('bröd', 'pão', 'Jag vill ha bröd, tack.', 'Alimento básico.'),
+        v('vatten', 'água', 'Ett glas vatten, tack.', 'Bebida.'),
+        v('kaffe', 'café', 'En kaffe, tack.', 'Bebida comum.'),
+        v('ost', 'queijo', 'Jag gillar ost.', 'Alimento.'),
+        v('jag vill ha', 'eu quero', 'Jag vill ha kaffe.', 'Forma de pedir.'),
+        v('tack', 'obrigado', 'Tack så mycket.', 'Agradecimento.'),
+      ],
+    },
+    [
+      mc('O que significa “jag vill ha”?', ['eu quero', 'eu como', 'eu tenho'], 0, '“Jag vill ha” é a forma de pedir.'),
+      listen('Jag vill ha en kaffe och ett bröd, tack.', 'O que a pessoa pediu?', ['Café e pão', 'Chá e queijo', 'Água e maçã'], 0, 'Ouviu-se “en kaffe och ett bröd”.'),
+      translate('Traduz: “Eu quero água, por favor.”', ['Jag vill ha vatten, tack'], '“Jag vill ha vatten” é a forma mais simples.'),
+      word(['vill', 'jag', 'ha', 'kaffe'], 'Jag vill ha kaffe', '“Jag vill ha” vem antes do objeto.'),
+      match([
+        { term: 'bröd', translation: 'pão' },
+        { term: 'vatten', translation: 'água' },
+        { term: 'kaffe', translation: 'café' },
+      ], 'Associa o alimento ao significado.'),
+      sentence('Escreve um pedido educado para pedir café.', 'Começa com “Jag…”', ['Jag vill ha kaffe, tack', 'Jag skulle vilja ha kaffe'], 'Usar “tack” torna o pedido educado.'),
+    ],
+    'sv',
+  ),
+
+  createLesson(
+    {
+      id: 'sv-familj',
+      title: 'Familj och vänner',
+      subtitle: 'Fala da tua família em sueco',
+      objective: 'Apresentar membros da família e um amigo.',
+      level: 'A1',
+      category: 'Família',
+      minutes: 6,
+      xp: 20,
+      vocabulary: [
+        v('mamma', 'a mãe', 'Min mamma heter Elena.', 'Parente.'),
+        v('pappa', 'o pai', 'Min pappa jobbar idag.', 'Parente.'),
+        v('bror', 'o irmão', 'Jag har en bror.', 'Parente.'),
+        v('syster', 'a irmã', 'Min syster är äldre.', 'Parente.'),
+        v('familjen', 'a família', 'Min familj bor i Porto.', 'Grupo.'),
+        v('vän', 'o amigo', 'Min vän bor nära.', 'Amizade.'),
+      ],
+    },
+    [
+      mc('Como se diz “mãe” em sueco?', ['pappa', 'mamma', 'bror'], 1, '“Mamma” significa mãe.'),
+      word(['mamma', 'min', 'heter', 'Elena'], 'Min mamma heter Elena', 'Sujeito antes do verbo.'),
+      match([
+        { term: 'mamma', translation: 'a mãe' },
+        { term: 'pappa', translation: 'o pai' },
+        { term: 'bror', translation: 'o irmão' },
+      ], 'Associa o parente sueco ao significado.'),
+      translate('Traduz: “Tenho um irmão.”', ['Jag har en bror'], '“Jag har” = eu tenho.'),
+      read('Hej, jag heter Anna. Min mamma heter Elena och min pappa heter Kalle. Jag har en syster.', 'Como se chama a mãe da Anna?', ['Kalle', 'Elena', 'Anna'], 1, 'O texto diz “min mamma heter Elena”.'),
+      dialogue(['Vem är det?', '____', 'Trevligt.'], ['Det är min bror.', 'Klockan är tre.', 'Jag vill ha kaffe.'], 0, 'Apresenta a pessoa: “Det är min bror.”'),
+    ],
+    'sv',
+  ),
+];

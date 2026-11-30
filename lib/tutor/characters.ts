@@ -27,6 +27,8 @@ const CHARACTERS: Record<string, ScenarioCharacter> = {
   'fr-se-presenter': introduce,
   'de-vorstellen': introduce,
   'it-presentarti': introduce,
+  'sv-presentera': introduce,
+  'nb-presentere': introduce,
   'order-food': {
     name: 'Maya',
   role: 'a espera do restaurante La Mesa',
@@ -158,6 +160,18 @@ const CHARACTERS: Record<string, ScenarioCharacter> = {
     role: 'il selezionatore dell’azienda',
     backstory: 'an HR recruiter for an Italian design studio; professional and encouraging, asks about portfolio and experience',
     emoji: '🗂️',
+  },
+  'sv-kafe': {
+    name: 'Astrid',
+    role: 'a barista do café',
+    backstory: 'a barista at a Stockholm café; warm, quick and precise with orders',
+    emoji: '☕',
+  },
+  'nb-kafe': {
+    name: 'Sander',
+    role: 'o barista do café',
+    backstory: 'a barista at an Oslo café; calm, friendly and efficient with orders',
+    emoji: '☕',
   },
 };
 

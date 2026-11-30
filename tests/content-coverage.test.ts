@@ -103,7 +103,7 @@ describe('cobertura e integridade pedagógica do conteúdo', () => {
   });
 
   it('cada idioma tem o pack mínimo de lições e nenhuma duplicada', () => {
-    const packs: LanguageId[] = ['en', 'es', 'nl', 'fr', 'de', 'it', 'javascript', 'python'];
+    const packs: LanguageId[] = ['en', 'es', 'nl', 'fr', 'de', 'it', 'sv', 'nb', 'javascript', 'python'];
     for (const pack of packs) {
       const items = lessonsFor(pack);
       expect(items.length, `pack ${pack} sem lições`).toBeGreaterThanOrEqual(4);

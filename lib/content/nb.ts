@@ -1,0 +1,140 @@
+import { createLesson, dialogue, fill, listen, match, mc, read, sentence, translate, v, word } from './builders';
+
+export const nbLessons = [
+  createLesson(
+    {
+      id: 'nb-hilsener',
+      title: 'Hilsener og presentasjon',
+      subtitle: 'Começar uma conversa em norueguês',
+      objective: 'Saudar, dizer o nome e perguntar como a outra pessoa está.',
+      level: 'A1',
+      category: 'Conversação',
+      minutes: 6,
+      xp: 20,
+      vocabulary: [
+        v('hei', 'olá', 'Hei! Jeg heter Ana.', 'Saudação informal.'),
+        v('god morgen', 'bom dia', 'God morgen, hvordan har du det?', 'Usado de manhã.'),
+        v('hvordan har du det?', 'como estás?', 'Hei, hvordan har du det?', 'Pergunta sobre o estado.'),
+        v('bra, takk', 'bem, obrigado', 'Bra, takk.', 'Resposta positiva.'),
+        v('jeg heter', 'chamo-me', 'Jeg heter Ana.', 'Apresentação do nome.'),
+        v('ha det', 'adeus', 'Ha det! Vi snakkes.', 'Despedida informal.'),
+      ],
+    },
+    [
+      mc('Escolhe a saudação adequada às 8 da manhã.', ['God kveld', 'God morgen', 'God natt'], 1, '“God morgen” significa bom dia.', 'Bom dia!'),
+      translate('Traduz: “O meu nome é Ana.”', ['Jeg heter Ana', 'Mitt navn er Ana'], '“Jeg heter” e “Mitt navn er” são ambos naturais.'),
+      word(['heter', 'jeg', 'Ana'], 'Jeg heter Ana', 'Em norueguês, o sujeito vem antes do verbo.'),
+      match([
+        { term: 'hei', translation: 'olá' },
+        { term: 'bra, takk', translation: 'bem, obrigado' },
+        { term: 'ha det', translation: 'adeus' },
+      ], 'Associa a expressão norueguesa ao significado em português.'),
+      dialogue(['Hei! Jeg heter Sam.', '____', 'Hyggelig å hilse på deg, Ana.'], ['Hyggelig å hilse på deg, jeg heter Ana.', 'Jeg er trøtt.', 'God natt.'], 0, 'Ao conhecer alguém, diz “hyggelig å hilse på deg” (prazer).'),
+      listen('Hei, god morgen. Hvordan har du det?', 'O que ouviste?', ['Hei, god morgen. Hvordan har du det?', 'Hei, god kveld. Hvordan har du det?', 'Ha det. Vi snakkes imorgen.'], 0, 'A frase começa com “hei, god morgen”.'),
+    ],
+    'nb',
+  ),
+
+  createLesson(
+    {
+      id: 'nb-tall',
+      title: 'Tall og klokka',
+      subtitle: 'Conta e pergunta as horas em norueguês',
+      objective: 'Usar os números básicos e perguntar as horas.',
+      level: 'A1',
+      category: 'Numerais',
+      minutes: 6,
+      xp: 20,
+      vocabulary: [
+        v('en', 'um', 'Jeg har en bok.', 'Número um.'),
+        v('to', 'dois', 'Vi er to.', 'Número dois.'),
+        v('tre', 'três', 'Tre personer.', 'Número três.'),
+        v('hva er klokken?', 'que horas são?', 'Unnskyld, hva er klokken?', 'Pergunta sobre a hora.'),
+        v('klokken ett', 'uma hora', 'Klokken er ett.', 'Hora exata.'),
+        v('nå', 'agora', 'Jeg kommer nå.', 'Momento presente.'),
+      ],
+    },
+    [
+      mc('Como se diz “três” em norueguês?', ['en', 'tre', 'to'], 1, '“Tre” significa três.'),
+      fill('Jeg har ____ bøker.', ['to'], '“To” é o número dois.', 'Tenho dois livros.'),
+      word(['hva', 'er', 'klokken'], 'Hva er klokken', 'A pergunta de hora é “hva er klokken?”.'),
+      match([
+        { term: 'en', translation: 'um' },
+        { term: 'to', translation: 'dois' },
+        { term: 'tre', translation: 'três' },
+      ], 'Associa cada número ao seu valor.'),
+      read('Hei, jeg heter Sara. Jeg har tre søsken og to katter. Klokken er ett.', 'Quantos irmãos tem a Sara?', ['Cinco', 'Três', 'Dois'], 1, 'O texto diz “tre søsken” — três irmãos.'),
+      translate('Traduz: “São duas horas.”', ['Klokken er to'], 'A hora usa “klokken er”.'),
+      sentence('Escreve como perguntas as horas.', 'Começa com “Hva…”', ['Hva er klokken?', 'Hvor mye er klokken?'], 'Ambas as formas são naturais.'),
+    ],
+    'nb',
+  ),
+
+  createLesson(
+    {
+      id: 'nb-mat',
+      title: 'Mat og drikke',
+      subtitle: 'Pede algo para comer em norueguês',
+      objective: 'Pedir comida e bebida com frases simples e educadas.',
+      level: 'A1',
+      category: 'Comida',
+      minutes: 6,
+      xp: 20,
+      vocabulary: [
+        v('brød', 'pão', 'Jeg vil ha brød, takk.', 'Alimento básico.'),
+        v('vann', 'água', 'Et glass vann, takk.', 'Bebida.'),
+        v('kaffe', 'café', 'En kaffe, takk.', 'Bebida comum.'),
+        v('ost', 'queijo', 'Jeg liker ost.', 'Alimento.'),
+        v('jeg vil ha', 'eu quero', 'Jeg vil ha kaffe.', 'Forma de pedir.'),
+        v('takk', 'obrigado', 'Takk skal du ha.', 'Agradecimento.'),
+      ],
+    },
+    [
+      mc('O que significa “jeg vil ha”?', ['eu quero', 'eu como', 'eu tenho'], 0, '“Jeg vil ha” é a forma de pedir.'),
+      listen('Jeg vil ha en kaffe og et brød, takk.', 'O que a pessoa pediu?', ['Café e pão', 'Chá e queijo', 'Água e maçã'], 0, 'Ouviu-se “en kaffe og et brød”.'),
+      translate('Traduz: “Eu quero água, por favor.”', ['Jeg vil ha vann, takk'], '“Jeg vil ha vann” é a forma mais simples.'),
+      word(['vil', 'jeg', 'ha', 'kaffe'], 'Jeg vil ha kaffe', '“Jeg vil ha” vem antes do objeto.'),
+      match([
+        { term: 'brød', translation: 'pão' },
+        { term: 'vann', translation: 'água' },
+        { term: 'kaffe', translation: 'café' },
+      ], 'Associa o alimento ao significado.'),
+      sentence('Escreve um pedido educado para pedir café.', 'Começa com “Jeg…”', ['Jeg vil ha kaffe, takk', 'Jeg skal ha kaffe'], 'Usar “takk” torna o pedido educado.'),
+    ],
+    'nb',
+  ),
+
+  createLesson(
+    {
+      id: 'nb-familie',
+      title: 'Familie og venner',
+      subtitle: 'Fala da tua família em norueguês',
+      objective: 'Apresentar membros da família e um amigo.',
+      level: 'A1',
+      category: 'Família',
+      minutes: 6,
+      xp: 20,
+      vocabulary: [
+        v('mamma', 'a mãe', 'Min mamma heter Elena.', 'Parente.'),
+        v('pappa', 'o pai', 'Min pappa jobber i dag.', 'Parente.'),
+        v('bror', 'o irmão', 'Jeg har en bror.', 'Parente.'),
+        v('søster', 'a irmã', 'Min søster er eldre.', 'Parente.'),
+        v('familien', 'a família', 'Min familie bor i Porto.', 'Grupo.'),
+        v('venn', 'o amigo', 'Min venn bor nær.', 'Amizade.'),
+      ],
+    },
+    [
+      mc('Como se diz “irmã” em norueguês?', ['bror', 'søster', 'mamma'], 1, '“Søster” significa irmã.'),
+      word(['mamma', 'min', 'heter', 'Elena'], 'Min mamma heter Elena', 'Sujeito antes do verbo.'),
+      match([
+        { term: 'mamma', translation: 'a mãe' },
+        { term: 'pappa', translation: 'o pai' },
+        { term: 'bror', translation: 'o irmão' },
+      ], 'Associa o parente norueguês ao significado.'),
+      translate('Traduz: “Tenho uma irmã.”', ['Jeg har en søster'], '“Jeg har” = eu tenho.'),
+      read('Hei, jeg heter Anna. Min mamma heter Elena og min pappa heter Kalle. Jeg har en søster.', 'Como se chama a mãe da Anna?', ['Kalle', 'Elena', 'Anna'], 1, 'O texto diz “min mamma heter Elena”.'),
+      dialogue(['Hvem er det?', '____', 'Hyggelig.'], ['Det er min bror.', 'Klokken er tre.', 'Jeg vil ha kaffe.'], 0, 'Apresenta a pessoa: “Det er min bror.”'),
+    ],
+    'nb',
+  ),
+];
