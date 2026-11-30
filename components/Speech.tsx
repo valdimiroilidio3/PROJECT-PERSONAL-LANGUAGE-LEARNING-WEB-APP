@@ -10,18 +10,30 @@ export function SpeakControl({ text, compact = false }: { text: string; compact?
   const [slow, setSlow] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [supported, setSupported] = useState(false);
+  const mountedRef = useRef(true);
 
   useEffect(() => {
     setSupported(speechSynthesisSupported());
     setSpeaking(false);
   }, [text]);
 
+  // Ao desmontar: para qualquer síntese pendente e evita setState tardio.
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (typeof window !== 'undefined' && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
   if (!supported || !language.speech) return null;
 
   const play = async () => {
     setSpeaking(true);
     await speak(text, { rate: slow ? 0.75 : 1, lang: language.locale });
-    setSpeaking(false);
+    if (mountedRef.current) setSpeaking(false);
   };
 
   return (
@@ -71,12 +83,16 @@ export function SpeechInput({
   const [listening, setListening] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [stopRecognition, setStopRecognition] = useState<(() => void) | null>(null);
+  const stopRef = useRef<(() => void) | null>(null);
   const latestValue = useRef(value);
   const failedRef = useRef(false);
 
   useEffect(() => {
     latestValue.current = value;
   }, [value]);
+
+  // Ao desmontar durante uma escuta: para o reconhecimento e liberta o microfone.
+  useEffect(() => () => stopRef.current?.(), []);
 
   useEffect(() => setSupported(speechRecognitionSupported() && language.speech), [language.speech]);
 
@@ -94,6 +110,7 @@ export function SpeechInput({
         setMessage(error);
       },
       onEnd: () => {
+        stopRef.current = null;
         setListening(false);
         setStopRecognition(null);
         const finalText = latestValue.current.trim();
@@ -106,7 +123,11 @@ export function SpeechInput({
       setMessage('Este browser não suporta reconhecimento de voz. Use o campo de texto.');
       return;
     }
-    setStopRecognition(() => () => stop);
+    stopRef.current = stop;
+    setStopRecognition(() => () => {
+      stopRef.current = null;
+      stop();
+    });
     setListening(true);
   };
 

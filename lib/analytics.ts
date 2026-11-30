@@ -213,9 +213,16 @@ export function recommendLesson(profile: Profile, lessons: Lesson[], completions
   const preferred = profile.recommendedLessonId
     ? lessons.find((lesson) => lesson.id === profile.recommendedLessonId)
     : undefined;
-  const candidates = preferred ? [preferred, ...lessons] : [...lessons.slice(startIndex), ...lessons.slice(0, startIndex)];
+  // Uma preferência bloqueada (ex.: perfil desatualizado) nunca é usada:
+  // cai para a ordem do currículo com os filtros de desbloqueio.
+  const preferredUsable = preferred && isUnlocked(preferred) ? preferred : undefined;
+  const candidates = preferredUsable
+    ? [preferredUsable, ...lessons]
+    : [...lessons.slice(startIndex), ...lessons.slice(0, startIndex)];
   const next = candidates.find((lesson) => !completed.has(lesson.id) && isUnlocked(lesson));
-  return next ?? lessons.find((lesson) => !completed.has(lesson.id)) ?? lessons[lessons.length - 1];
+  // Fallback final respeitando igualmente o desbloqueio — a primeira lição
+  // não concluída na ordem do currículo está sempre desbloqueada.
+  return next ?? lessons.find((lesson) => !completed.has(lesson.id) && isUnlocked(lesson)) ?? lessons[lessons.length - 1];
 }
 
 export interface Achievement {

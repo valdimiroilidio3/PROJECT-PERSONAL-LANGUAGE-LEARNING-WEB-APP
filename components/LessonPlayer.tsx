@@ -708,6 +708,13 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
             {exercise.type === 'listening' && language.speech && (
               <p className="mt-2 text-xs text-muted"><span className="font-bold">Transcrição:</span> {exercise.audioText}</p>
             )}
+            {!feedback.correct && (
+              <p className="mt-2 text-xs">
+                <Link href="/review" className="font-bold text-brand-ink hover:underline">
+                  Reforçar esta estrutura no caderno de revisão →
+                </Link>
+              </p>
+            )}
             <div className="mt-4 flex flex-col gap-2 sm:flex-row">
               {!feedback.correct && (
                 <button type="button" className="btn-ghost flex-1" onClick={retry}>
