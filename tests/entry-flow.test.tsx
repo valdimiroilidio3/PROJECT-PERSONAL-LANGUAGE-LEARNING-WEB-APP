@@ -78,7 +78,7 @@ describe('fluxo de entrada app-first', () => {
 
   it('1+2 · novo utilizador vê a splash primeiro e, quando a app está pronta, as boas-vindas sem flash', async () => {
     await seedProfile({ onboarded: false });
-    renderAt('/');
+    renderAt('/welcome');
     // A splash está imediatamente presente (antes de ready).
     expect(screen.getByRole('status', { name: 'Lumio English — a abrir' })).toBeTruthy();
 
@@ -95,16 +95,24 @@ describe('fluxo de entrada app-first', () => {
 
   it('3 · “Começar” inicia o onboarding', async () => {
     await seedProfile({ onboarded: false });
-    renderAt('/');
+    renderAt('/welcome');
     fireEvent.click(await screen.findByRole('button', { name: /começar/i }));
     expect(push).toHaveBeenCalledWith('/onboarding');
   });
 
   it('4 · “Já tenho conta” encaminha para o fluxo de entrada existente (/entrar)', async () => {
     await seedProfile({ onboarded: false });
-    renderAt('/');
+    renderAt('/welcome');
     fireEvent.click(await screen.findByRole('button', { name: /já tenho conta/i }));
     expect(push).toHaveBeenCalledWith('/entrar');
+  });
+
+  it('2b · / sem perfil redireciona para /welcome (a app nunca mostra boas-vindas na raiz)', async () => {
+    await seedProfile({ onboarded: false });
+    renderAt('/');
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/welcome'));
+    // Sem conteúdo protegido enquanto redireciona.
+    expect(screen.queryByText('conteúdo protegido')).toBeNull();
   });
 
   it('10 · utilizador existente chega ao seu dashboard com o progresso preservado (sem boas-vindas)', async () => {
@@ -134,7 +142,7 @@ describe('fluxo de entrada app-first', () => {
 
   it('13 · os CTAs das boas-vindas são botões reais, operáveis por teclado (Enter/Espaço nativos)', async () => {
     await seedProfile({ onboarded: false });
-    renderAt('/');
+    renderAt('/welcome');
     const comecar = await screen.findByRole('button', { name: /começar/i });
     const entrar = screen.getByRole('button', { name: /já tenho conta/i });
     expect(comecar.tagName).toBe('BUTTON');
@@ -151,14 +159,14 @@ describe('fluxo de entrada app-first', () => {
   it('15 · com movimento reduzido, as boas-vindas funcionam na mesma', async () => {
     window.localStorage.setItem('lumio.reduceMotion', 'true');
     await seedProfile({ onboarded: false });
-    renderAt('/');
+    renderAt('/welcome');
     fireEvent.click(await screen.findByRole('button', { name: /começar/i }));
     expect(push).toHaveBeenCalledWith('/onboarding');
   });
 
   it('16 · a splash não reaparece ao navegar internamente para /onboarding', async () => {
     await seedProfile({ onboarded: false });
-    const view = renderAt('/');
+    const view = renderAt('/welcome');
     expect(await screen.findByRole('heading', { name: /lumio english/i })).toBeTruthy();
     await waitFor(() =>
       expect(screen.queryByRole('status', { name: 'Lumio English — a abrir' })).toBeNull(),

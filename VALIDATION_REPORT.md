@@ -1395,3 +1395,50 @@ Componentes partilhados: `ui.tsx` (PageHeader, SectionTitle, StatTile, ProgressB
 - **Sem browser nesta sandbox**: os viewports 320/360/375/390/430/768/1024/1280/1440 não puderam ser testados ao vivo; a responsividade foi verificada por auditoria estática + testes-contrato (classes/ARIA/destinos). Validação real em browser continua pendente.
 - Meta de XP no objetivo diário: heurística rotulada (`dailyGoalMinutes × 2`).
 - README continua com "350 testes" (desatualizado; reportado).
+
+---
+
+# LUMIO ENGLISH — APP TRANSFORMATION MASTER PLAN — 1 dez 2026
+
+Branch: `arena/30dacc5a-project-personal-language-lear` (base `53ee2b9`, pós-merge #45). Nada foi commitado; merge nunca sem autorização. Produção **não** alterada; sem novas dependências.
+
+## Arquitetura descoberta (FASE 1)
+
+Next.js 15 (App Router, 100% estático) + AppProvider/IndexedDB local-first; service worker (`public/sw.js` + `offline.html` + `sw-classifier`); PWA completo (manifest standalone, ícones 192/512/SVG/apple-touch, theme `#7C3AED`, bg `#1E1B23` idêntico à splash); auth real opcional (Neon Auth — sign-in/sign-up/sign-out; 503 → estado "conta indisponível" honesto); onboarding completo (Nori, draft persistido em IndexedDB via `saveOnboardingDraft`, back navigation, validação, progress); splash real (fecha no `ready` ou teto de 6s); conclusão atómica de lições com XP anti-duplicado; SRS próprio; sync opcional.
+
+## O que MUDOU (FASE 2 — entrada da app)
+
+- Nova rota **`/welcome`** (`app/welcome/page.tsx`): porta de entrada de primeira utilização (renderiza o `WelcomeScreen` existente).
+- **`/` deixou de ser montra de boas-vindas**: sem perfil concluído → `router.replace('/welcome')`; com perfil → dashboard (intacto).
+- **`/welcome` com perfil concluído → redireciona para `/`** (nunca reinicia a primeira experiência).
+- `AppShell`: `entryPaths` agora `{/welcome, /onboarding, /entrar}`; efeito de redirect unificado (needsSetup → `/welcome`; onboarded@welcome → `/`); skip-link e sem chrome de app mantidos nas telas de entrada; `routeTitles` inclui `/welcome`.
+- Links "Configurar agora" / "Voltar à app" / "Ir para o percurso" continuam válidos e adaptativos (`/` resolve o estado certo em ambos os casos).
+- **Sem página de marketing**: nunca existiu; não foi criada. `/welcome` é a entrada da app.
+- Rotas públicas de partilha (`/`, `/learn`, `/lesson/[id]`, `/review`, …) **não mudaram**; adicionada apenas `/welcome`.
+- `start_url` do manifest mantém `/` (adaptativo: decide em runtime entre dashboard e `/welcome`).
+
+## FASES já cumpridas pelo produto existente (verificado)
+
+- **FASE 3** — Splash real (não é temporizador fixo; teto 6s; ecrã de recuperação se o armazenamento falhar); sessão de lição restaurada (sessões + sessionStorage, testado); erro de inicialização com ação de recuperação.
+- **FASE 4** — Onboarding: boas-vindas → Nori → língua → nível → objetivo → meta diária → preparação → app; progresso visível, voltar atrás, validação, draft persistido entre refresh; nunca reclama personalização que não existe; skip para quem concluiu; sem registo obrigatório.
+- **FASE 6** — Conclusão atómica, XP exatamente uma vez, recuperação de sessão interrompida, falha de gravação sem sucesso falso, SRS próprio sem duplicação, sync CAS (testes existentes).
+- **FASE 7** — Conta Neon Auth real (sign-in/sign-up/sign-out); sem conta, app local funciona; `/entrar` honesto quando 503; **não** existe "recuperar palavra-passe" na UI (não verificado contra o projeto Neon — não apresentado como funcional; pendente de decisão de produto). Export/import de dados removido da UI por decisão anterior (backup em `lib/backup.ts` existe, com testes; UI não re-adicionada sem autorização).
+- **FASE 8/9** — PWA instalável verificado por inspeção (manifest/ícones/SW/offline.html); offline testado anteriormente (lição concluída sem rede); update da PWA nunca recarrega a meio de uma lição (PwaManager, com consentimento).
+- **FASE 5/10** — Shell mobile-first (bottom nav 5 destinos com safe-area, pb-28 no main), sidebar desktop, seleção→confirmação nos exercícios, motion tokens + reduced-motion.
+
+## Testes efetivamente executados
+
+| Gate | Resultado |
+|---|---|
+| `npm run typecheck` | ✔ |
+| `npm run lint` | ✔ 0 warnings |
+| `npm test` | **434/434** (72 ficheiros) — 3 testes novos/ajustados para a arquitetura `/`→`/welcome` (entry-flow, onboarding-gate, storage-issue, a11y) |
+| `npm run build` | ✔ 17 rotas (`/welcome` nova) |
+| Smoke (`npm start -p 3102`) | `/` e `/welcome` → 200 |
+
+## Limitações honestas
+
+- **Sem browser nesta sandbox**: 320–1440 não testados ao vivo; validação por testes-contrato e auditoria estática.
+- Lighthouse/CWV não medidos; produção inalcançável a partir daqui.
+- "Recuperar palavra-passe" não implementado (precisa verificação/decisão de produto contra o Neon Auth) — não simulado.
+- README mantém "350 testes" (desatualizado; reportado).
