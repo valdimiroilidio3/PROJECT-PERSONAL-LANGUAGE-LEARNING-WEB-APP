@@ -200,3 +200,4 @@ The visual system uses yellow `#FFE500`, warm cream `#F7F5EF`, dark ink `#20201D
 - AI feedback is learning assistance, not guaranteed linguistic assessment.
 - Remote tutor rate limiting is per server process; serverless platforms may run several instances.
 - The full lesson flow and language isolation are covered by integration tests with simulated IndexedDB; speech recognition and real-browser checks are documented in `VALIDATION_REPORT.md`.
+- Performance is measured in the field, not presumed: JS payload per route is recorded in `docs/performance.md` (shared 103 kB, largest route 308 kB at the time of writing) and the official Lighthouse/Core Web Vitals procedure lives in the same file — lab scores, when measured on a machine with Chrome, are recorded in `VALIDATION_REPORT.md`.

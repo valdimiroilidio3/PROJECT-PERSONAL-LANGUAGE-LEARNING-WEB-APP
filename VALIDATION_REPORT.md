@@ -1293,3 +1293,25 @@ Não existia (nem existe) landing page de marketing no repositório: `/` já era
 3. Avaliar store partilhado para rate-limit do tutor (ex.: Neon) se o tutor remoto for ativado.
 4. Avaliar `recordAttempt` com id não numérico num ciclo com migração de esquema planeada (não no meio desta missão).
 5. Revisar contadores do README num ciclo dedicado com autorização explícita.
+
+## MISSÃO — Medição de desempenho (Lighthouse / Core Web Vitals) · 2026-12-01
+
+### O que foi executado nesta sandbox — tentativa e resultado (honesto)
+1. Instalado `@sparticuz/chromium` (--no-save) → extrai `/tmp/chromium` (v139-ish, para Lambda).
+2. `/tmp/chromium --version` → **falha**: `libnspr4.so: cannot open shared object file: No such file or directory` (ldd confirma `libnss3.so`, `libnssutil3.so` em falta). Esta sandbox não tem as bibliotecas do Chromium nem alcançabilidade a repositórios de pacotes do SO, pelo que **nenhum teste Lighthouse/browser foi executável aqui**.
+3. Acesso a `lumio-english.vercel.app` → **indisponível**: a rede do ambiente só alcança github.com e registries npm/PyPI (confirmado; nenhum pedido à produção foi feito).
+4. Pacotes instalados com `--no-save` foram removidos com `npm ci` — `package.json`/`package-lock.json` **intocados**; `node_modules` idêntico ao CI.
+
+### O que foi medido de verdade (dados da build)
+`next build` (Node 22): 16/16 rotas estáticas/dinâmicas geradas; `First Load JS` partilhado = **103 kB**; maior First Load JS por rota = **/ = 308 kB** (detalhe completo em `docs/performance.md`). Isto mede peso de JS — **não** mede LCP/INP/CLS.
+
+### O que NÃO foi medido (e porquê)
+- LCP / CLS / TBT / TTI em laboratório (requer browser funcional — indisponível aqui).
+- INP — nunca medível em laboratório; requer dados de campo (CrUX/PageSpeed Insights/RUM).
+- Desempenho em rede real, 4G móvel, CPU throttled, iPhone.
+
+### Entregável
+`docs/performance.md` — procedimento oficial de medição: comandos locais contra `npm start`, 3–5 corridas com mediana, perfis mobile/desktop, distâncias mínimas de rotas a medir, regras de higiene, como registar resultados aqui no relatório, e critérios de ação com limiares. **Nenhum número de Lighthouse é declarado como medido nesta missão — sê crítico com qualquer afirmação em contrário.**
+
+### Como declarares isto "concluído"
+Corre o procedimento de `docs/performance.md` (máquina com Chrome + `npm start` local, ou PageSpeed Insights contra produção) e cola aqui os resultados com a data. Até lá, os alvos LCP ≤ 2,5 s / INP ≤ 200 ms / CLS ≤ 0,1 permanecem **objetivos**, não resultados.
