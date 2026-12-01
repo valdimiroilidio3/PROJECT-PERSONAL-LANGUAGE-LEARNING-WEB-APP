@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: 'Lumio',
     description:
       'Um espaço pessoal para aprender línguas e programação com lições, vocabulário, conversação e revisão espaçada.',
-    // Rota inicial válida do projeto; sem perfil configurado, a app encaminha para o onboarding.
+    // Rota inicial válida do projeto; sem perfil configurado, a app encaminha para /welcome (primeira utilização).
     start_url: '/',
     display: 'standalone',
     // Escuro da identidade Lumio — primeiro ecrã standalone idêntico à splash.
