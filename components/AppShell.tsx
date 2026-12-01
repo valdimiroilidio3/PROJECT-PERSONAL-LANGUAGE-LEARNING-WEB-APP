@@ -56,6 +56,7 @@ const routeTitles: Array<{ prefix: string; title: string }> = [
   { prefix: '/progress', title: 'Progresso — Lumio' },
   { prefix: '/settings', title: 'Definições — Lumio' },
   { prefix: '/onboarding', title: 'Começar — Lumio' },
+  { prefix: '/welcome', title: 'Lumio English — começa hoje' },
   { prefix: '/entrar', title: 'Entrar — Lumio' },
   { prefix: '/lesson/', title: 'Lição — Lumio' },
 ];
@@ -70,13 +71,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // continuam acessíveis (a primeira é o destino; a segunda permite recuperar
   // a conta e restaurar o perfil sincronizado).
   const showStorageIssue = ready && storageIssue && !memoryFallback;
-  // Portas de entrada para utilizadores sem perfil concluído: raiz (boas-vindas),
-  // onboarding e entrar. Tudo o resto exige setup primeiro — uma falha de leitura
-  // nunca prova que o setup falta.
-  const entryPaths = new Set(['/', '/onboarding', '/entrar']);
+  // Portas de entrada para utilizadores sem perfil concluído: /welcome (boas-vindas),
+  // onboarding e entrar. A raiz redireciona para /welcome — a app nunca mostra
+  // conteúdo de marketing/boas-vindas no lugar do estado real da app.
+  const entryPaths = new Set(['/welcome', '/onboarding', '/entrar']);
   const isEntryPath = entryPaths.has(pathname);
   const entryMode = ready && !showStorageIssue && !profile.onboarded && isEntryPath;
-  const needsSetup = ready && !showStorageIssue && !profile.onboarded && !isEntryPath;
+  const needsSetup = ready && !showStorageIssue && !profile.onboarded && !entryMode;
+  // Quem já concluiu o onboarding não fica preso nas telas de entrada.
+  const onboardedAtWelcome = ready && !showStorageIssue && profile.onboarded && pathname === '/welcome';
   const xp = completions.reduce((sum, item) => sum + item.xpAwarded, 0)
     + attempts.filter((item) => item.source === 'practice' || item.source === 'review').reduce((sum, item) => sum + item.xpAwarded, 0);
   const streakDays = calculateStreak(buildEvents(completions, attempts));
@@ -89,12 +92,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   useEffect(() => {
-    if (needsSetup) router.replace('/');
-  }, [needsSetup, router]);
+    if (needsSetup) router.replace('/welcome');
+    if (onboardedAtWelcome) router.replace('/');
+  }, [needsSetup, onboardedAtWelcome, router]);
 
   // Entrada sem perfil concluído: ecrã completo, sem navegação da app —
-  // boas-vindas (/) ou os fluxos /onboarding e /entrar. A raiz renderiza as
-  // boas-vindas; as outras rotas mostram o seu conteúdo (são destinos de entrada).
+  // boas-vindas (/welcome) ou os fluxos /onboarding e /entrar. A raiz mostra o
+  // dashboard ou redireciona para /welcome; as outras rotas mostram o seu conteúdo.
   if (entryMode) {
     return (
       <div className="min-h-dvh bg-cream">
@@ -102,7 +106,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <PwaManager />
         <a href="#conteudo-principal" className="skip-link">Saltar para o conteúdo principal</a>
         <main id="conteudo-principal" tabIndex={-1} className="min-h-dvh outline-none">
-          {pathname === '/' ? <WelcomeScreen /> : children}
+          {pathname === '/welcome' ? <WelcomeScreen /> : children}
         </main>
       </div>
     );
@@ -229,7 +233,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Mascot className="mx-auto h-24 w-24 animate-pulse" />
             <p className="mt-3 text-sm font-bold text-muted">{needsSetup ? 'Vamos configurar o teu Lumio — são só 2 minutos…' : 'A preparar o teu espaço…'}</p>
             {needsSetup && (
-              <Link href="/" className="btn-primary mt-4 inline-flex">Configurar agora <ArrowRight size={16} /></Link>
+              <Link href="/welcome" className="btn-primary mt-4 inline-flex">Configurar agora <ArrowRight size={16} /></Link>
             )}
           </div>
         </div>

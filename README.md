@@ -84,9 +84,10 @@ npm start
 
 | Route | Purpose |
 | --- | --- |
-| `/` | App entry — first-run flow: splash → boas-vindas for people without a configured profile (no app chrome); the real dashboard with saved metrics, daily challenge and learning path for everyone else |
+| `/` | App entry — adaptive route: renders the real dashboard for configured profiles; redirects to `/welcome` for first-run (no app chrome, no marketing) |
+| `/welcome` | First-run door — splash → boas-vindas for people without a configured profile (no app chrome); redirects to `/` for everyone else |
 | `/entrar` | Optional account sign-in / sign-up (Neon Auth) — only needed for cloud sync |
-| `/onboarding` | Nine-stage guided setup: Nori's presentation (two user-controlled dialogue lines), target language (every pack with real lessons — derived, never a static list), goal, self-reported level, optional acquisition source and challenges, daily commitment (5–20 min), a plan generated from the actual choices, and a real course-preparation stage that validates the content, derives the first lesson and saves the profile — with resume-after-reload, failure-safe completion and no fake progress. **Mandatory first:** until the profile is configured, every interior page redirects to `/` (the entry is `/` (boas-vindas), `/onboarding` and `/entrar` — nothing else renders) |
+| `/onboarding` | Nine-stage guided setup: Nori's presentation (two user-controlled dialogue lines), target language (every pack with real lessons — derived, never a static list), goal, self-reported level, optional acquisition source and challenges, daily commitment (5–20 min), a plan generated from the actual choices, and a real course-preparation stage that validates the content, derives the first lesson and saves the profile — with resume-after-reload, failure-safe completion and no fake progress. **Mandatory first:** until the profile is configured, every interior page redirects to `/welcome` (the entry points are `/welcome`, `/onboarding` and `/entrar` — nothing else renders) |
 | `/learn` | Gamified learning map (“Mapa do curso”): etapas/unidades numeradas com estado, secções expansíveis, winding path with lesson nodes (locked/current/available/completed with real stars), Lumi guidance, next verifiable achievement, unit chests unlocked by completion — plus the Smart Learning strip (“Continuar aprendizagem” / “Rever palavras” / “Consolidar uma dificuldade”, with the mandatory lesson always visible) |
 | `/lesson/[id]` | Interactive lesson player |
 | `/practice` | Real-life scenarios |

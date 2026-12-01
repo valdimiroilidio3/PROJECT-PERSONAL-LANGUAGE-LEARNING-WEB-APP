@@ -153,7 +153,7 @@ describe('acessibilidade automática (axe-core)', () => {
   }, 20_000);
 
   it('boas-vindas (entrada app-first) não tem violações axe', async () => {
-    // Entrada para quem ainda não concluiu o setup: a raiz mostra as boas-vindas.
+    // Entrada para quem ainda não concluiu o setup: /welcome mostra as boas-vindas.
     await replaceAll({
       profile: { ...defaultProfile, onboarded: false, targetLanguage: 'en' },
       completions: [],
@@ -161,7 +161,7 @@ describe('acessibilidade automática (axe-core)', () => {
       vocabulary: [],
       sessions: [],
     });
-    currentPath = '/';
+    currentPath = '/welcome';
     const { container } = renderAudited(<HomePage />);
     await waitForReady();
     await expectNoViolations(container);
