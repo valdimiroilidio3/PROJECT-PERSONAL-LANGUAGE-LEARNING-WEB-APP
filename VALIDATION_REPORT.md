@@ -1351,3 +1351,47 @@ Branch: `arena/13a731ea-project-personal-language-lear` (base `32b62c2`, pós-me
 - Rate-limit do tutor é por processo; ids numéricos de attempts; update PWA a meio de lição; milestone de unidade via `sessionStorage`.
 - XP diário apresentado como meta heurística (`dailyGoalMinutes × 2`) — rotulado como aproximação no próprio cartão; não é medida direta de minuto de estudo.
 - Larguras reais (320/375/390/430 + tablet + desktop) por verificar em browser.
+
+---
+
+# LUMIO ENGLISH — FASE: UI ARCHITECTURE, SCREEN ORGANIZATION & RESPONSIVE EXPERIENCE — 1 dez 2026
+
+Branch: `arena/75a8af28-project-personal-language-lear` (base `3dd9aff`, pós-merge #44). Nada foi commitado; merge nunca sem autorização. Produção **não** alterada; sem novas dependências.
+
+## Inventário de telas (auditoria)
+
+Públicas/entrada: `/` (boas-vindas+dashboard), `/entrar`, `/onboarding`.
+Núcleo: `/learn` (percurso), `/lesson/[id]`, `/practice`, `/review`, `/mistakes`, `/vocabulary`, `/exames`.
+Análise/conta: `/progress`, `/settings`, `/tutor`.
+Erro/sistema: `error.tsx`, `global-error.tsx`, `not-found.tsx`, `manifest.ts`.
+
+Componentes partilhados: `ui.tsx` (PageHeader, SectionTitle, StatTile, ProgressBar, EmptyState, Tag), `effects.tsx`, `AppShell`, `JourneyPath`, `JourneyUnits`, `MultipleChoiceOptions`, `Mascot`, `Splash`, `PwaManager`, `MotionProvider`.
+
+## Sistema visual — verificação (sem reconstrução)
+
+- Tokens já centralizados e coerentes: cores (claro/escuro), `--focus-ring`, sombras, raios (`4xl`), animações (`lib/motion.ts`); `globals.css` com `:focus-visible` global, reduced-motion global, skip-link.
+- Nenhuma abstração nova criada; `SectionTitle`/`PageHeader`/`StatTile` cumprem o papel de `SectionHeader`/`StatCard`. Nenhum valor solto introduzido.
+
+## Melhorias desta entrega
+
+1. **Dashboard — menos informação repetida**: removidos os tiles "Sequência" e "XP total" (já viviam nos chips do hero); resumo agora com 4 indicadores reais (Estudo, Lições, Precisão, Palavras) em `grid-cols-2 sm:grid-cols-4`, com `aria-label="Resumo de progresso"`. Ordem final: hero (saudação+língua+chips+CTA) → objetivo+revisão → percurso+"O teu próximo passo" → desafio/simulados → atalhos → resumo → missões → liga → mês/semana/jardim → esta semana/erros recentes.
+2. **Jardim de hábitos**: grelha de 28 dias com `gap-1 sm:gap-1.5` (320px).
+3. **Definições**: grelha de secções passa a `md:grid-cols-2` (tablet) mantendo `lg` behavior nos restantes.
+4. **Auditoria estática global de overflow**: sem `100vw`, sem `overflow-x` involuntários, `min-w-[≤240px]` todos em contextos `flex-wrap`; `main` com `max-w-5xl` + `pb-28`; sidebar só `lg:`; bottom nav com safe-area; todos os grids com prefixos `sm:`/`md:`/`lg:` corretos.
+5. **Novo caso de teste** em `dashboard-units`: resumo sem duplicação do cabeçalho + CTA do hero aponta para `/lesson/…` real.
+
+## Testes efetivamente executados
+
+| Gate | Resultado |
+|---|---|
+| `npm run typecheck` | ✔ |
+| `npm run lint` | ✔ 0 warnings |
+| `npm test` | **431/431** (72 ficheiros) |
+| `npm run build` | ✔ 16/16 rotas; First Load 103 kB |
+| Smoke (`npm start -p 3101`) | `/` `/learn` `/progress` `/settings` `/practice` `/mistakes` `/vocabulary` `/review` `/exames` `/tutor` → **200** |
+
+## Limitações honestas
+
+- **Sem browser nesta sandbox**: os viewports 320/360/375/390/430/768/1024/1280/1440 não puderam ser testados ao vivo; a responsividade foi verificada por auditoria estática + testes-contrato (classes/ARIA/destinos). Validação real em browser continua pendente.
+- Meta de XP no objetivo diário: heurística rotulada (`dailyGoalMinutes × 2`).
+- README continua com "350 testes" (desatualizado; reportado).

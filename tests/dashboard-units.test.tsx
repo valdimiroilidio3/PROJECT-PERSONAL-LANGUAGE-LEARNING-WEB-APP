@@ -87,6 +87,23 @@ describe('painel — hierarquia de aprendizagem', () => {
     expect(within(a2).queryByRole('link', { name: /começar/i })).toBeNull();
   });
 
+  it('resumo compacto sem duplicar o cabeçalho: tiles Estudo/Lições/Precisão/Palavras', async () => {
+    await seed([completion('greetings')]);
+    renderDashboard();
+
+    const resumo = await screen.findByLabelText('Resumo de progresso');
+    // Os quatro indicadores essenciais, calculados de dados reais.
+    for (const label of ['Estudo', 'Lições', 'Precisão', 'Palavras']) {
+      expect(within(resumo).getByText(label)).toBeTruthy();
+    }
+    // Sequência e XP total vivem apenas nos chips do hero — sem repetição.
+    expect(within(resumo).queryByText('Sequência')).toBeNull();
+    expect(within(resumo).queryByText('XP total')).toBeNull();
+    // Ação principal do hero aponta para uma lição real.
+    const ctas = screen.getAllByRole('link', { name: /continuar a aprender/i });
+    expect(ctas[0].getAttribute('href')).toMatch(/^\/lesson\//);
+  });
+
   it('unidade A1 concluída: estado concluída, progresso 100%, e A2 passa a disponível', async () => {
     await seed(a1Ids.map(completion));
     renderDashboard();

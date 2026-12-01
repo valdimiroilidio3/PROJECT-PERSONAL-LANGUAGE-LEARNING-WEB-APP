@@ -106,7 +106,7 @@ export default function SettingsPage() {
         <button type="button" className="btn-ghost shrink-0 !px-4 !py-2 text-xs" disabled={!nameDirty} onClick={() => void saveName()}>Guardar nome</button>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 md:grid-cols-2">
         <section>
           <SectionTitle title="Aparência e acessibilidade" />
           <AppearanceControls />
