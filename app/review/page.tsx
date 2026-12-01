@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, GraduationCap, ListRestart, Play, Volume2, X } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -28,7 +28,7 @@ import {
   qualityForFirstTry,
   type ReviewCard,
 } from '@/lib/review-game';
-import { speak, speechSynthesisSupported } from '@/lib/speech';
+import { cancelSpeech, speak, speechSynthesisSupported } from '@/lib/speech';
 import { examsFor, examAttemptStats } from '@/lib/exams';
 import type { VocabularyItem } from '@/lib/types';
 import { useResolvedReduceMotion as useReducedMotion } from '@/lib/theme';
@@ -51,6 +51,8 @@ interface ResultEntry {
 }
 
 export default function ReviewPage() {
+  // Ao sair: pára qualquer fala em curso.
+  useEffect(() => () => cancelSpeech(), []);
   const { language, vocabulary, attempts, updateVocabulary, recordAttempt } = useApp();
   const reduceMotion = useReducedMotion();
   const [phase, setPhase] = useState<Phase>('setup');

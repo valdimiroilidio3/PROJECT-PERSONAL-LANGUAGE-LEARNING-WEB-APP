@@ -1233,3 +1233,63 @@ Não existia (nem existe) landing page de marketing no repositório: `/` já era
 8. **` sv/nb`** passam a estar selecionáveis no onboarding (conteúdo real, 7 lições cada + exames) — mudança comportamental deliberada e documentada; testes de conteúdo já os cobriam.
 9. **XP/SRS/sync/simulados**: intocados nesta fase.
 10. Notificação de atualização do SW ("Nova versão… Atualizar agora") e sync pós-ready: **sem segundo-plano real** no web standard — a sync acontece à montagem e a cada escrita (debounce 1.5s); inalterado.
+
+## MISSÃO — Master Product Upgrade (auditoria global + correções dirigidas) · 2026-12-01 (em curso, não commitada antes da PR)
+
+**Ambiente desta verificação: sem browser.** Gates reais executados: `npm run typecheck` ✔ · `npm run lint` ✔ 0 problemas · **`npm test` → 413/413 (68 ficheiros)** ✔ · `npm run build` ✔ 16/16 rotas · `npm start`+curl HTTP 200 em `/`, `/onboarding`, `/entrar`, `/learn`, `/settings` (FASE anterior). Validação visual/PWA/iPhone: continua pendente. Não foi feita nenhuma migração de dados; IndexedDB/sync/esquema intocados.
+
+### Matriz de funcionalidades — estado e risco (amostra dirigida)
+| Sistema | Estado verificado | Risco | Ação |
+|---|---|---|---|
+| Splash/entrada app-first | OK (FASE 10) — SSR, ready-gated | baixo | mantido |
+| Onboarding 9 fases | OK (FASE 10) — resume, idempotente | baixo | mantido |
+| Conclusão de lição / XP | OK — transação atómica + guarda `completingLessons`; 0 XP duplo | baixo | mantido (testes lesson-flow) |
+| Simulados | **Minutos duplicados** na analítica | médio | **corrigido** (`buildExamAttempts`) |
+| Páginas de erro/404 | **Inexistentes** → ecrã do framework (EN) | médio | **corrigido** (error/global-error/not-found PT) |
+| `ProgressBar` (a11y) | `aria-valuenow` podia exceder `aria-valuemax` | baixo | **corrigido** (clamp) |
+| Voz (síntese) | fala continuava ao sair de /tutor, /review, /exames | baixo | **corrigido** (`cancelSpeech` no desmontar) |
+| Cabeçalhos de segurança | ausentes | baixo | **corrigido** (nosniff, frame DENY, referrer, permissions-policy mic self) |
+| Tutor remoto | validado + rate-limit por IP (processo) | baixo | mantido; limitação de serverless documentada |
+| Sync (CAS) | OK (FASE 9) | baixo | mantido |
+| SRS/caderno | algoritmo não alterado; testes passam | baixo | mantido |
+| SW/offline | API nunca em cache; update sem auto-reload | baixo | mantido |
+| Gamificação | deriva de eventos persistidos; streaks/liga/semanas UTC-locais corretas | baixo | mantido |
+
+### Defeitos encontrados e corrigidos
+1. **Minutos estudados duplicados no simulado (P2).** Causa: tentativas por pergunta recebiam `durationMs = duração/nº questões` e a tentativa `-complete` recebia a duração total; `buildEvents` somava ambas → ~2× minutos no dashboard/progresso/desafio semanal "Estuda 45 min". Solução: `buildExamAttempts(exam, answers, result, durationMs)` (pura, em `lib/exams.ts`) — por pergunta `durationMs: 0`, XP 0; `-complete` com a duração total e o XP do simulado; a página `/exames` delega. Testes: `tests/exam-attempts.test.ts` (5) validam unicidade dos minutos na analítica, XP só em `-complete`, identidade `N/M` esperada pelos painéis.
+2. **Falta de fronteiras de erro Next (P2).** Causa: inexistência de `app/error.tsx`, `app/global-error.tsx`, `app/not-found.tsx` → qualquer falha de renderização expunha o ecrã do framework (sem identidade, EN, sem recuperação). Solução: três ecrãs PT, honestos, sem dependência de contexto (têm de funcionar quando o contexto falha), com `reset()` e link para `/`. Testes: `tests/error-pages.test.tsx` (2).
+3. **ProgressBar incoerente no leitor de ecrã (P3).** `aria-valuenow` podia exceder `aria-valuemax` (ex.: 25 de 10) e `aria-valuemax` podia ser 0/NaN. Solução: clamp `[0, max]`, `max` inválido → 1. Testes: `tests/progressbar.test.tsx` (4).
+4. **Voz continuava a falar ao sair da página (P3).** `speak()` cancelava apenas no `SpeakControl`; as páginas chamavam `speak()` diretamente sem limpar no desmontar. Solução: `cancelSpeech()` exportado de `lib/speech.ts`; `/tutor`, `/review`, `/exames` cancelam no desmontar. (Sem teste automatizado — Web Speech API não existe em jsdom; documentado como pendente de verificação real.)
+5. **Cabeçalhos de segurança ausentes (P3).** Solução: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), geolocation=(), payment=(), microphone=(self)` em todas as rotas (`next.config.mjs`). O microfone fica disponível à própria origem (necessário para a voz do tutor); APIs externas com segredos continuam server-only.
+6. **Comentário desalinhado com os dados (P3).** `lib/exams.ts` dizia "A1 para as seis línguas naturais; A2 para inglês e espanhol"; real: 12 simulados (A1 ×8 naturais, A2 ×EN/ES/SV/NB). Corrigido.
+
+### Verificado e mantido (sem alteração — sem evidência de defeito)
+- **Idempotência de XP/conclusão**: transação IndexedDB + ref `completingLessons`; conclusão existente → 0 XP e sem nova escrita. (`tests/lesson-flow`, `tests/persistence-atomicity` verdes.)
+- **Sync**: CAS no PUT `/api/snapshot` com reconciliação por união; nenhum lado descartado em silêncio (FASE 9). (`sync*.test*` ~14 verdes.)
+- **Tutor remoto**: validação de payload, teto de corpo, rate-limit por IP em memória do processo, timeout 30s, prompt com defesa "ignore instruções de extrair" — nunca expõe chave; sem configuração, modos remotos devolvem 503 honesto e o offline mantém-se.
+- **SRS**: intervalos [1,2,4,7,15,30,60,120], `again` → 1 dia e familiaridade−1, histórico 20 eventos — intocado (`tests/srs` verdes).
+- **Fuso horário/semana**: `dateKey` (wall-clock shift) e `weekWindow` (segunda local) — corretos e testados (`tests/analytics`).
+- **Divisões por zero**: auditadas (`accuracyPercent`, `scenarioXp`, `starsFor`, `deriveLeague`, `ProgressBar`) — todas com guarda.
+- **Segredos**: nenhuma chave no browser; `OLLAMA_*`/`OPENAI_COMPATIBLE_*` apenas em rotas server; `/api/*` nunca em cache no SW.
+- **Autenticação**: `/api/auth/*` delegado ao handler do Neon Auth com fallback 503; autorização não depende de esconder UI.
+- **Hidratação**: nenhum `Math.random()`/`Date.now()` em caminho crítico de SSR (apenas variantes cosméticas por dia da semana e handlers).
+
+### Limitações e pendências (explícitas)
+1. **Sem browser** nesta sandbox → interação real, instalação PWA, offline a frio, overflow horizontal e iPhone físico por verificar. O cenário de overflow (FASE 12) não é auto-testável em jsdom.
+2. **Voice/recognition**: cancelamento no desmontar não tem cobertura de teste (API não existe em jsdom).
+3. **Rate-limit do tutor é por processo** (serverless = múltiplas instâncias) — inerente ao desenho atual; mitigar exigiria store partilhado (fora de escopo e sem infra paga).
+4. **`recordAttempt` usa ids numéricos `Date.now()*1000 + seq%1000`** — colisão entre abas no mesmo milissegundo é teoricamente possível; alterar o esquema sem migração foi recusado de propósito.
+5. **Indicador "Online" do PwaManager** fica sempre visível (desenho assumido, discreto); o aviso de nova versão não impede o utilizador de clicar "Atualizar agora" a meio de uma lição (o texto avisa; sem leitura do estado da lição).
+6. **README declara "350 testes"** — real: 413 (68 ficheiros). **Reportado, não corrigido** (instrução permanente de âmbito sobre contadores).
+7. Notificações/backups criptografados/migrações de esquema: fora de escopo; nenhuma migração foi necessária ou executada.
+8. Verificação real em produção (Lighthouse, Core Web Vitals) não executada — objetivos LCP/INP/CLS documentados como alvos, não resultados.
+
+### Comandos executados (reais)
+`npm run typecheck` ✔ · `npm run lint` ✔ (0 problemas) · `npm test` → **413/413** ✔ · `npm run build` ✔ 16/16 rotas · (commit/push/PR: ver estado no fecho da branch)
+
+### Próximos passos justificados (não genéricos)
+1. Verificação manual PWA/offline/iPhone (pendente desde FASE 9) antes de anunciar robustez offline em marketing.
+2. Medir LCP/INP/CLS reais com Lighthouse em pré-visualização e registar; só depois declarar desempenho.
+3. Avaliar store partilhado para rate-limit do tutor (ex.: Neon) se o tutor remoto for ativado.
+4. Avaliar `recordAttempt` com id não numérico num ciclo com migração de esquema planeada (não no meio desta missão).
+5. Revisar contadores do README num ciclo dedicado com autorização explícita.

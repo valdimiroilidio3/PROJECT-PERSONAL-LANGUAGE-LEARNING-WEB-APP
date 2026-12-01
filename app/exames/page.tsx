@@ -16,8 +16,8 @@ import {
 import { useApp } from '@/components/AppContext';
 import { Confetti, CountUp } from '@/components/effects';
 import { EmptyState, PageHeader, ProgressBar, Tag } from '@/components/ui';
-import { examsFor, parseExamScore, scoreExam, type ExamQuestion, type ExamScore, type ExamSection } from '@/lib/exams';
-import { speak, speechSynthesisSupported } from '@/lib/speech';
+import { buildExamAttempts, examsFor, parseExamScore, scoreExam, type ExamQuestion, type ExamScore, type ExamSection } from '@/lib/exams';
+import { cancelSpeech, speak, speechSynthesisSupported } from '@/lib/speech';
 import { seededShuffle } from '@/lib/shuffle';
 
 const SECTION_LABELS: Record<ExamSection, string> = {
@@ -35,6 +35,8 @@ function formatClock(totalSeconds: number): string {
 }
 
 export default function ExamesPage() {
+  // Ao sair: pára qualquer fala em curso.
+  useEffect(() => () => cancelSpeech(), []);
   const { profile, language, attempts, recordAttempt } = useApp();
   const exams = useMemo(() => examsFor(profile.targetLanguage), [profile.targetLanguage]);
   const [selectedLevel, setSelectedLevel] = useState<'A1' | 'A2'>('A1');
@@ -66,36 +68,9 @@ export default function ExamesPage() {
     setScore(result);
     setPhase('done');
     const durationMs = Date.now() - startedAt.current;
-    const perQuestion = Math.round(durationMs / exam.questions.length);
     try {
-      await Promise.all([
-      ...exam.questions.map((question, index) =>
-        recordAttempt({
-          lessonId: exam.id,
-          exerciseId: `${exam.id}-q${index + 1}`,
-          exerciseType: 'multiple-choice',
-          category: `Exame ${exam.level}`,
-          correct: answers[question.id] === question.correctIndex,
-          userAnswer: question.options[answers[question.id] ?? -1] ?? '(sem resposta)',
-          correctAnswer: question.options[question.correctIndex],
-          durationMs: perQuestion,
-          xpAwarded: 0,
-          source: 'practice',
-        }),
-      ),
-      recordAttempt({
-        lessonId: exam.id,
-        exerciseId: `${exam.id}-complete`,
-        exerciseType: 'multiple-choice',
-        category: `Exame ${exam.level}`,
-        correct: result.passed,
-        userAnswer: `${result.correct}/${result.total}`,
-        correctAnswer: `≥ ${Math.ceil((exam.passPercent / 100) * exam.questions.length)}/${exam.questions.length}`,
-        durationMs,
-        xpAwarded: result.xp,
-        source: 'practice',
-      }),
-      ]);
+      // Minutos contam UMA vez (tentativa -complete) e o XP vive apenas nela.
+      await Promise.all(buildExamAttempts(exam, answers, result, durationMs).map((attempt) => recordAttempt(attempt)));
     } catch {
       // O aviso global de persistência já informa o utilizador; os resultados ficam apenas em memória.
     }
