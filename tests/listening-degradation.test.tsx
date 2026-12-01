@@ -89,6 +89,7 @@ describe('audição sem áudio no browser (degradação honesta)', () => {
     // O exercício continua a poder ser respondido; a transcrição só aparece no feedback.
     expect(screen.queryByText(/Transcrição:/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Good morning! How are you?' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Verificar resposta' }));
     expect(await screen.findByText(/Transcrição:/)).toBeTruthy();
   }, 20_000);
 
@@ -123,6 +124,7 @@ describe('audição sem áudio no browser (degradação honesta)', () => {
     // 1.ª carta — reconhecimento ('apple')
     expect(await screen.findByRole('heading', { name: 'apple' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'maçã' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Verificar' }));
     fireEvent.click(await screen.findByRole('button', { name: /Continuar/ }));
 
     // 2.ª carta — escrita ('banana')
@@ -142,6 +144,7 @@ describe('audição sem áudio no browser (degradação honesta)', () => {
     expect(screen.getByRole('heading', { name: 'delta' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Ouvir a palavra' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'uva' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Verificar' }));
     expect(await screen.findByText(/Boa! \+1 XP/)).toBeTruthy();
   }, 25_000);
 });

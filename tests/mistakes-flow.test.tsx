@@ -85,6 +85,7 @@ describe('Praticar os meus erros — fluxo completo', () => {
     const answer = (correct: boolean) => {
       if (screen.queryByText('____! How are you?')) {
         fireEvent.click(screen.getByRole('button', { name: correct ? 'Good morning' : 'Good night' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Verificar resposta' }));
         return;
       }
       const input = screen.getByLabelText('A tua resposta');

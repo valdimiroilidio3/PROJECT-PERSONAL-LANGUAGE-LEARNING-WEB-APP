@@ -24,6 +24,7 @@ import { buildEvents, calculateStreak } from '@/lib/analytics';
 import { deriveLeague } from '@/lib/gamification';
 import { languages } from '@/lib/languages';
 import type { LanguageId } from '@/lib/types';
+import { useResolvedReduceMotion } from '@/lib/theme';
 import { useApp } from './AppContext';
 import { Mascot } from './Mascot';
 import { Avatar } from './Avatar';
@@ -62,6 +63,7 @@ const routeTitles: Array<{ prefix: string; title: string }> = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const reduceMotion = useResolvedReduceMotion();
   const { ready, profile, completions, attempts, error, dismissError, updateProfile, storageIssue, memoryFallback, continueInMemory } = useApp();
   // Configuração SEMPRE primeiro: sem perfil concluído, nenhuma página interior
   // é mostrada — o aluno é encaminhado para o onboarding. /onboarding e /entrar
@@ -171,8 +173,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <motion.span
             className="pill bg-surface text-muted"
             title={`${streakDays} dias consecutivos`}
-            animate={streakDays > 0 ? { scale: [1, 1.22, 1] } : { scale: 1 }}
-            transition={streakDays > 0 ? { repeat: 2, duration: 1.9, ease: 'easeInOut' } : undefined}
+            animate={!reduceMotion && streakDays > 0 ? { scale: [1, 1.22, 1] } : { scale: 1 }}
+            transition={!reduceMotion && streakDays > 0 ? { repeat: 2, duration: 1.9, ease: 'easeInOut' } : undefined}
           >
             <Flame size={13} className="text-danger" /> {streakDays}
           </motion.span>

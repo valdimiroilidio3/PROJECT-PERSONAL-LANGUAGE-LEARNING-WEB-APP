@@ -63,6 +63,30 @@ async function answerTyped(text: string) {
   fireEvent.click(screen.getByRole('button', { name: 'Verificar' }));
 }
 
+describe('review setup — lista de pendentes', () => {
+  beforeEach(async () => {
+    failStores = [];
+    await resetStore();
+  });
+  afterEach(() => cleanup());
+
+  it('mostra as palavras prioritárias com o estado real, sem inventar dados', async () => {
+    await renderReview();
+    await seedWord('apple', 'maçã');
+    await seedWord('banana', 'banana');
+
+    expect(await screen.findByText('Palavras que pedem atenção')).toBeTruthy();
+    // As duas palavras novas aparecem com o significado e a etiqueta de estado real.
+    expect(screen.getAllByText('apple').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('maçã').length).toBeGreaterThanOrEqual(1);
+    // 'banana' é termo e tradução — visível em ambos os papéis, sem duplicados quebrados.
+    expect(screen.getAllByText('banana').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText('Nova').length).toBeGreaterThanOrEqual(2);
+    // Link honesto para o caderno completo.
+    expect(screen.getByRole('link', { name: /caderno completo/i })).toBeTruthy();
+  });
+});
+
 describe('smart review session', () => {
   beforeEach(async () => {
     failStores = [];

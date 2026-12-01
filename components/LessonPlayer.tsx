@@ -14,7 +14,7 @@ import { ProgressBar, Tag } from './ui';
 import { MultipleChoiceOptions } from './MultipleChoiceOptions';
 import { Confetti, CountUp, popIn } from './effects';
 import { levelLabel } from '@/lib/languages';
-import { buildEvents, calculateStreak } from '@/lib/analytics';
+import { buildEvents, calculateStreak, recommendLesson } from '@/lib/analytics';
 import { buildJourney, starsFor } from '@/lib/journey';
 import { lessonsFor } from '@/lib/content';
 import { correctAnswerOf, isExerciseCorrect, accuracyPercent, maxLessonXp, type SubmittedAnswer } from '@/lib/scoring';
@@ -90,6 +90,11 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const cardControls = useAnimation();
 
+  const exercisesForNext = useMemo(() => lessonsFor(profile.targetLanguage), [profile.targetLanguage]);
+  const nextLesson = useMemo(() => {
+    const candidate = recommendLesson(profile, exercisesForNext, completions, lesson.id);
+    return candidate && candidate.id !== lesson.id ? candidate : null;
+  }, [profile, exercisesForNext, completions, lesson.id]);
   const exercise = lesson.exercises[index];
   // Recuperação de sessão (24h max): candidata oferecida no intro, nunca aplicada sem o aluno escolher.
   const [resumeCandidate, setResumeCandidate] = useState<LessonSessionSnapshot | null>(null);
@@ -492,8 +497,13 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
           <p className="mx-auto mt-5 max-w-xs text-[11px] leading-snug text-muted">
             O vocabulário desta lição foi guardado no teu caderno — volta na revisão no momento certo.
           </p>
-          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-            <Link href="/learn" className="btn-primary flex-1">Voltar ao percurso</Link>
+          {nextLesson && (
+            <Link href={`/lesson/${nextLesson.id}`} className="btn-primary mt-3 w-full">
+              Continuar: {nextLesson.title} <ArrowRight size={16} />
+            </Link>
+          )}
+          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+            <Link href="/learn" className="btn-ghost flex-1">Voltar ao percurso</Link>
             <Link href="/review" className="btn-ghost flex-1">Rever vocabulário</Link>
           </div>
           <Link href="/" className="mt-4 inline-flex min-h-[32px] items-center text-xs font-extrabold text-brand-ink hover:underline">

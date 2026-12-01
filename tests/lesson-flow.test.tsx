@@ -43,7 +43,8 @@ async function answerExercise(exercise: Exercise, shouldBeCorrect: boolean) {
   if ('options' in exercise) {
     const correct = correctAnswerOf(exercise);
     const target = shouldBeCorrect ? correct : (exercise.options.find((option) => option !== correct) ?? correct);
-    await clickByName(target);
+    await clickByName(target); // seleciona (alterável)…
+    await clickByName('Verificar resposta'); // …e só a confirmação submete
   } else if (exercise.type === 'translation' || exercise.type === 'sentence' || exercise.type === 'fill-blank') {
     const input = await screen.findByLabelText('A tua resposta');
     fireEvent.change(input, {

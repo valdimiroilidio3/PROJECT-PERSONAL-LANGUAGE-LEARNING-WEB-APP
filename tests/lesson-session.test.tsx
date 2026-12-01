@@ -45,7 +45,8 @@ async function answerExercise(exercise: Exercise, shouldBeCorrect: boolean) {
   if ('options' in exercise) {
     const correct = correctAnswerOf(exercise);
     const target = shouldBeCorrect ? correct : (exercise.options.find((option) => option !== correct) ?? correct);
-    await clickByName(target);
+    await clickByName(target); // seleciona (alterável)…
+    await clickByName('Verificar resposta'); // …confirma — só aqui submete
   } else if (exercise.type === 'translation' || exercise.type === 'sentence' || exercise.type === 'fill-blank') {
     const input = await screen.findByLabelText('A tua resposta');
     fireEvent.change(input, {
@@ -164,13 +165,16 @@ describe('recuperação de sessão de lição interrompida', () => {
     await waitFor(() => expect(screen.getByText('Exercício 1 de 7')).toBeTruthy());
 
     // Exercício 1 (múltipla escolha): errar, tentar de novo, acertar.
+    // Seleção é alterável; só "Verificar resposta" submete (FASE 5).
     const exercise = lesson.exercises[0];
     const correct = correctAnswerOf(exercise);
     const wrong = ('options' in exercise ? exercise.options : []).find((option) => option !== correct)!;
     await clickByName(wrong);
+    await clickByName('Verificar resposta');
     await screen.findByText(exercise.explanation);
     await clickByName(/Tentar novamente/);
     await clickByName(correct);
+    await clickByName('Verificar resposta');
     await screen.findByText(exercise.explanation);
     await clickByName(/Próximo exercício/);
     await waitFor(() => expect(screen.getByText('Exercício 2 de 7')).toBeTruthy());

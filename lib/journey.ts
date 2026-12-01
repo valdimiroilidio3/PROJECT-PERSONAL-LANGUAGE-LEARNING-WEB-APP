@@ -226,3 +226,55 @@ export function walkedRouteEnd(points: readonly RoutePoint[]): number {
   if (firstOpen === 0) return 0;
   return firstOpen;
 }
+
+
+/* ------------------------------------------------------------------ */
+/* Estado da unidade (para o mapa no painel) — derivado, nunca guardado */
+/* ------------------------------------------------------------------ */
+
+export type JourneyUnitState = 'completed' | 'current' | 'available' | 'locked';
+
+/**
+ * Estado real de uma unidade. Derivação pura a partir das conclusões
+ * guardadas — uma unidade nunca é "desbloqueada" na interface sem a
+ * lógica de sequência permitir:
+ *  - Concluída: todas as lições da unidade têm conclusão persistida.
+ *  - Bloqueada: a primeira lição ainda não está desbloqueada pela ordem do currículo.
+ *  - Em curso: há progresso dentro dela (lição concluída ou lição atual).
+ *  - Disponível: desbloqueada, ainda sem progresso.
+ */
+export function unitState(
+  unit: JourneyUnit,
+  lessons: Lesson[],
+  completedIds: ReadonlySet<string>,
+): JourneyUnitState {
+  if (unit.lessons.length > 0 && unit.lessons.every((lesson) => completedIds.has(lesson.id))) return 'completed';
+  const first = unit.lessons[0];
+  const firstIndex = lessons.findIndex((item) => item.id === first?.id);
+  const firstUnlocked = unit.lessons.some((lesson) => completedIds.has(lesson.id))
+    || (first != null && (firstIndex <= 0 || completedIds.has(lessons[firstIndex - 1].id)));
+  if (!firstUnlocked) return 'locked';
+  // "Em curso" exige progresso real — a lição recomendada ainda não é progresso.
+  const hasProgress = unit.lessons.some((lesson) => completedIds.has(lesson.id));
+  return hasProgress ? 'current' : 'available';
+}
+
+/** Minutos totais da unidade, somados a partir dos dados reais das lições. */
+export function unitMinutes(unit: JourneyUnit): number {
+  return unit.lessons.reduce((sum, lesson) => sum + (Number.isFinite(lesson.minutes) ? lesson.minutes : 0), 0);
+}
+
+/** Primeira lição da unidade que está desbloqueada e por concluir (para o CTA). */
+export function nextLessonInUnit(
+  unit: JourneyUnit,
+  lessons: Lesson[],
+  completedIds: ReadonlySet<string>,
+): Lesson | null {
+  for (const lesson of unit.lessons) {
+    if (completedIds.has(lesson.id)) continue;
+    const index = lessons.findIndex((item) => item.id === lesson.id);
+    const unlocked = index <= 0 || completedIds.has(lessons[index - 1].id);
+    if (unlocked) return lesson;
+  }
+  return null;
+}
