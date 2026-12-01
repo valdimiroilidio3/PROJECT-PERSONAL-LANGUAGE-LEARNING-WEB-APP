@@ -1491,3 +1491,37 @@ Nenhuma segunda fonte de verdade; nenhuma alteração de schema; `lib/db.ts` int
 - Offline completo não declarado: SW inspecionado e offline anterior documentado, mas sem testes reais de rede nesta sandbox; sincronização/offline conquistados **por verificação**, não por afirmação.
 - Firefox/Safari não testados; 1 intermitência não reproduzida registada acima.
 - `README.md` ainda diz "350 testes" (desatualizado; reportado, não alterado nesta fase).
+
+---
+
+# PHASE 8/9 — OFFLINE-FIRST VERIFICADO (estático + testes) — 1 dez 2026
+
+Branch: `arena/d4f0e35f-project-personal-language-lear` (base `8f40610`, pós-merge #47). Sandbox sem browser e sem emulação de rede desligada — o offline **não foi medido em dispositivo real**; o que segue é verificado ou explicitamente não-verificado.
+
+## O que estava errado (e foi corrigido)
+
+1. **Pré-cache obrigatório desatualizado**: `MANDATORY_PRECACHE_URLS` não incluía as portas de entrada atuais — um utilizador offline de primeira utilização caía no `offline.html`. Adicionadas `/welcome` e `/entrar` (rotas reais e estáticas).
+2. **CACHE_VERSION** incrementado para **`v2`**: caches `lumio-*-v1` são apagadas na ativação (comportamento já implementado e testado). Nenhum asset servido de forma incompatível a partir de cache antiga.
+3. **Teste `review-flow` intermitente**: as asserções liam o estado do contexto de forma síncrona após a UI aparecer; a escrita em IndexedDB segue por promise. Passaram a esperar a confirmação (`waitFor`) **sem enfraquecer expectativas**. 5/5 isoladas; 9 suítes completas consecutivas verdes após a correção.
+
+## O que foi acrescentado (verificável sem browser)
+
+- **Teste novo** `tests/pwa-offline-contract.test.ts` (8 casos): todas as URLs do pré-cache mapeiam para rota/ficheiro real (obrigatórias e opcionais); portas de entrada no pré-cache; `offline.html` autocontido e em pt-PT (sem rede); versão de cache coerente; `OFFLINE_URL` e `/` no pré-cache; SW carrega o classificador; ícones do manifest existem.
+- Suíte SW existente **16/16** verde com o novo versionamento.
+
+## Verificação efetivamente executada
+
+| Gate | Resultado |
+|---|---|
+| `tsc --noEmit` / `next lint` | ✔ / ✔ 0 warnings |
+| `npm test` — 6 corridas completas antes; 1 intermitência em review-flow, corrigida; **9 corridas completas verdes** depois | **444/444** |
+| `npm run build` | ✔ 17 rotas |
+| Smoke `npm start -p 3104` | `/`, `/welcome`, `/entrar`, `/sw.js`, `/sw-classifier.js`, `/offline.html`, `/manifest.webmanifest`, ícones/imagens → **200 com content-type correto** |
+| SW por inspeção | install sem skipWaiting automático; activate limpa `lumio-*` antigas; fetch: `/_next/static` cache-first, navegação network-first com fallback a cache e por fim `/offline.html`; `/api/*` sempre network-only (503 JSON claro offline) e nunca quente em cache; outra origem não intersetada; SW não toca em IndexedDB/localStorage |
+| IndexedDB como fonte de verdade; nada do conteúdo do utilizador é cacheado pelo SW (apenas respostas HTTP) | verificado por leitura |
+
+## NÃO verificado (por falta de meio — não declarado como feito)
+
+- Larguras reais 320/375/390/430/tablet/desktop, instalação real da PWA, Lighthouse/CWV.
+- Offline com rede efetivamente desligada em browser real (primeiro lançamento, refresh a meio de exercício, conclusão de lição sem rede, reconexão sem duplicação). O contrato e os mocks cobrem a lógica; a experiência real continua por medir.
+- Firefox/Safari.

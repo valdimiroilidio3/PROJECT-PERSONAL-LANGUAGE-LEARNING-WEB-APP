@@ -141,26 +141,30 @@ describe('classificador de pedidos (puro)', () => {
 
 describe('ativação — limpeza de caches antigas', () => {
   it('staleCacheNames só inclui caches "lumio-*" de versão anterior', () => {
+    const current = classifier.CACHE_VERSION;
     const stale = classifier.staleCacheNames([
       'lumio-precache-v0',
       'lumio-runtime-v0',
       'lumio-precache-v1',
       'lumio-runtime-v1',
+      `lumio-precache-${current}`,
+      `lumio-runtime-${current}`,
       'outra-app-cache',
     ]);
-    expect(stale.sort()).toEqual(['lumio-precache-v0', 'lumio-runtime-v0']);
+    expect(stale.sort()).toEqual(['lumio-precache-v0', 'lumio-precache-v1', 'lumio-runtime-v0', 'lumio-runtime-v1']);
   });
 
   it('handleActivate apaga as versões antigas e mantém as atuais (mock de caches)', async () => {
     const mockCaches = createMemoryCaches();
-    // Semeia caches de v0, v1 e uma alheia.
-    for (const name of ['lumio-precache-v0', 'lumio-runtime-v0', 'lumio-precache-v1', 'lumio-runtime-v1', 'workbox-xyz']) {
+    // Semeia caches de versões anteriores, a atual e uma alheia.
+    const current = [`lumio-precache-${classifier.CACHE_VERSION}`, `lumio-runtime-${classifier.CACHE_VERSION}`];
+    for (const name of ['lumio-precache-v0', 'lumio-runtime-v0', 'lumio-precache-v1', 'lumio-runtime-v1', ...current, 'workbox-xyz']) {
       const cache = await mockCaches.open(name);
       await cache.put('/dummy', new Response('x'));
     }
     const deleted = await sw.handleActivate(mockCaches);
-    expect(deleted.sort()).toEqual(['lumio-precache-v0', 'lumio-runtime-v0']);
-    expect(await mockCaches.keys()).toEqual(['lumio-precache-v1', 'lumio-runtime-v1', 'workbox-xyz']);
+    expect(deleted.sort()).toEqual(['lumio-precache-v0', 'lumio-precache-v1', 'lumio-runtime-v0', 'lumio-runtime-v1']);
+    expect((await mockCaches.keys()).sort()).toEqual([...current, 'workbox-xyz'].sort());
   });
 });
 

@@ -142,7 +142,8 @@ describe('smart review session', () => {
     await answerTyped('uva'); // propositadamente errada
 
     expect(await screen.findByText('Ainda não.')).toBeTruthy();
-    expect(latest!.vocabulary.find((word) => word.id === item.id)?.incorrectCount).toBe(1);
+    // A escrita no contexto segue a confirmação por promise — espera-a em vez de a assumir síncrona.
+    await waitFor(() => expect(latest!.vocabulary.find((word) => word.id === item.id)?.incorrectCount).toBe(1));
 
     // Última carta da ronda principal → botão leva à ronda de consolidação.
     fireEvent.click(screen.getByRole('button', { name: /Continuar/ }));
@@ -151,12 +152,12 @@ describe('smart review session', () => {
     await answerTyped('cereja'); // agora certa — mas sem novo grade SRS
     expect(await screen.findByText(/A palavra está a assentar/)).toBeTruthy();
 
+    await waitFor(() => expect(latest!.attempts.filter((attempt) => attempt.exerciseId === `review-${item.id}`)).toHaveLength(2));
     const saved = latest!.vocabulary.find((word) => word.id === item.id);
     expect(saved?.correctCount).toBe(0); // a ronda de erros nunca reclassifica a palavra
     expect(saved?.incorrectCount).toBe(1);
     expect(saved?.familiarity).toBe(0);
     const reviewAttempts = latest!.attempts.filter((attempt) => attempt.exerciseId === `review-${item.id}`);
-    expect(reviewAttempts).toHaveLength(2);
     expect(reviewAttempts[0].correct).toBe(false);
     expect(reviewAttempts[1].correct).toBe(true);
     expect(reviewAttempts[1].xpAwarded).toBe(0); // consolidação não dá XP
