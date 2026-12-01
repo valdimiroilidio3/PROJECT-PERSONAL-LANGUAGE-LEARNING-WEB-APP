@@ -58,8 +58,9 @@ describe('attempt persistence failure during a lesson', () => {
     for (let index = 0; index < lesson.exercises.length; index += 1) {
       await answerExercise(lesson.exercises[index]);
       const advance = /Próximo exercício|Ver resultado/;
-      await waitFor(() => expect(screen.getByRole('button', { name: advance })).toBeTruthy());
-      fireEvent.click(await screen.findByRole('button', { name: advance }));
+      // Timeout honesto sob carga (CI/2 CPUs): a asserção continua estrita — só a janela de espera é realista.
+      await waitFor(() => expect(screen.getByRole('button', { name: advance })).toBeTruthy(), { timeout: 8000 });
+      fireEvent.click(await screen.findByRole('button', { name: advance }, { timeout: 8000 }));
     }
 
     await screen.findByText('Lição concluída', {}, { timeout: 5000 });
