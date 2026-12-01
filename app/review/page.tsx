@@ -13,6 +13,7 @@ import {
   buildReviewSession,
   eligibleReviewCount,
   isOverdue,
+  reviewPriority,
   reviewVocabulary,
   wordStatus,
   wordStatusLabels,
@@ -65,6 +66,8 @@ export default function ReviewPage() {
   const [retryTotal, setRetryTotal] = useState(0);
   const [itemsById, setItemsById] = useState<Record<string, VocabularyItem>>({});
   const [answered, setAnswered] = useState<null | { correct: boolean; userAnswer: string }>(null);
+  // Seleção de opção alterável até à confirmação (nunca submete ao tocar).
+  const [selected, setSelected] = useState<string | null>(null);
   const [typed, setTyped] = useState('');
   const [results, setResults] = useState<ResultEntry[]>([]);
   const [xpEarned, setXpEarned] = useState(0);
@@ -84,6 +87,14 @@ export default function ReviewPage() {
     mastered: vocabulary.filter((item) => wordStatus(item, now) === 'mastered').length,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [vocabulary]);
+
+  // Pré-visualização da fila real da próxima sessão — a mesma ordenação
+  // determinística de buildReviewSession, nunca uma lista paralela.
+  const pendingPreview = useMemo(
+    () => buildReviewSession(vocabulary, { limit: 6, now }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [vocabulary],
+  );
 
   const examStats = useMemo(
     () => examsFor(language.id).map((exam) => examAttemptStats(exam, attempts)),
@@ -124,6 +135,7 @@ export default function ReviewPage() {
     setXpEarned(0);
     setDone(0);
     setAnswered(null);
+    setSelected(null);
     setTyped('');
     setSaveError(null);
     setAttemptWarning(null);
@@ -176,10 +188,10 @@ export default function ReviewPage() {
     return true;
   };
 
-  const answerChoice = (option: string) => {
-    if (!current || answered || busy) return;
-    const correct = current.correctOption !== null && option === current.correctOption;
-    void submitAnswer(correct, option);
+  const confirmChoice = () => {
+    if (!current || answered || busy || !selected) return;
+    const correct = current.correctOption !== null && selected === current.correctOption;
+    void submitAnswer(correct, selected);
   };
 
   const submitTyped = () => {
@@ -214,6 +226,7 @@ export default function ReviewPage() {
 
   const continueSession = () => {
     setAnswered(null);
+    setSelected(null);
     setTyped('');
     setSaveError(null);
     setAttemptWarning(null);
@@ -359,7 +372,37 @@ export default function ReviewPage() {
             </p>
           </aside>
         </div>
-      ) : phase === 'session' && current && currentItem ? (
+      ) : null}
+
+      {phase === 'setup' && vocabulary.length > 0 && pendingPreview.length > 0 && (
+        <section className="mt-6" aria-labelledby="review-pending-title">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="review-pending-title" className="text-sm font-extrabold uppercase tracking-wide text-muted">Palavras que pedem atenção</h2>
+            <Link href="/vocabulary" className="text-xs font-bold text-brand hover:underline">Ver caderno completo</Link>
+          </div>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {pendingPreview.map((item) => {
+              const overdue = isOverdue(item, now);
+              const priority = reviewPriority(item, now);
+              return (
+                <li key={item.id} className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-extrabold text-ink">{item.term}</p>
+                    <p className="truncate text-xs text-muted">{primaryTranslation(item.translation)}</p>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <Tag tone={wordStatusTones[wordStatus(item, now)]}>{wordStatusLabels[wordStatus(item, now)]}</Tag>
+                    {overdue && <span className="text-[10px] font-bold text-danger">Atrasada</span>}
+                    {!overdue && priority > 0 && <span className="text-[10px] font-bold text-muted">Prioridade alta</span>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {phase === 'session' && current && currentItem ? (
         <div className="mx-auto max-w-2xl">
           <div className="mb-3 flex items-center justify-between gap-3">
             <button type="button" onClick={endSessionEarly} className="inline-flex items-center gap-1 text-xs font-bold text-muted hover:text-ink">
@@ -400,18 +443,31 @@ export default function ReviewPage() {
 
                 {saveError && <p className="mt-4 rounded-2xl border border-danger/30 bg-danger-soft p-3 text-xs font-bold text-danger" role="alert">{saveError}</p>}
                 {(current.type === 'recognition' || current.type === 'listening') && (
-                  <div className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {current.options.map((option) => (
-                      <button
-                        key={option}
-                        type="button"
-                        disabled={busy}
-                        onClick={() => answerChoice(option)}
-                        className="rounded-2xl border border-line bg-surface px-4 py-3 text-sm font-bold transition hover:-translate-y-0.5 hover:border-sun hover:shadow disabled:opacity-50"
-                      >
-                        {option}
-                      </button>
-                    ))}
+                  <div className="mt-6">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="group" aria-label="Opções de resposta">
+                      {current.options.map((option) => {
+                        const isSelected = selected === option;
+                        return (
+                          <button
+                            key={option}
+                            type="button"
+                            disabled={busy}
+                            onClick={() => setSelected(option)}
+                            aria-pressed={isSelected}
+                            className={`rounded-2xl border px-4 py-3 text-sm font-bold transition hover:-translate-y-0.5 disabled:opacity-50 ${
+                              isSelected
+                                ? 'border-brand/60 bg-brand-soft text-brand-ink shadow-[0_0_0_3px_rgb(var(--color-brand)/0.18)]'
+                                : 'border-line bg-surface hover:border-sun hover:shadow'
+                            }`}
+                          >
+                            {option}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <button type="button" onClick={confirmChoice} disabled={busy || !selected} className="btn-primary mt-3 w-full disabled:opacity-50">
+                      Verificar
+                    </button>
                   </div>
                 )}
 

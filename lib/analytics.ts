@@ -40,6 +40,10 @@ export function xpOnDate(events: ActivityEvent[], key: string): number {
   return events.filter((event) => dateKey(event.date) === key).reduce((sum, event) => sum + event.xp, 0);
 }
 
+export function minutesOnDate(events: ActivityEvent[], key: string): number {
+  return Math.round(events.filter((event) => dateKey(event.date) === key).reduce((sum, event) => sum + event.durationMs, 0) / 60_000);
+}
+
 /** A missing day never removes earned days: a streak stays alive across today or yesterday. */
 export function calculateStreak(events: ActivityEvent[], now = new Date()): number {
   const activeDays = new Set(events.filter((event) => event.xp > 0 || event.durationMs > 0).map((event) => dateKey(event.date)));
@@ -202,10 +206,12 @@ export function isLessonUnlocked(lessonId: string, lessons: Lesson[], completion
   return completedIds.has(lessons[index - 1].id) || completedIds.has(lessonId);
 }
 
-export function recommendLesson(profile: Profile, lessons: Lesson[], completions: LessonCompletion[]): Lesson {
+export function recommendLesson(profile: Profile, lessons: Lesson[], completions: LessonCompletion[], excludeId?: string): Lesson {
   const startIndex =
     profile.level === 'beginner' ? 0 : profile.level === 'elementary' ? 4 : profile.level === 'intermediate' ? 10 : 14;
   const completed = new Set(completions.map((item) => item.lessonId));
+  // `excludeId`: lição a ignorar como candidata (ex.: a que acabou de ser concluída no resumo).
+  if (excludeId) completed.add(excludeId);
   const isUnlocked = (lesson: Lesson) => {
     const index = lessons.findIndex((item) => item.id === lesson.id);
     return index <= 0 || completed.has(lessons[index - 1].id) || completed.has(lesson.id);

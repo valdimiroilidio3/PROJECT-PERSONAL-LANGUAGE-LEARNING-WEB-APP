@@ -17,9 +17,29 @@ describe('MultipleChoiceOptions — contrato partilhado', () => {
     // Letras A/B/C existem visualmente mas ficam fora do nome acessível (aria-hidden).
     const letter = screen.getByText('A');
     expect(letter.closest('[aria-hidden="true"]')).toBeTruthy();
+    // Tocar numa opção apenas a seleciona — nada é submetido automaticamente.
     fireEvent.click(screen.getByRole('button', { name: 'Good morning' }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Good morning' }).getAttribute('aria-pressed')).toBe('true');
+    // A confirmação é um passo explícito e visível.
+    fireEvent.click(screen.getByRole('button', { name: 'Verificar resposta' }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit).toHaveBeenCalledWith('Good morning');
+  });
+
+  it('a seleção é alterável antes da confirmação — vale a última escolha', () => {
+    const onSubmit = vi.fn();
+    render(<MultipleChoiceOptions options={options} chosen={null} correctAnswer="Good morning" onSubmit={onSubmit} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Good evening' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Good night' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Verificar resposta' }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveBeenCalledWith('Good night');
+  });
+
+  it('sem seleção o botão de confirmação está desativado', () => {
+    render(<MultipleChoiceOptions options={options} chosen={null} correctAnswer="Good morning" onSubmit={vi.fn()} />);
+    expect((screen.getByRole('button', { name: 'Verificar resposta' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('depois de responder corretamente: correta a verde, todos desativados', () => {

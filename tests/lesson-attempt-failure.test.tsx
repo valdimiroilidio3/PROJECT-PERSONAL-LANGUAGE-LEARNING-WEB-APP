@@ -75,6 +75,7 @@ describe('attempt persistence failure during a lesson', () => {
 async function answerExercise(exercise: Exercise) {
   if ('options' in exercise) {
     fireEvent.click(await screen.findByRole('button', { name: correctAnswerOf(exercise) }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Verificar resposta' }));
   } else if (exercise.type === 'translation' || exercise.type === 'sentence' || exercise.type === 'fill-blank') {
     fireEvent.change(await screen.findByLabelText('A tua resposta'), { target: { value: exercise.answers[0] } });
     fireEvent.click(await screen.findByRole('button', { name: 'Verificar resposta' }));

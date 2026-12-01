@@ -10,7 +10,6 @@ import {
   Clock3,
   Flame,
   GraduationCap,
-  Lock,
   MessageCircle,
   Sparkles,
   Trophy,
@@ -18,10 +17,11 @@ import {
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Mascot } from '@/components/Mascot';
+import { JourneyUnits } from '@/components/JourneyUnits';
 import { useApp } from '@/components/AppContext';
 import { EmptyState, ProgressBar, SectionTitle, StatTile, Tag } from '@/components/ui';
 import { FadeUp } from '@/components/effects';
-import { dateKey, deriveAnalytics, isLessonUnlocked, recommendLesson } from '@/lib/analytics';
+import { buildEvents, dateKey, deriveAnalytics, minutesOnDate, recommendLesson } from '@/lib/analytics';
 import { getNextStep } from '@/lib/recommendations';
 import { lessonsFor, scenariosFor } from '@/lib/content';
 import { examsFor, examAttemptStats } from '@/lib/exams';
@@ -59,14 +59,20 @@ export default function DashboardPage() {
     () => examsFor(profile.targetLanguage).map((exam) => examAttemptStats(exam, attempts)),
     [profile.targetLanguage, attempts],
   );
+  const events = useMemo(() => buildEvents(completions, attempts), [completions, attempts]);
+  const todayMinutes = useMemo(() => minutesOnDate(events, dateKey(new Date())), [events]);
+  const lastReviewAt = useMemo(
+    () => vocabulary.reduce<string | null>((latest, item) => (item.lastReviewedAt && (!latest || item.lastReviewedAt > latest) ? item.lastReviewedAt : latest), null),
+    [vocabulary],
+  );
   const xpGoal = profile.dailyGoalMinutes * 2;
   const overdue = vocabulary.filter((item) => isOverdue(item));
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Bom dia' : hour < 19 ? 'Boa tarde' : 'Boa noite';
-  const challengeIndex = new Date().getDate() % scenarios.length;
-  const challenge = scenarios[challengeIndex];
-  const challengeDone = attempts.some(
-    (attempt) => attempt.source === 'practice' && attempt.lessonId === challenge.id && dateKey(attempt.timestamp) === dateKey(new Date()),
+  // Um pacote sem cenários de prática não pode rebentar o painel inteiro.
+  const challenge = scenarios.length > 0 ? scenarios[new Date().getDate() % scenarios.length] : undefined;
+  const challengeDone = Boolean(challenge) && attempts.some(
+    (attempt) => attempt.source === 'practice' && attempt.lessonId === challenge?.id && dateKey(attempt.timestamp) === dateKey(new Date()),
   );
   const recentMistakes = attempts
     .filter((attempt) => !attempt.correct && attempt.source === 'lesson')
@@ -92,11 +98,12 @@ export default function DashboardPage() {
             <h1 className="mt-2 text-3xl font-black leading-tight sm:text-4xl">
               O teu {language.label.toLowerCase()} cresce<br />um dia de cada vez.
             </h1>
-            <p className="mt-3 max-w-md text-sm text-white/70">
-              Meta de hoje: <strong className="text-white">{analytics.todayXp} / {xpGoal} XP</strong> · {profile.dailyGoalMinutes} minutos de estudo
-            </p>
-            <div className="mt-4 max-w-md"><ProgressBar value={analytics.todayXp} max={xpGoal} label="Meta diária de XP" /></div>
-            <Link href={`/lesson/${recommended.id}`} className="btn-primary mt-6">
+            <div className="mt-4 flex flex-wrap gap-2 text-xs font-extrabold">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-white"><Flame size={13} aria-hidden /> {analytics.streak} {analytics.streak === 1 ? 'dia' : 'dias'} de sequência</span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-white"><Trophy size={13} aria-hidden /> {analytics.totalXp} XP</span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-white">{language.label}</span>
+            </div>
+            <Link href={`/lesson/${recommended.id}`} className="btn-primary mt-5">
               Continuar a aprender <ArrowRight size={16} />
             </Link>
           </div>
@@ -105,6 +112,133 @@ export default function DashboardPage() {
           </motion.div>
         </div>
       </section>
+
+      <FadeUp>
+      <section aria-label="Objetivo e revisão de hoje" className="grid gap-4 lg:grid-cols-2">
+        <article className="rounded-4xl border border-line bg-surface p-5 shadow-card">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-muted">O teu objetivo de hoje</p>
+              <p className="mt-1 text-lg font-black">{analytics.todayXp} de {xpGoal} XP · {todayMinutes} de {profile.dailyGoalMinutes} min</p>
+            </div>
+            <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${analytics.todayXp >= xpGoal ? 'bg-success-soft text-success' : 'bg-sun-soft text-sun-ink'}`} aria-hidden>
+              {analytics.todayXp >= xpGoal ? <CheckCircle2 size={22} /> : <Flame size={22} />}
+            </span>
+          </div>
+          <div className="mt-3"><ProgressBar value={analytics.todayXp} max={xpGoal} label="Meta diária de XP" /></div>
+          <p className="mt-2 text-xs font-bold text-muted">
+            {analytics.todayXp >= xpGoal
+              ? 'Meta de XP concluída hoje — excelente trabalho. Continua no teu ritmo ou revê vocabulário.'
+              : analytics.todayXp > 0
+                ? `Bom ritmo — faltam ${Math.max(0, xpGoal - analytics.todayXp)} XP para a meta.`
+                : 'Ainda não começaste hoje — bastam alguns minutos para manter a sequência.'}
+          </p>
+          <Link href={`/lesson/${recommended.id}`} className="btn-primary mt-3 w-full">Continuar a aprender <ArrowRight size={16} /></Link>
+        </article>
+
+        <article className="rounded-4xl border border-line bg-surface p-5 shadow-card">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-muted">Revisão de vocabulário</p>
+              <p className="mt-1 text-lg font-black">
+                {vocabulary.length === 0
+                  ? 'O teu caderno está vazio'
+                  : overdue.length > 0
+                    ? `${overdue.length} ${overdue.length === 1 ? 'palavra' : 'palavras'} à espera`
+                    : 'Tudo em dia'}
+              </p>
+            </div>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-lilac text-ink" aria-hidden><Sparkles size={20} /></span>
+          </div>
+          <p className="mt-3 text-sm leading-relaxed text-muted">
+            {vocabulary.length === 0
+              ? 'Conclui uma lição e as palavras entram sozinhas no caderno para revisão espaçada.'
+              : overdue.length > 0
+                ? `Revê antes que esmoreçam — a sessão usa os teus intervalos reais de memória.`
+                : 'Nenhuma palavra vencida. Volta amanhã ou adiciona novas palavras ao caderno.'}
+          </p>
+          <p className="mt-2 text-xs text-muted">
+            {lastReviewAt
+              ? `Última revisão: ${new Date(lastReviewAt).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' })}`
+              : 'Ainda sem revisões registadas.'}
+          </p>
+          <Link href={vocabulary.length === 0 ? '/learn' : '/review'} className="btn-ghost mt-2 w-full">
+            {vocabulary.length === 0 ? 'Começar o percurso' : 'Ir para revisão'} <ArrowRight size={16} />
+          </Link>
+        </article>
+      </section>
+      </FadeUp>
+
+      <FadeUp delay={0.05}>
+      <section aria-labelledby="percurso">
+        <SectionTitle
+          title="O teu percurso"
+          action={<Link href="/learn" className="text-xs font-extrabold text-muted hover:text-ink">Ver mapa completo →</Link>}
+        />
+        <JourneyUnits lessons={lessons} completions={completions} />
+      </section>
+      </FadeUp>
+
+      <section className="rounded-4xl border border-line bg-surface p-5 shadow-card sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="max-w-2xl">
+            <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-muted">O teu próximo passo</p>
+            <h2 className="mt-2 text-2xl font-black tracking-tight">{nextStep.title}</h2>
+            <p className="mt-1 text-sm leading-relaxed text-muted">{nextStep.description}</p>
+            <p className="mt-3 text-xs text-muted">Regra aplicada: {nextStep.reason}</p>
+          </div>
+          <Link href={nextStep.href} className="btn-primary">
+            {nextStep.cta} <ArrowRight size={16} />
+          </Link>
+        </div>
+      </section>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <section className="card">
+          <SectionTitle title="Desafio de hoje" />
+          {challenge ? (
+            <>
+              <p className="text-sm font-extrabold">{challenge.title}</p>
+              <p className="mt-1 text-xs text-muted">{challenge.description}</p>
+              <div className="mt-4 flex items-center justify-between gap-3">
+                <Tag tone={challengeDone ? 'green' : 'sun'}>{challengeDone ? 'Concluído hoje' : 'Por fazer'}</Tag>
+                <Link href={`/practice?scenario=${challenge.id}`} className="btn-primary !px-4 !py-2 text-xs">
+                  {challengeDone ? 'Repetir' : 'Começar'} <ArrowRight size={14} />
+                </Link>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="text-sm font-extrabold">Sem cenários para este pacote</p>
+              <p className="mt-1 text-xs text-muted">Este pacote pratica com exercícios e projetos. As lições já te esperam no percurso.</p>
+              <Link href="/learn" className="btn-primary mt-4 !px-4 !py-2 text-xs">Ir para o percurso <ArrowRight size={14} /></Link>
+            </>
+          )}
+        </section>
+
+        <section className="card">
+          <SectionTitle
+            title="Simulados"
+            action={<Link href="/exames" className="text-xs font-extrabold text-muted hover:text-ink">Ver tudo →</Link>}
+          />
+          {examStats.length === 0 ? (
+            <p className="text-xs leading-relaxed text-muted">Os simulados existem para as línguas naturais. No teu pacote praticas com exercícios e projetos guiados.</p>
+          ) : (
+            <div className="space-y-2">
+              {examStats.map((stats) => (
+                <div key={stats.examId} className="flex items-center justify-between gap-3 rounded-2xl border border-line p-3">
+                  <p className="flex items-center gap-2 text-sm font-extrabold"><GraduationCap size={15} className="text-sun-ink" aria-hidden /> Simulado {stats.level}</p>
+                  {stats.attempts > 0 ? (
+                    <Tag tone={stats.passed ? 'green' : 'sun'}>{stats.passed ? 'Aprovado' : `${stats.bestPercent}%`}</Tag>
+                  ) : (
+                    <Tag tone="sun">Por fazer</Tag>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
 
       <section aria-label="Atalhos rápidos" className="flex flex-wrap gap-2">
         <Link href="/tutor" className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-xs font-extrabold text-muted transition hover:border-brand/40 hover:text-brand-ink">
@@ -283,115 +417,6 @@ export default function DashboardPage() {
           </p>
         </div>
       </section>
-
-      <section className="rounded-4xl border border-line bg-surface p-5 shadow-card sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-2xl">
-            <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-muted">O teu próximo passo</p>
-            <h2 className="mt-2 text-2xl font-black tracking-tight">{nextStep.title}</h2>
-            <p className="mt-1 text-sm leading-relaxed text-muted">{nextStep.description}</p>
-            <p className="mt-3 text-xs text-muted">Regra aplicada: {nextStep.reason}</p>
-          </div>
-          <Link href={nextStep.href} className="btn-primary">
-            {nextStep.cta} <ArrowRight size={16} />
-          </Link>
-        </div>
-      </section>
-
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <section className="min-w-0">
-          <SectionTitle
-            title="O teu percurso"
-            action={<Link href="/learn" className="text-xs font-extrabold text-muted hover:text-ink">Ver tudo →</Link>}
-          />
-          <div className="space-y-3">
-            {lessons.slice(0, 5).map((lesson, index) => {
-              const done = completions.some((item) => item.lessonId === lesson.id);
-              const unlocked = isLessonUnlocked(lesson.id, lessons, completions);
-              return (
-                <Link
-                  key={lesson.id}
-                  href={unlocked ? `/lesson/${lesson.id}` : '/learn'}
-                  className={`flex items-center gap-4 rounded-3xl border bg-surface p-4 shadow-card transition ${unlocked ? 'hover:border-ink/30' : 'opacity-60'}`}
-                >
-                  <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-sm font-black ${done ? 'bg-success-soft text-success' : unlocked ? 'bg-brand-soft text-brand-ink' : 'bg-cream text-muted'}`}>
-                    {done ? <CheckCircle2 size={20} /> : unlocked ? index + 1 : <Lock size={17} />}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-extrabold">{lesson.title}</p>
-                    <p className="mt-0.5 text-xs text-muted">{lesson.level} · {lesson.minutes} min · {lesson.exercises.length} exercícios</p>
-                  </div>
-                  {done && <Tag tone="green">Concluída</Tag>}
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-
-        <div className="min-w-0 space-y-4">
-          <section className="card">
-            <SectionTitle title="Desafio de hoje" />
-            <p className="text-sm font-extrabold">{challenge.title}</p>
-            <p className="mt-1 text-xs text-muted">{challenge.description}</p>
-            <div className="mt-4 flex items-center justify-between gap-3">
-              <Tag tone={challengeDone ? 'green' : 'sun'}>{challengeDone ? 'Concluído hoje' : 'Por fazer'}</Tag>
-              <Link href={`/practice?scenario=${challenge.id}`} className="btn-primary !px-4 !py-2 text-xs">
-                {challengeDone ? 'Repetir' : 'Começar'} <ArrowRight size={14} />
-              </Link>
-            </div>
-          </section>
-
-          <section className="card">
-            <SectionTitle title="Revisão inteligente" />
-            <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-lilac"><Sparkles size={18} /></span>
-              <div>
-                <p className="text-sm font-bold">{overdue.length > 0 ? `${overdue.length} palavras à tua espera` : 'Tudo em dia por agora'}</p>
-                <p className="mt-1 text-xs leading-relaxed text-muted">
-                  {overdue.length > 0 ? 'Revê antes de esquecer — leva poucos minutos.' : 'Volta amanhã ou adiciona novas palavras ao caderno.'}
-                </p>
-              </div>
-            </div>
-            <Link href="/review" className="btn-ghost mt-4 w-full">Ir para revisão</Link>
-          </section>
-
-          <section className="card">
-            <SectionTitle
-              title="Simulados"
-              action={<Link href="/exames" className="text-xs font-extrabold text-muted hover:text-ink">Ver tudo →</Link>}
-            />
-            {examStats.length === 0 ? (
-              <p className="text-xs leading-relaxed text-muted">Os simulados existem para as línguas naturais. No teu pacote praticas com exercícios e projetos guiados.</p>
-            ) : (
-              <div className="space-y-3">
-                {examStats.map((stats) => (
-                  <div key={stats.examId} className="rounded-2xl border border-line p-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="flex items-center gap-2 text-sm font-extrabold"><GraduationCap size={15} className="text-sun-ink" /> Simulado {stats.level}</p>
-                      {stats.attempts > 0 ? (
-                        <Tag tone={stats.passed ? 'green' : 'sun'}>{stats.passed ? 'Aprovado' : `${stats.bestPercent}%`}</Tag>
-                      ) : (
-                        <Tag tone="sun">Por fazer</Tag>
-                      )}
-                    </div>
-                    <p className="mt-1 text-xs leading-relaxed text-muted">
-                      {stats.attempts > 0 ? (
-                        <>Melhor: <strong className="text-ink">{stats.bestCorrect}/{stats.total}</strong> · {stats.attempts} {stats.attempts === 1 ? 'tentativa' : 'tentativas'} · {stats.xp} XP ganhos</>
-                      ) : (
-                        `${stats.total} questões · com cronómetro · resultado indicativo`
-                      )}
-                    </p>
-                    {stats.attempts > 0 && <div className="mt-2"><ProgressBar value={stats.bestCorrect} max={stats.total} color={stats.passed ? 'bg-success' : 'bg-sun'} label={`Melhor resultado do Simulado ${stats.level}`} /></div>}
-                    <Link href="/exames" className="btn-ghost mt-3 w-full !py-2 text-xs">
-                      {stats.attempts > 0 ? 'Repetir simulado' : 'Fazer simulado'} <ArrowRight size={13} />
-                    </Link>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-        </div>
-      </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section>

@@ -1315,3 +1315,39 @@ Não existia (nem existe) landing page de marketing no repositório: `/` já era
 
 ### Como declarares isto "concluído"
 Corre o procedimento de `docs/performance.md` (máquina com Chrome + `npm start` local, ou PageSpeed Insights contra produção) e cola aqui os resultados com a data. Até lá, os alvos LCP ≤ 2,5 s / INP ≤ 200 ms / CLS ≤ 0,1 permanecem **objetivos**, não resultados.
+
+---
+
+# LUMIO ENGLISH — Entrega desta branch — 26 nov 2026
+
+Branch: `arena/13a731ea-project-personal-language-lear` (base `32b62c2`, pós-merge #43). Nada commitado; merge nunca sem autorização. Produção (`lumio-english.vercel.app`) **não** foi tocada.
+
+## O que mudou (resumo por fase)
+
+- **FASE 3/4 — Dashboard e mapa de unidades.** Hero compacto com chips reais (streak, XP total, língua). Nova secção "O teu objetivo de hoje": meta de XP heurística explícita e rotulada (`dailyGoalMinutes × 2`, indicada no cartão), minutos ativos reais via `minutesOnDate` e `ProgressBar` honesta. Nova secção "Revisão de vocabulário": pendentes (SRS existente, `isOverdue`), data da última revisão, CTA direto para `/review`. Mapa vertical de unidades via `components/JourneyUnits.tsx` com estados derivados de `completions` (`unitState`): completed / current (≥1 lição feita) / available / locked (com explicação do requisito e sem ação). "O teu próximo passo" mantido, sem duplicar. CTA do herói e do cartão de objetivo apontam para a lição recomendada real.
+- **FASE 5 — Exercícios seleção→confirmação.** `MultipleChoiceOptions` (lição + /mistakes) deixou de submeter ao tocar: a seleção é visível (`aria-pressed`, contorno de marca) e alterável; só o botão "Verificar resposta" submete. Cartas de escolha da `/review` (reconhecimento/audição) idem, com confirmação "Verificar". Simulados (`/exames`) já eram seleção+entrega. Seleção reinicia quando a pergunta muda (assinatura por conteúdo). Framer Motion dos exercícios respeita `prefers-reduced-motion`.
+- **FASE 6 — Conclusão.** Resumo da lição com CTA primário "Continuar: {próxima lição}" via `recommendLesson(..., lesson.id)` (exclui a lição atual); ações secundárias em `btn-ghost`. Falha de gravação → estado recuperável com retry, sem XP duplicado (lógica existente preservada e coberta por `lesson-attempt-failure` / `persistence-failure`).
+- **FASE 7 — Revisão SRS.** Auditoria ao algoritmo em `lib/srs.ts`: intervalos, `reviewPriority`, `wordStatus`, `buildReviewSession` — correto e determinístico, **preservado** (sem problema real de auditoria). Melhoria real entregue: `/review` em setup mostra "Palavras que pedem atenção" — top 6 por `buildReviewSession` (a mesma ordenação da sessão, nunca uma lista paralela) com estado, significado e indicador de atraso, + link para o caderno. Explicação no feedback já inclui exemplo quando existe (`explanationFor`).
+- **FASE 8 — Animações.** `AppShell` (pílula de streak) e `MultipleChoiceOptions` (feedback de resposta) passam a respeitar `useResolvedReduceMotion`; CSS global de reduced-motion mantido. Tokens de movimento em `lib/motion.ts` continuam a ser a única fonte de durações/easings.
+- **FASE 9 — Navegação/responsividade.** Auditoria estática dos ficheiros tocados em 320–430px: sem larguras fixas superiores ao ecrã, `flex-wrap` + `min-w-0`, `truncate` em títulos longos, bottom nav com `pb-[env(safe-area-inset-bottom)]`, `main` com `pb-28` (nav não tapa conteúdo), sidebar só em `lg`, largura de leitura `max-w-5xl`. Novo teste `tests/app-shell-responsive.test.tsx` fixa o contrato de chrome mobile (classes + destinos válidos). **Limitação honesta: não foi possível executar o browser nas larguras 320/375/390/430/tablet/desktop nesta sandbox (sem browser/Chromium disponível); as larguras reais ficam por verificar em browser.**
+- **FASE 10 — Integridade.** Sem segundo armazenamento de progresso; nenhuma escrita de conclusão em animações; `JourneyUnits` e a pré-visualização de pendentes são só leitura. Persistência/transações/atomicidade/sync mantidas (ver `persistence-atomicity`, `sync-integrity`, `backup-*`). Sem novas dependências (só código).
+- **FASE 11 — Testes.** Novos: `journey-unit-state`, `analytics-minutes`, `dashboard-units`, `app-shell-responsive`, caso novo em `review-flow` (lista de pendentes). Atualizados (fluxo seleção→confirmação, sem enfraquecer expectativas): `multiple-choice-options`, `lesson-flow`, `lesson-session`, `lesson-attempt-failure`, `persistence-failure`, `listening-degradation`, `motion-experience`, `mistakes-flow`, `entry-flow`, `nori-intro` (espera efeito de motion antes da asserção).
+
+## Resultados de gates desta entrega
+
+| Gate | Resultado |
+|---|---|
+| `npm run typecheck` (`tsc --noEmit`) | ✔ |
+| `npm run lint` (`next lint`) | ✔ 0 warnings |
+| `npm test` (vitest) | **429/429** (72 ficheiros) |
+| `npm run build` (`next build`) | ✔ 16/16 rotas; First Load partilhado 103 kB; `/` 310 kB |
+| Smoke servidor (`npm start -p 3100`) | `/`, `/review`, `/learn`, `/settings`, `/mistakes` → 200 |
+| A11y (`tests/a11y.test.tsx`, axe) | ✔ incluído na suite |
+
+## Pendentes conhecidos (não introduzidos por esta entrega)
+
+- Lighthouse/CWV não medidos (sem browser nesta sandbox; produção inalcançável a partir daqui).
+- README continua a indicar "350 testes" — número desatualizado, a reportar, não "corrigido" às cegas.
+- Rate-limit do tutor é por processo; ids numéricos de attempts; update PWA a meio de lição; milestone de unidade via `sessionStorage`.
+- XP diário apresentado como meta heurística (`dailyGoalMinutes × 2`) — rotulado como aproximação no próprio cartão; não é medida direta de minuto de estudo.
+- Larguras reais (320/375/390/430 + tablet + desktop) por verificar em browser.
