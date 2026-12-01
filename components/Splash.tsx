@@ -2,93 +2,77 @@
 
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Mascot } from './Mascot';
+import { useApp } from './AppContext';
 import { useResolvedReduceMotion as useReducedMotion } from '@/lib/theme';
 
-const STORAGE_KEY = 'lumio.introSeen';
-const FIRST_VISIT_MS = 5000;
-const REPEAT_VISIT_MS = 1500;
-
 /**
- * Tela de entrada (splash) 100% local.
+ * Ecrã de abertura do Lumio English — 100% local, sem rede.
  *
- * - Primeira visita: 5 segundos; visitas seguintes: ~1.5 segundos.
- * - Sem skip, conforme pedido: fecha sozinha ao fim do tempo.
- * - `role="status"` + texto para leitores de ecrã; sem animação se o utilizador
- *   preferir movimento reduzido.
+ * - Fundo escuro da identidade Lumio (violeta ambiente subtil) com o ícone
+ *   oficial (/icon.svg) — nunca um desenho aproximado.
+ * - Fecha quando a aplicação está pronta (IndexedDB lido e UI preparada) e
+ *   passou um mínimo breve de apresentação — nunca por temporizador fixo que
+ *   atrase a app. Teto de segurança de 6s: se a leitura local falhar ou
+ *   bloquear, a splash não fica presa — a app mostra o ecrã de recuperação.
+ * - Respeita prefers-reduced-motion (entradas simples/instantâneas).
+ * - Sem menus, botões ou texto promocional. Usada apenas à partida da app
+ *   (montada uma vez no AppShell; as navegações internas nunca a re-mostram).
  */
+
+const MIN_VISIBLE_MS = 650;
+const MAX_VISIBLE_MS = 6_000;
+
 export function Splash() {
   const reduceMotion = useReducedMotion();
-  const [visible, setVisible] = useState(true);
-  const [duration, setDuration] = useState(FIRST_VISIT_MS);
+  const { ready } = useApp();
+  const [minElapsed, setMinElapsed] = useState(reduceMotion);
+  const [maxReached, setMaxReached] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
-    let seen = false;
-    try {
-      seen = window.localStorage.getItem(STORAGE_KEY) === '1';
-    } catch {
-      seen = false;
-    }
-    const total = seen ? REPEAT_VISIT_MS : FIRST_VISIT_MS;
-    setDuration(total);
-    const timer = window.setTimeout(() => {
-      try {
-        window.localStorage.setItem(STORAGE_KEY, '1');
-      } catch {
-        /* armazenamento indisponível — ignora */
-      }
-      setVisible(false);
-    }, total);
-    return () => window.clearTimeout(timer);
-  }, []);
+    const minTimer = window.setTimeout(() => setMinElapsed(true), reduceMotion ? 0 : MIN_VISIBLE_MS);
+    const maxTimer = window.setTimeout(() => setMaxReached(true), MAX_VISIBLE_MS);
+    return () => {
+      window.clearTimeout(minTimer);
+      window.clearTimeout(maxTimer);
+    };
+  }, [reduceMotion]);
 
-  if (!visible) return null;
+  // Fecha quando a app está pronta (e o mínimo passou) — ou ao atingir o teto.
+  useEffect(() => {
+    if ((ready && minElapsed) || maxReached) setLeaving(true);
+  }, [ready, minElapsed, maxReached]);
+
+  if (leaving) return null;
 
   return (
-    <div
-      role="status"
-      aria-label="Lumio — a abrir"
-      className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-5 overflow-hidden bg-cream px-6 text-center"
-    >
-      <motion.div
-        initial={reduceMotion ? false : { opacity: 0, scale: 0.72, y: 24 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 210, damping: 17 }}
-        aria-hidden
-      >
-        <Mascot className="h-32 w-32 sm:h-40 sm:w-40" mood="happy" />
-      </motion.div>
-
-      <div>
-        <motion.p
-          initial={reduceMotion ? false : { opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={reduceMotion ? { duration: 0 } : { delay: 0.25, duration: 0.4 }}
-          className="text-5xl font-black tracking-tight text-ink sm:text-6xl"
+    <motion.div
+          role="status"
+          aria-label="Lumio English — a abrir"
+          className="fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden"
+          style={{
+            background:
+              'radial-gradient(120% 85% at 50% -12%, rgba(139,92,246,0.30) 0%, rgba(139,92,246,0) 55%), linear-gradient(168deg, #241F2E 0%, #1E1B23 58%, #18161E 100%)',
+          }}
         >
-          Lumio
-        </motion.p>
-        <motion.p
-          initial={reduceMotion ? false : { opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={reduceMotion ? { duration: 0 } : { delay: 0.4, duration: 0.4 }}
-          className="mt-2 text-sm font-extrabold uppercase tracking-[0.22em] text-sun-ink"
-        >
-          Aprende todos os dias
-        </motion.p>
-      </div>
-
-      <div className="h-1.5 w-48 overflow-hidden rounded-full bg-line sm:w-64" aria-hidden>
-        <motion.div
-          className="h-full rounded-full bg-brand"
-          initial={{ scaleX: 0 }}
-          animate={{ scaleX: 1 }}
-          transition={{ duration: reduceMotion ? 0 : duration / 1000, ease: 'linear' }}
-          style={{ transformOrigin: 'left' }}
-        />
-      </div>
-
-      <span className="sr-only">A abrir o Lumio…</span>
-    </div>
+          <motion.div
+            initial={reduceMotion ? false : { opacity: 0, scale: 0.78, y: 18 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 210, damping: 17 }}
+            className="flex flex-col items-center"
+          >
+            {/* Ícone oficial do Lumio — o mesmo de /icon.svg, dos PWA e do favicon. */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- ícone estático local pré-cache, sem optimizer de imagem */}
+            <img
+              src="/icon.svg"
+              alt=""
+              aria-hidden
+              width={168}
+              height={168}
+              className="h-[clamp(120px,32vmin,184px)] w-auto drop-shadow-[0_18px_44px_rgba(0,0,0,0.45)]"
+            />
+          </motion.div>
+          <span className="sr-only">A abrir o Lumio English…</span>
+    </motion.div>
   );
 }

@@ -38,10 +38,17 @@ async function waitForReady() {
   await waitFor(() => expect(latest?.ready).toBe(true));
 }
 
+async function goToLanguageStep() {
+  // Apresentação da Nori: duas falas, avança por clique.
+  fireEvent.click(await screen.findByRole('button', { name: /^continuar$/i }));
+  fireEvent.click(await screen.findByRole('button', { name: /vamos às perguntas/i }));
+  await screen.findByText(/que língua queres aprender\?/i);
+}
+
 async function goToGoalStep() {
-  fireEvent.click(await screen.findByRole('button', { name: /vamos começar/i }));
-  // A saída da introdução é assíncrona (~240ms) — espera pelo ecrã de línguas.
-  fireEvent.click(await screen.findByRole('button', { name: /^continuar$/i })); // língua (inglês pré-selecionado)
+  await goToLanguageStep();
+  fireEvent.click(screen.getByRole('button', { name: /^continuar$/i })); // língua (inglês pré-selecionado)
+  await screen.findByText(/para que queres aprender\?/i);
 }
 
 describe('fluxo de onboarding (integração)', () => {
@@ -54,12 +61,12 @@ describe('fluxo de onboarding (integração)', () => {
     cleanup();
   });
 
-  it('fluxo completo: escolhas → plano → conclusão persistida e navegação', async () => {
+  it('fluxo completo: escolhas → plano → preparação → conclusão persistida e navegação', async () => {
     renderOnboarding();
     await waitForReady();
 
-    // welcome — a saída cinematográfica é assíncrona; espera pelo ecrã de línguas
-    fireEvent.click(await screen.findByRole('button', { name: /vamos começar/i }));
+    // apresentação da Nori → língua
+    await goToLanguageStep();
     await screen.findByRole('button', { name: /inglês/i });
 
     // língua — inglês vem pré-selecionado; o botão continua ativo
@@ -94,8 +101,9 @@ describe('fluxo de onboarding (integração)', () => {
     expect(screen.getByText(lessonsFor('en')[0].title)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /estou pronto/i }));
 
-    // pronto
-    expect(screen.getByText('Estás pronto para começar!')).toBeTruthy();
+    // preparação — executa o trabalho de verdade e só depois liberta a entrada
+    expect(await screen.findByText('A preparar o teu curso…')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('Estás pronto para começar!')).toBeTruthy(), { timeout: 10_000 });
     fireEvent.click(screen.getByRole('button', { name: /começar a aprender/i }));
 
     await waitFor(() => expect(latest?.profile.onboarded).toBe(true));
@@ -147,12 +155,13 @@ describe('fluxo de onboarding (integração)', () => {
     fireEvent.click(screen.getByRole('button', { name: /^continuar$/i }));
     fireEvent.click(screen.getByRole('button', { name: /^continuar$/i }));
     fireEvent.click(screen.getByRole('button', { name: /estou pronto/i }));
+    await waitFor(() => expect(screen.getByText('Estás pronto para começar!')).toBeTruthy(), { timeout: 10_000 });
     const cta = screen.getByRole('button', { name: /começar a aprender/i });
     fireEvent.click(cta);
     fireEvent.click(cta);
     await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
   });
-  it('conclusão com armazenamento indisponível mostra erro e permite continuar mesmo assim', async () => {
+  it('conclusão com armazenamento indisponível mostra erro; o rascunho sobrevive e o retry entra na app', async () => {
     renderOnboarding();
     await waitForReady();
     await goToGoalStep();
@@ -163,7 +172,6 @@ describe('fluxo de onboarding (integração)', () => {
     fireEvent.click(screen.getByRole('button', { name: /saltar esta pergunta/i }));
     fireEvent.click(screen.getByRole('button', { name: /^continuar$/i })); // desafios (vazio)
     fireEvent.click(screen.getByRole('button', { name: /^continuar$/i })); // meta diária
-    fireEvent.click(screen.getByRole('button', { name: /estou pronto/i }));
 
     // força falha de escrita do perfil a partir daqui
     const db = await import('../lib/db');
@@ -173,13 +181,19 @@ describe('fluxo de onboarding (integração)', () => {
       return originalWriteKv(key, value);
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /começar a aprender/i }));
-    const alert = await screen.findByRole('alert');
+    fireEvent.click(screen.getByRole('button', { name: /estou pronto/i }));
+    const alert = await screen.findByRole('alert', {}, { timeout: 10_000 });
     expect(alert.textContent).toMatch(/não foi possível guardar/i);
     expect(push).not.toHaveBeenCalled();
 
+    // O rascunho continua em memória React durante o erro; a UI oferece a recuperação.
+    expect(screen.getByRole('button', { name: /tentar novamente/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /voltar às minhas escolhas/i })).toBeTruthy();
+
     spy.mockRestore();
-    fireEvent.click(screen.getByRole('button', { name: /continuar mesmo assim/i }));
+    fireEvent.click(screen.getByRole('button', { name: /tentar novamente/i }));
+    await waitFor(() => expect(screen.getByText('Estás pronto para começar!')).toBeTruthy(), { timeout: 10_000 });
+    fireEvent.click(screen.getByRole('button', { name: /começar a aprender/i }));
     await waitFor(() => expect(push).toHaveBeenCalledWith('/'));
   });
 

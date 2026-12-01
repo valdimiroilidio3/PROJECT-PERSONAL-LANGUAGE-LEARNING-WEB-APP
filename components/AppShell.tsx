@@ -28,6 +28,7 @@ import { useApp } from './AppContext';
 import { Mascot } from './Mascot';
 import { Avatar } from './Avatar';
 import { Splash } from './Splash';
+import { WelcomeScreen } from './WelcomeScreen';
 import { PwaManager } from './pwa/PwaManager';
 
 const navigation = [
@@ -67,9 +68,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // continuam acessíveis (a primeira é o destino; a segunda permite recuperar
   // a conta e restaurar o perfil sincronizado).
   const showStorageIssue = ready && storageIssue && !memoryFallback;
-  // Onboarding só é obrigatório quando os dados foram de facto lidos e o perfil
-  // está em falta/incompleto — uma falha de leitura nunca prova que o setup falta.
-  const needsSetup = ready && !showStorageIssue && !profile.onboarded && pathname !== '/onboarding' && pathname !== '/entrar';
+  // Portas de entrada para utilizadores sem perfil concluído: raiz (boas-vindas),
+  // onboarding e entrar. Tudo o resto exige setup primeiro — uma falha de leitura
+  // nunca prova que o setup falta.
+  const entryPaths = new Set(['/', '/onboarding', '/entrar']);
+  const isEntryPath = entryPaths.has(pathname);
+  const entryMode = ready && !showStorageIssue && !profile.onboarded && isEntryPath;
+  const needsSetup = ready && !showStorageIssue && !profile.onboarded && !isEntryPath;
   const xp = completions.reduce((sum, item) => sum + item.xpAwarded, 0)
     + attempts.filter((item) => item.source === 'practice' || item.source === 'review').reduce((sum, item) => sum + item.xpAwarded, 0);
   const streakDays = calculateStreak(buildEvents(completions, attempts));
@@ -82,8 +87,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   useEffect(() => {
-    if (needsSetup) router.replace('/onboarding');
+    if (needsSetup) router.replace('/');
   }, [needsSetup, router]);
+
+  // Entrada sem perfil concluído: ecrã completo, sem navegação da app —
+  // boas-vindas (/) ou os fluxos /onboarding e /entrar. A raiz renderiza as
+  // boas-vindas; as outras rotas mostram o seu conteúdo (são destinos de entrada).
+  if (entryMode) {
+    return (
+      <div className="min-h-dvh bg-cream">
+        <Splash />
+        <PwaManager />
+        <a href="#conteudo-principal" className="skip-link">Saltar para o conteúdo principal</a>
+        <main id="conteudo-principal" tabIndex={-1} className="min-h-dvh outline-none">
+          {pathname === '/' ? <WelcomeScreen /> : children}
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen lg:pl-64">
@@ -206,7 +227,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Mascot className="mx-auto h-24 w-24 animate-pulse" />
             <p className="mt-3 text-sm font-bold text-muted">{needsSetup ? 'Vamos configurar o teu Lumio — são só 2 minutos…' : 'A preparar o teu espaço…'}</p>
             {needsSetup && (
-              <Link href="/onboarding" className="btn-primary mt-4 inline-flex">Configurar agora <ArrowRight size={16} /></Link>
+              <Link href="/" className="btn-primary mt-4 inline-flex">Configurar agora <ArrowRight size={16} /></Link>
             )}
           </div>
         </div>

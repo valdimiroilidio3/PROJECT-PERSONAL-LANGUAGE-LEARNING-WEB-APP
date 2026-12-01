@@ -47,11 +47,25 @@ describe('configuração obrigatória primeiro (gate de onboarding)', () => {
   });
   afterEach(() => cleanup());
 
-  it('sem perfil concluído, uma página interior não renderiza e encaminha para /onboarding', async () => {
+  it('sem perfil concluído, uma página interior não renderiza e encaminha para / (boas-vindas)', async () => {
     await renderShell('/review', { onboarded: false });
-    await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('/onboarding'));
+    await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('/'));
     expect(screen.queryByText('conteúdo protegido')).toBeNull();
-    expect(screen.getByRole('link', { name: /Configurar agora/ }).getAttribute('href')).toBe('/onboarding');
+    expect(screen.getByRole('link', { name: /Configurar agora/ }).getAttribute('href')).toBe('/');
+  });
+
+  it('sem perfil concluído, / mostra as boas-vindas (sem navegação da app)', async () => {
+    await renderShell('/', { onboarded: false });
+    expect(await screen.findByRole('button', { name: /começar/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /já tenho conta/i })).toBeTruthy();
+    expect(screen.queryByText('conteúdo protegido')).toBeNull();
+    expect(replaceMock).not.toHaveBeenCalled();
+  });
+
+  it('sem perfil concluído, /onboarding mostra o onboarding (segundo passo do fluxo)', async () => {
+    await renderShell('/onboarding', { onboarded: false });
+    expect(await screen.findByText('conteúdo protegido')).toBeTruthy();
+    expect(replaceMock).not.toHaveBeenCalled();
   });
 
   it('sem perfil concluído, /onboarding continua acessível', async () => {

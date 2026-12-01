@@ -48,12 +48,12 @@ describe('falha de leitura do armazenamento — nunca prova que o setup falta', 
     expect(await screen.findByText('Não conseguimos abrir o armazenamento local')).toBeTruthy();
     expect(screen.queryByText('conteúdo protegido')).toBeNull();
     // NÃO encaminha para o setup — a falha não é prova de onboarding em falta.
-    expect(replaceMock).not.toHaveBeenCalledWith('/onboarding');
+    expect(replaceMock).not.toHaveBeenCalledWith('/');
     expect(screen.getByRole('button', { name: /Tentar novamente/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Continuar mesmo assim/ })).toBeTruthy();
   }, 20_000);
 
-  it('"Continuar mesmo assim" abre a app e encaminha para /onboarding (perfil por concluir é real)', async () => {
+  it('"Continuar mesmo assim" abre a app e encaminha para / (perfil por concluir é real)', async () => {
     render(
       <AppProvider>
         <Probe>
@@ -64,7 +64,7 @@ describe('falha de leitura do armazenamento — nunca prova que o setup falta', 
     await screen.findByText('Não conseguimos abrir o armazenamento local');
     fireEvent.click(screen.getByRole('button', { name: /Continuar mesmo assim/ }));
     // Nesta sessão, sem armazenamento, o perfil é desconhecido → setup obrigatório.
-    await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('/onboarding'));
-    expect(screen.getByRole('link', { name: /Configurar agora/ }).getAttribute('href')).toBe('/onboarding');
+    await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('/'));
+    expect(screen.getByRole('link', { name: /Configurar agora/ }).getAttribute('href')).toBe('/');
   }, 20_000);
 });
