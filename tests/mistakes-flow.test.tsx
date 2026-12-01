@@ -6,6 +6,8 @@ import { AppProvider, defaultProfile, useApp } from '../components/AppContext';
 import MistakesPage from '../app/mistakes/page';
 import { replaceAll } from '../lib/db';
 
+import { selectOption, waitForButtonEnabled } from './interaction';
+
 type AppApi = ReturnType<typeof useApp>;
 let latest: AppApi | null = null;
 
@@ -82,25 +84,27 @@ describe('Praticar os meus erros — fluxo completo', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: 'exercícios pendentes' })).toBeTruthy());
 
     // Responde ao exercício visível (a ordem pode variar com timestamps iguais — irrelevante para a semântica).
-    const answer = (correct: boolean) => {
+    const answer = async (correct: boolean) => {
       if (screen.queryByText('____! How are you?')) {
-        fireEvent.click(screen.getByRole('button', { name: correct ? 'Good morning' : 'Good night' }));
-        fireEvent.click(screen.getByRole('button', { name: 'Verificar resposta' }));
+        await selectOption(correct ? 'Good morning' : 'Good night');
+        await waitForButtonEnabled('Verificar resposta');
+        fireEvent.click(await screen.findByRole('button', { name: 'Verificar resposta' }));
         return;
       }
       const input = screen.getByLabelText('A tua resposta');
       fireEvent.change(input, { target: { value: correct ? 'My name is Ana' : 'Resposta errada' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Verificar resposta' }));
+      await waitForButtonEnabled('Verificar resposta');
+      fireEvent.click(await screen.findByRole('button', { name: 'Verificar resposta' }));
     };
 
     fireEvent.click(screen.getByRole('button', { name: /Começar sessão/ }));
     await screen.findByText('Exercício 1 de 2');
-    answer(true);
+    await answer(true);
     await screen.findByText(/Boa!/, undefined, { timeout: 3000 });
     fireEvent.click(screen.getByRole('button', { name: /Próximo exercício/ }));
 
     await screen.findByText('Exercício 2 de 2');
-    answer(false);
+    await answer(false);
     await screen.findByText(/Ainda não é desta/);
     expect(screen.getByText(/Resposta correta:/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Ver resultado/ }));

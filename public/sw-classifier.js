@@ -14,7 +14,7 @@
   'use strict';
 
   /** Versão do formato da cache. Ao incrementar, caches antigas são apagadas na ativação. */
-  var CACHE_VERSION = 'v1';
+  var CACHE_VERSION = 'v2';
   var PRECACHE = 'lumio-precache-' + CACHE_VERSION;
   var RUNTIME = 'lumio-runtime-' + CACHE_VERSION;
   var OFFLINE_URL = '/offline.html';
@@ -35,6 +35,9 @@
     '/exames',
     '/settings',
     '/onboarding',
+    // Portas de entrada: sem elas, a primeira abertura offline cai no offline.html genérico.
+    '/welcome',
+    '/entrar',
     '/manifest.webmanifest',
     '/offline.html',
   ];

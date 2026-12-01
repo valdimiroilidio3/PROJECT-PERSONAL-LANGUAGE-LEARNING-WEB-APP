@@ -10,6 +10,8 @@ import { replaceAll } from '../lib/db';
 import { getLesson } from '../lib/content';
 import type { Lesson } from '../lib/types';
 
+import { waitForButtonEnabled } from './interaction';
+
 type AppApi = ReturnType<typeof useApp>;
 
 const lesson = getLesson('greetings') as Lesson;
@@ -112,7 +114,8 @@ describe('Exercícios — microinterações com guarda de submissão', () => {
     fireEvent.click(option); // segundo toque síncrono — reseleciona, não submete nada
     expect(latest?.attempts).toHaveLength(0); // nada registado antes da confirmação
     expect(option.getAttribute('aria-pressed')).toBe('true'); // seleção visível
-    fireEvent.click(screen.getByRole('button', { name: 'Verificar resposta' }));
+    await waitForButtonEnabled('Verificar resposta');
+    fireEvent.click(await screen.findByRole('button', { name: 'Verificar resposta' }));
     await waitFor(() => expect(latest?.attempts).toHaveLength(1));
     // O feedback apareceu uma vez; a questão seguinte só após "Próximo".
     expect(screen.getByText(/Correto!|Excelente!|É isso mesmo!|Boa!|Resposta certa!|Muito bem!/)).toBeTruthy();

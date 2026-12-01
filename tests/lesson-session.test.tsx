@@ -10,6 +10,8 @@ import { LESSON_SESSION_PREFIX } from '../lib/lesson-session';
 import { correctAnswerOf } from '../lib/scoring';
 import type { Exercise, Lesson } from '../lib/types';
 
+import { selectOption, waitForButtonEnabled } from './interaction';
+
 type AppApi = ReturnType<typeof useApp>;
 
 const lesson = getLesson('greetings') as Lesson;
@@ -45,13 +47,15 @@ async function answerExercise(exercise: Exercise, shouldBeCorrect: boolean) {
   if ('options' in exercise) {
     const correct = correctAnswerOf(exercise);
     const target = shouldBeCorrect ? correct : (exercise.options.find((option) => option !== correct) ?? correct);
-    await clickByName(target); // seleciona (alterável)…
+    await selectOption(target); // seleciona (alterável)…
+    await waitForButtonEnabled('Verificar resposta');
     await clickByName('Verificar resposta'); // …confirma — só aqui submete
   } else if (exercise.type === 'translation' || exercise.type === 'sentence' || exercise.type === 'fill-blank') {
     const input = await screen.findByLabelText('A tua resposta');
     fireEvent.change(input, {
       target: { value: shouldBeCorrect ? exercise.answers[0] : 'Resposta deliberadamente errada' },
     });
+    await waitForButtonEnabled('Verificar resposta');
     await clickByName('Verificar resposta');
   } else if (exercise.type === 'word-order') {
     const sequence = shouldBeCorrect ? exercise.answer.split(' ') : [...exercise.words].reverse();
@@ -61,12 +65,14 @@ async function answerExercise(exercise: Exercise, shouldBeCorrect: boolean) {
       );
       fireEvent.click(candidates[candidates.length - 1]);
     }
+    await waitForButtonEnabled('Verificar frase');
     await clickByName('Verificar frase');
   } else if (exercise.type === 'matching') {
     for (const pair of exercise.pairs) {
       await clickByName(pair.term);
       await clickByName(shouldBeCorrect ? pair.translation : exercise.pairs.find((item) => item.term !== pair.term)!.translation);
     }
+    await waitForButtonEnabled('Verificar associações');
     await clickByName('Verificar associações');
   }
 
@@ -170,10 +176,12 @@ describe('recuperação de sessão de lição interrompida', () => {
     const correct = correctAnswerOf(exercise);
     const wrong = ('options' in exercise ? exercise.options : []).find((option) => option !== correct)!;
     await clickByName(wrong);
+    await waitForButtonEnabled('Verificar resposta');
     await clickByName('Verificar resposta');
     await screen.findByText(exercise.explanation);
     await clickByName(/Tentar novamente/);
     await clickByName(correct);
+    await waitForButtonEnabled('Verificar resposta');
     await clickByName('Verificar resposta');
     await screen.findByText(exercise.explanation);
     await clickByName(/Próximo exercício/);

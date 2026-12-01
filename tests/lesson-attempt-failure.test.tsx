@@ -21,6 +21,8 @@ import { getLesson } from '../lib/content';
 import { correctAnswerOf } from '../lib/scoring';
 import type { Exercise, Lesson } from '../lib/types';
 
+import { selectOption, waitForButtonEnabled } from './interaction';
+
 type AppApi = ReturnType<typeof useApp>;
 const lesson = getLesson('greetings') as Lesson;
 let latest: AppApi | null = null;
@@ -75,10 +77,12 @@ describe('attempt persistence failure during a lesson', () => {
 
 async function answerExercise(exercise: Exercise) {
   if ('options' in exercise) {
-    fireEvent.click(await screen.findByRole('button', { name: correctAnswerOf(exercise) }));
+    await selectOption(correctAnswerOf(exercise));
+    await waitForButtonEnabled('Verificar resposta');
     fireEvent.click(await screen.findByRole('button', { name: 'Verificar resposta' }));
   } else if (exercise.type === 'translation' || exercise.type === 'sentence' || exercise.type === 'fill-blank') {
     fireEvent.change(await screen.findByLabelText('A tua resposta'), { target: { value: exercise.answers[0] } });
+    await waitForButtonEnabled('Verificar resposta');
     fireEvent.click(await screen.findByRole('button', { name: 'Verificar resposta' }));
   } else if (exercise.type === 'word-order') {
     for (const token of exercise.answer.split(' ')) {
@@ -87,12 +91,14 @@ async function answerExercise(exercise: Exercise) {
       );
       fireEvent.click(candidates[candidates.length - 1]);
     }
+    await waitForButtonEnabled('Verificar frase');
     fireEvent.click(await screen.findByRole('button', { name: 'Verificar frase' }));
   } else if (exercise.type === 'matching') {
     for (const pair of exercise.pairs) {
       fireEvent.click(await screen.findByRole('button', { name: pair.term }));
       fireEvent.click(await screen.findByRole('button', { name: pair.translation }));
     }
+    await waitForButtonEnabled('Verificar associações');
     fireEvent.click(await screen.findByRole('button', { name: 'Verificar associações' }));
   }
 }
