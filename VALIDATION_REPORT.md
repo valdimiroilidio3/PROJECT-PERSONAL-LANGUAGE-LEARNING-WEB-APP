@@ -1442,3 +1442,52 @@ Next.js 15 (App Router, 100% estático) + AppProvider/IndexedDB local-first; ser
 - Lighthouse/CWV não medidos; produção inalcançável a partir daqui.
 - "Recuperar palavra-passe" não implementado (precisa verificação/decisão de produto contra o Neon Auth) — não simulado.
 - README mantém "350 testes" (desatualizado; reportado).
+
+---
+
+# PHASE 2 — CORE APP EXPERIENCE & RELIABILITY — 1 dez 2026
+
+Branch: `arena/719959c1-project-personal-language-lear` (base `793b81b`, pós-merge #46). Nada deployado; merge só com autorização. Sem novas dependências; produção intocada.
+
+## Método
+
+Auditoria estática da jornada completa (primeiro arranque → welcome/onboarding → dashboard → percurso → lição → conclusão → retorno; reabertura como returning user) com leitura de rotas, shell, contexto, persistência (IndexedDB, kv, sessões), segurança (service worker) e testes (72 ficheiros antes das alterações). Esta sandbox **não tem browser**: viewports reais (320/375/390/430/tablet/desktop) e Lighthouse/CWV **não medidos** — não declarados como feitos.
+
+## O que já existia (preservado, não refeito)
+
+- Splash real com teto de 6s, redução de movimento e ecrã de recuperação em falha de armazenamento; IndexedDB lido antes de rotear.
+- Onboarding completo com draft persistido entre refresh, voltar sem perder respostas, validação, conclusão atómica; returning users não repetem onboarding (gates em AppShell, testes onboarding-gate/entry-flow).
+- Dupla porta de entrada pós-#46: `/welcome` (1.ª utilização) e `/` adaptativo (dashboard ou redirect); `/onboarding` e `/entrar` acessíveis.
+- Recuperação de sessão de lição (snapshot validado, TTL 24h, invariante índice=respostas; testada), conclusão atómica com XP exatamente uma vez, atomicidade completion+vocabulário.
+- Falhas de persistência visíveis (ecrã "Não conseguimos guardar a lição", "Tentar novamente"; entradas perdidas com aviso não bloqueante).
+- Navegação inferior com safe-area + `pb-28` no main; sidebar lg; skip-link; títulos por rota.
+- PWA: manifest standalone (start_url `/`), ícones reais, SW network-first/cache-first com `offline.html`, update nunca recarrega a meio de lição.
+- 14 rotas fazem smoke 200 (`/`, `/welcome`, `/entrar`, `/onboarding`, `/learn`, `/lesson/greetings`, `/review`, `/practice`, `/progress`, `/settings`, `/vocabulary`, `/mistakes`, `/exames`, `/tutor`).
+
+## O que foi efetivamente alterado
+
+1. **Modo focado durante lições** (`components/AppShell.tsx`): em `/lesson/*` deixam de aparecer sidebar, seletor de língua (desktop e mobile) e navegação inferior; `main` passa a `pb-10` sem `pb-28`; header (logo, streak, XP, avatar) mantém-se; skip-link e `<main id="conteudo-principal">` mantidos. Elimina toques acidentais que abandonavam a lição a meio (a sessão continua recuperável de qualquer forma).
+2. **`routeTitles`**: adicionada a rota `/mistakes` ("Erros — Lumio") — antes caía no título por omissão.
+3. **`app/manifest.ts`**: comentário alinhado (redirect de arranque é para `/welcome`, não "onboarding").
+4. **Teste novo** `tests/focused-lesson.test.tsx` (2 casos): lição sem chrome de navegação; `/learn` com chrome completo.
+
+Nenhuma segunda fonte de verdade; nenhuma alteração de schema; `lib/db.ts` intocado.
+
+## Gates (nesta branch)
+
+| Gate | Resultado |
+|---|---|
+| `tsc --noEmit` | ✔ |
+| `next lint` | ✔ 0 warnings |
+| `npm test` (base) | **434 passed** |
+| `npm test` (após alterações) | 436/436 em **4 corridas completas consecutivas** |
+| 1 falha pontual numa de 5 corridas | teste não identificado (log não capturado); 4 corridas completas seguintes verdes e testes de fluxo de lição 5/5 em isolamento — tratado como intermitente/ambiente, **não escondido** |
+| `npm run build` | ✔ (17 rotas) |
+| Smoke `npm start -p 3103` | 14/14 rotas → 200 |
+
+## Limitações honestas
+
+- Viewports reais não testados; CWV/Lighthouse não medidos.
+- Offline completo não declarado: SW inspecionado e offline anterior documentado, mas sem testes reais de rede nesta sandbox; sincronização/offline conquistados **por verificação**, não por afirmação.
+- Firefox/Safari não testados; 1 intermitência não reproduzida registada acima.
+- `README.md` ainda diz "350 testes" (desatualizado; reportado, não alterado nesta fase).

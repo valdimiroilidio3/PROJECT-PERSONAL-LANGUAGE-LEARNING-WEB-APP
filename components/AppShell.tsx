@@ -55,6 +55,7 @@ const routeTitles: Array<{ prefix: string; title: string }> = [
   { prefix: '/exames', title: 'Simulados — Lumio' },
   { prefix: '/progress', title: 'Progresso — Lumio' },
   { prefix: '/settings', title: 'Definições — Lumio' },
+  { prefix: '/mistakes', title: 'Erros — Lumio' },
   { prefix: '/onboarding', title: 'Começar — Lumio' },
   { prefix: '/welcome', title: 'Lumio English — começa hoje' },
   { prefix: '/entrar', title: 'Entrar — Lumio' },
@@ -80,6 +81,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const needsSetup = ready && !showStorageIssue && !profile.onboarded && !entryMode;
   // Quem já concluiu o onboarding não fica preso nas telas de entrada.
   const onboardedAtWelcome = ready && !showStorageIssue && profile.onboarded && pathname === '/welcome';
+  // Modo focado durante uma lição (/lesson/*): sem navegação que provoque
+  // toques acidentais nem distravações — o caminho de saída é o botão da
+  // própria lição (e o header mantém XP/dias). A sessão é guardada a cada
+  // resposta, por isso sair a meio nunca perde o que já foi confirmado.
+  const focusedLesson = pathname.startsWith('/lesson/');
   const xp = completions.reduce((sum, item) => sum + item.xpAwarded, 0)
     + attempts.filter((item) => item.source === 'practice' || item.source === 'review').reduce((sum, item) => sum + item.xpAwarded, 0);
   const streakDays = calculateStreak(buildEvents(completions, attempts));
@@ -113,10 +119,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen lg:pl-64">
+    <div className={`min-h-screen${focusedLesson ? ' ' : ' lg:pl-64'}`}>
       <Splash />
       <PwaManager />
       <a href="#conteudo-principal" className="skip-link">Saltar para o conteúdo principal</a>
+      {!focusedLesson && (
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-surface px-5 py-7 lg:flex" aria-label="Barra lateral">
         <Link href="/" className="mb-9 flex items-center gap-3 rounded-2xl px-2">
           <Mascot className="h-12 w-12" mood="wink" />
@@ -167,6 +174,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <p className="mt-1 leading-relaxed">Guardados neste browser. Se ativares a sincronização nas Definições, o progresso acompanha a tua conta entre dispositivos.</p>
         </div>
       </aside>
+      )}
 
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-cream/95 px-4 py-3 backdrop-blur lg:hidden">
         <Link href="/" className="flex items-center gap-2">
@@ -189,6 +197,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
         </div>
       </header>
+      {!focusedLesson && (
       <div className="flex items-center gap-3 border-b border-line bg-surface px-4 py-2 lg:hidden">
         <span className="text-[11px] font-extrabold uppercase tracking-wider text-muted">A aprender</span>
         <select
@@ -200,6 +209,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {languages.map((item) => <option key={item.id} value={item.id}>{item.emblem} {item.label}</option>)}
         </select>
       </div>
+      )}
 
       {error && (
         <div className="mx-4 mt-4 flex items-start gap-3 rounded-2xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-ink lg:mx-8" role="alert">
@@ -238,9 +248,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       ) : (
-        <main id="conteudo-principal" tabIndex={-1} className="mx-auto w-full max-w-5xl px-4 pb-28 pt-6 outline-none sm:px-6 lg:pb-12 lg:pt-10">{children}</main>
+        <main
+          id="conteudo-principal"
+          tabIndex={-1}
+          className={`mx-auto w-full max-w-5xl px-4 outline-none sm:px-6 ${focusedLesson ? 'pb-10 pt-4 lg:pb-10 lg:pt-8' : 'pb-28 pt-6 lg:pb-12 lg:pt-10'}`}
+        >
+          {children}
+        </main>
       )}
 
+      {!focusedLesson && (
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Navegação inferior">
         {bottomNavigation.map((item) => {
           const active = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
@@ -260,6 +277,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           );
         })}
       </nav>
+      )}
     </div>
   );
 }
