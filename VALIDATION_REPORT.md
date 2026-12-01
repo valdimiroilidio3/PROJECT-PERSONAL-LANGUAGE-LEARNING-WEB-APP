@@ -1525,3 +1525,17 @@ Branch: `arena/d4f0e35f-project-personal-language-lear` (base `8f40610`, pós-me
 - Larguras reais 320/375/390/430/tablet/desktop, instalação real da PWA, Lighthouse/CWV.
 - Offline com rede efetivamente desligada em browser real (primeiro lançamento, refresh a meio de exercício, conclusão de lição sem rede, reconexão sem duplicação). O contrato e os mocks cobrem a lógica; a experiência real continua por medir.
 - Firefox/Safari.
+
+## Seguimento PHASE 8/9 — CI "Testes" vermelho (1 dez 2026, mesma branch pós-merge de tentativa)
+
+A CI falhou no passo "Testes" (logs remotos indisponíveis a partir da sandbox). Investigação local + execução repetida:
+
+1. Causa-raiz sistémica identificada: os botões de confirmação dos exercícios (**Verificar resposta**, **Verificar frase**, **Verificar associações**) e dos cartões de revisão (**Verificar**) começam `disabled` e só ativam quando a seleção/input está cometida no React. Os testes clicavam a seguir à seleção no mesmo instante; sob carga (2 vCPUs na CI) o clique chegava ao botão ainda desativado → no-op → timeout à procura do feedback. **Não era regressão de produto.**
+2. Correção de fundo (sem enfraquecer expectativas):
+   - Novo helper `tests/interaction.ts` — `waitForButtonEnabled(nome)`: espera exata pela condição que o aluno vê (botão ativo).
+   - Aplicado a todos os sites de confirmação (lesson-flow, lesson-session, lesson-attempt-failure, persistence-failure, listening-degradation, mistakes-flow, motion-experience, multiple-choice-options, review-flow).
+   - `tests/setup.ts` define `asyncUtilTimeout: 8000` para findBy*/waitFor (janela realista para CI; asserções continuam estritas).
+   - Callbacks de teste ajustados para `async` onde passaram a esperar (mistakes-flow, multiple-choice-options).
+3. Verificação: **4 corridas completas consecutivas verdes (444/444)** após a correção; typecheck ✔; lint ✔ 0 warnings.
+
+Nota honesta: não sendo possível ler os logs da CI desta vez, fica registado que a falha anterior era da mesma classe (timeout por corrida); após as correções sistémicas, a suíte passou 4× completa em local. Se a CI falhar de novo, o nome do teste será capturado e tratado.

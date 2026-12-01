@@ -21,6 +21,8 @@ import ReviewPage from '../app/review/page';
 import { replaceAll } from '../lib/db';
 import { createVocabularyItem } from '../lib/vocabulary';
 
+import { waitForButtonEnabled } from './interaction';
+
 type AppApi = ReturnType<typeof useApp>;
 let latest: AppApi | null = null;
 
@@ -60,6 +62,9 @@ async function seedWord(term: string, translation: string) {
 async function answerTyped(text: string) {
   const input = await screen.findByLabelText(/Escreve/);
   fireEvent.change(input, { target: { value: text } });
+  // O botão "Verificar" começa desativado até o input ter texto — espera-o,
+  // em vez de clicar no vazio sob carga de CI.
+  await waitForButtonEnabled('Verificar');
   fireEvent.click(screen.getByRole('button', { name: 'Verificar' }));
 }
 

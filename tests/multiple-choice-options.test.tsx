@@ -3,12 +3,14 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MultipleChoiceOptions } from '../components/MultipleChoiceOptions';
 
+import { waitForButtonEnabled } from './interaction';
+
 const options = ['Good night', 'Good morning', 'Good evening'];
 
 afterEach(cleanup);
 
 describe('MultipleChoiceOptions — contrato partilhado', () => {
-  it('antes de responder: botões ativos, nome acessível = texto da opção, letras decorativas', () => {
+  it('antes de responder: botões ativos, nome acessível = texto da opção, letras decorativas', async () => {
     const onSubmit = vi.fn();
     render(<MultipleChoiceOptions options={options} chosen={null} correctAnswer="Good morning" onSubmit={onSubmit} />);
     for (const option of options) {
@@ -22,17 +24,19 @@ describe('MultipleChoiceOptions — contrato partilhado', () => {
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Good morning' }).getAttribute('aria-pressed')).toBe('true');
     // A confirmação é um passo explícito e visível.
-    fireEvent.click(screen.getByRole('button', { name: 'Verificar resposta' }));
+    await waitForButtonEnabled('Verificar resposta');
+    fireEvent.click(await screen.findByRole('button', { name: 'Verificar resposta' }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit).toHaveBeenCalledWith('Good morning');
   });
 
-  it('a seleção é alterável antes da confirmação — vale a última escolha', () => {
+  it('a seleção é alterável antes da confirmação — vale a última escolha', async () => {
     const onSubmit = vi.fn();
     render(<MultipleChoiceOptions options={options} chosen={null} correctAnswer="Good morning" onSubmit={onSubmit} />);
     fireEvent.click(screen.getByRole('button', { name: 'Good evening' }));
     fireEvent.click(screen.getByRole('button', { name: 'Good night' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Verificar resposta' }));
+    await waitForButtonEnabled('Verificar resposta');
+    fireEvent.click(await screen.findByRole('button', { name: 'Verificar resposta' }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit).toHaveBeenCalledWith('Good night');
   });
