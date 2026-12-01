@@ -19,7 +19,7 @@ import { getLesson } from '../lib/content';
 import { correctAnswerOf } from '../lib/scoring';
 import type { Exercise, Lesson } from '../lib/types';
 
-import { waitForButtonEnabled } from './interaction';
+import { selectOption, waitForButtonEnabled } from './interaction';
 
 type AppApi = ReturnType<typeof useApp>;
 const lesson = getLesson('greetings') as Lesson;
@@ -92,7 +92,7 @@ describe('persistence failure', () => {
 
 async function answerExercise(exercise: Exercise) {
   if ('options' in exercise) {
-    fireEvent.click(await screen.findByRole('button', { name: correctAnswerOf(exercise) }));
+    await selectOption(correctAnswerOf(exercise));
     await waitForButtonEnabled('Verificar resposta');
     fireEvent.click(await screen.findByRole('button', { name: 'Verificar resposta' }));
   } else if (exercise.type === 'translation' || exercise.type === 'sentence' || exercise.type === 'fill-blank') {

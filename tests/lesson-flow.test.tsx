@@ -9,7 +9,7 @@ import { getLesson } from '../lib/content';
 import { correctAnswerOf } from '../lib/scoring';
 import type { Exercise, Lesson } from '../lib/types';
 
-import { waitForButtonEnabled } from './interaction';
+import { selectOption, waitForButtonEnabled } from './interaction';
 
 type AppApi = ReturnType<typeof useApp>;
 
@@ -45,7 +45,7 @@ async function answerExercise(exercise: Exercise, shouldBeCorrect: boolean) {
   if ('options' in exercise) {
     const correct = correctAnswerOf(exercise);
     const target = shouldBeCorrect ? correct : (exercise.options.find((option) => option !== correct) ?? correct);
-    await clickByName(target); // seleciona (alterável)…
+    await selectOption(target); // seleciona (alterável)…
     await waitForButtonEnabled('Verificar resposta');
     await clickByName('Verificar resposta'); // …e só a confirmação submete
   } else if (exercise.type === 'translation' || exercise.type === 'sentence' || exercise.type === 'fill-blank') {

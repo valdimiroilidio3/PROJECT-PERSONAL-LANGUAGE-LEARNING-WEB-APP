@@ -17,7 +17,7 @@ import { createLesson, listen, v } from '../lib/content/builders';
 import { speechSynthesisSupported } from '../lib/speech';
 import type { Lesson } from '../lib/types';
 
-import { waitForButtonEnabled } from './interaction';
+import { selectOption, waitForButtonEnabled } from './interaction';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
@@ -90,7 +90,7 @@ describe('audição sem áudio no browser (degradação honesta)', () => {
 
     // O exercício continua a poder ser respondido; a transcrição só aparece no feedback.
     expect(screen.queryByText(/Transcrição:/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Good morning! How are you?' }));
+    await selectOption('Good morning! How are you?');
     await waitForButtonEnabled('Verificar resposta');
     fireEvent.click(await screen.findByRole('button', { name: 'Verificar resposta' }));
     expect(await screen.findByText(/Transcrição:/)).toBeTruthy();
@@ -126,7 +126,7 @@ describe('audição sem áudio no browser (degradação honesta)', () => {
 
     // 1.ª carta — reconhecimento ('apple')
     expect(await screen.findByRole('heading', { name: 'apple' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'maçã' }));
+    await selectOption('maçã');
     await waitForButtonEnabled('Verificar');
     fireEvent.click(screen.getByRole('button', { name: 'Verificar' }));
     fireEvent.click(await screen.findByRole('button', { name: /Continuar/ }));
@@ -149,7 +149,7 @@ describe('audição sem áudio no browser (degradação honesta)', () => {
     expect(await screen.findByText(/Audição indisponível neste browser/)).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'delta' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Ouvir a palavra' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'uva' }));
+    await selectOption('uva');
     await waitForButtonEnabled('Verificar');
     fireEvent.click(screen.getByRole('button', { name: 'Verificar' }));
     expect(await screen.findByText(/Boa! \+1 XP/)).toBeTruthy();

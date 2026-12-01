@@ -21,7 +21,7 @@ import ReviewPage from '../app/review/page';
 import { replaceAll } from '../lib/db';
 import { createVocabularyItem } from '../lib/vocabulary';
 
-import { waitForButtonEnabled } from './interaction';
+import { selectOption, waitForButtonEnabled } from './interaction';
 
 type AppApi = ReturnType<typeof useApp>;
 let latest: AppApi | null = null;

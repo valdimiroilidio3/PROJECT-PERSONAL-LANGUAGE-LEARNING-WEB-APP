@@ -6,7 +6,7 @@ import { AppProvider, defaultProfile, useApp } from '../components/AppContext';
 import MistakesPage from '../app/mistakes/page';
 import { replaceAll } from '../lib/db';
 
-import { waitForButtonEnabled } from './interaction';
+import { selectOption, waitForButtonEnabled } from './interaction';
 
 type AppApi = ReturnType<typeof useApp>;
 let latest: AppApi | null = null;
@@ -86,7 +86,7 @@ describe('Praticar os meus erros — fluxo completo', () => {
     // Responde ao exercício visível (a ordem pode variar com timestamps iguais — irrelevante para a semântica).
     const answer = async (correct: boolean) => {
       if (screen.queryByText('____! How are you?')) {
-        fireEvent.click(screen.getByRole('button', { name: correct ? 'Good morning' : 'Good night' }));
+        await selectOption(correct ? 'Good morning' : 'Good night');
         await waitForButtonEnabled('Verificar resposta');
         fireEvent.click(await screen.findByRole('button', { name: 'Verificar resposta' }));
         return;

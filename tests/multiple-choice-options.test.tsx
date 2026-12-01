@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MultipleChoiceOptions } from '../components/MultipleChoiceOptions';
 
-import { waitForButtonEnabled } from './interaction';
+import { selectOption, waitForButtonEnabled } from './interaction';
 
 const options = ['Good night', 'Good morning', 'Good evening'];
 
@@ -20,7 +20,7 @@ describe('MultipleChoiceOptions — contrato partilhado', () => {
     const letter = screen.getByText('A');
     expect(letter.closest('[aria-hidden="true"]')).toBeTruthy();
     // Tocar numa opção apenas a seleciona — nada é submetido automaticamente.
-    fireEvent.click(screen.getByRole('button', { name: 'Good morning' }));
+    await selectOption('Good morning');
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Good morning' }).getAttribute('aria-pressed')).toBe('true');
     // A confirmação é um passo explícito e visível.
@@ -33,8 +33,8 @@ describe('MultipleChoiceOptions — contrato partilhado', () => {
   it('a seleção é alterável antes da confirmação — vale a última escolha', async () => {
     const onSubmit = vi.fn();
     render(<MultipleChoiceOptions options={options} chosen={null} correctAnswer="Good morning" onSubmit={onSubmit} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Good evening' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Good night' }));
+    await selectOption('Good evening');
+    await selectOption('Good night');
     await waitForButtonEnabled('Verificar resposta');
     fireEvent.click(await screen.findByRole('button', { name: 'Verificar resposta' }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
