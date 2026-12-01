@@ -1197,3 +1197,39 @@ Fase dedicada a endurecer a sincronização sem a reconstruir: tombstones de eli
 - `OPENAI_COMPATIBLE_*`/`OLLAMA_*` opcionais no /api/tutor — env-gated, sem custo por defeito; sem alterações.
 - Prática de cenários e simulados atribuem XP repetível por desenho — regra de negócio intacta; a questionar se deve existir teto diário. **Não alterado.**
 - Verificação em browser (PWA, interação/mobile real, instalabilidade) — continua por fazer (sem browser nesta sandbox).
+
+## FASE 10 — De website a app: arquitetura app-first (2026-11-26, em curso, não commitada)
+
+**Ambiente desta verificação: sem browser.** Tudo o que está abaixo foi executado mesmo: `npm run typecheck` ✔ · `npm run lint` ✔ 0 avisos · **`npm test` → 402/402 (65 ficheiros)** ✔ · `npm run build` ✔ 16/16 rotas · `npm start` com `/`, `/onboarding`, `/entrar`, `/learn`, `/settings` → 200; o HTML SSR de `/` já contém a splash (ícone + fundo) — sem flash branco. Verificação visual/interação/PWA em browser e iPhone físico: **continua pendente**.
+
+### Diagnóstico de partida
+Não existia (nem existe) landing page de marketing no repositório: `/` já era o dashboard da app. O que faltava para a arquitetura app-first do brief era: (1) ecrã de abertura à altura (a Splash era baseada em temporizador fixo — 5s na primeira visita, 1.5s depois — e ficava **bloqueada na leitura local**, sem esperar conteúdo, mas com duração arbitrária); (2) um ecrã de boas-vindas com os dois caminhos reais (começar / entrar) — existia apenas o "intro cinematográfico" escuro e único (CTA "Vamos começar"); (3) apresentação formal da Nori com diálogo; (4) etapa de preparação honesta no fim do onboarding; (5) splash ligada à prontidão real da app, não a um relógio.
+
+### Arquitetura antes → depois
+**Antes:** `/` = dashboard; AppShell envolvia tudo com chrome autenticado; utilizador sem perfil caía num interstitial e era redirecionado para `/onboarding` (passo welcome → 9 passos → "Estás pronto"); interior sem setup → redirect `/onboarding`.
+**Depois:** a raiz continua a ser `/`, mas a decisão de destino vive num único sítio (`AppShell`):
+- Pronto + **sem** perfil concluído + rota de entrada (`/`, `/onboarding`, `/entrar`) → **modo entrada**: ecrã completo sem sidebar/header/bottom-nav; `/` renderiza `<WelcomeScreen/>` (boas-vindas), `/onboarding` e `/entrar` renderizam os seus ecrãs.
+- Interior sem setup → redirect `router.replace('/')` (boas-vindas) — nunca conteúdo protegido.
+- Perfil concluído → chrome normal (dashboard etc.).
+- Falha de leitura local → ecrã de recuperação (inalterado); nunca prova de setup em falta.
+- **Aplicação já não espera pela rede no arranque**: `AppContext.load()` passa a marcar `ready` imediato com dados locais; a sincronização corre em segundo plano e faz merge quando termina (a UI nunca fica refém de get-session/snapshot).
+
+### Ecrãs implementados
+1. **Splash** (`components/Splash.tsx`): ecrã completo, fundo escuro da identidade Lumio (violeta ambiente subtil sobre carvão — **o brief pedia "verde da marca", mas a identidade Lumio não tem verde**; verde seria imitar o Duolingo. Adaptado ao painel/violeta da marca). Ícone oficial `/icon.svg` (o mesmo do PWA/favicon), tamanho proporcional (clamp 120–184px), entrada spring curta, `role="status"`, sem botões/menus/texto promocional, **fecha quando `ready` (+650ms mínimos) ou ao fim de 6s (teto de segurança)**; nunca reaparece em navegação interna (montar 1x no AppShell). Sem `localStorage` (removido o `lumio.introSeen`). SSR: presente no HTML inicial.
+2. **Boas-vindas** (`components/WelcomeScreen.tsx`): superfície clara da identidade, Nori em destaque (animação de entrada, `lively` fora de reduced-motion), logótipo próprio "Lumio English", mensagem curta PT, **Começar → `/onboarding`** e **Já tenho conta → `/entrar`**; alvos ≥44px, teclado/leitor de ecrã, safe-areas, título de documento próprio.
+3. **Apresentação da Nori** (`components/onboarding/NoriIntro.tsx`): passo "intro" — botão Voltar (→ boas-vindas), Nori central, balão de diálogo com **duas falas controladas pelo utilizador** (a 2.ª explica que as perguntas personalizam o percurso, sem anunciar número fixo); CTA fixo inferior no fim.
+4. **Perguntas** (passos 2–8 inalterados em conteúdo; contador coerente "Passo i de 7"): lista de idiomas **derivada do currículo real** (`lessonsFor(id).length > 0`) — passa a incluir **Sueco e Norueguês** (conteúdo existente e testado; a lista fixa anterior era incompleta) e nunca mostra packs vazios; scroll próprio com CTA fixo visível; back preserva escolhas.
+5. **Preparação do curso** (`components/onboarding/PrepareStep.tsx`): corre **trabalho real** — (1) carrega e valida o currículo do pack; (2) deriva a primeira lição real; (3) guarda o perfil via `updateProfile` — barra 0–3 etapas concluídas (sem percentagens falsas), erro → mensagem + "Tentar novamente" (rascunho sobrevive) e "Voltar às minhas escolhas"; sem duplicar pedidos (submittedRef + duplo-clique protegido); refresh a meio retoma a partir de `prepare` (idempotente). Ao concluir: celebração honesta + "Começar a aprender".
+6. **Continuidade**: perfil/XP/streaks/tentativas/conclusões/vocabulário/SRS/sync preservados — o onboarding é camada de entrada, não uma app paralela. O login de conta existente continua a ser o de sempre (`/entrar` → Neon Auth). Sign-out nas Definições → regressa a `/` e avisa "Sessão terminada. O teu progresso continua guardado neste dispositivo." (nunca apaga dados locais).
+
+### Limitações e decisões reportadas (não corrigidas de propósito)
+1. **Sem verificação em browser/PWA/iPhone** — layout, overflow horizontal real, instalabilidade e offline continuam por verificar (sem browser nesta sandbox). O cenário 14 (overflow mobile) não é auto-testável em jsdom; verificado apenas por revisão de código (mobile-first, safe-areas, `max-h-[52vh]` com scroll na lista de idiomas).
+2. **Idiomas de origem**: o sistema só suporta português como idioma de origem (`Profile.nativeLanguage: 'pt'`); não foi inventado um seletor. A diferença língua-alvo/nível é respeitada.
+3. **`nativeLanguage` continua `'pt'` por omissão** — inalterado.
+4. **README** continua a declarar "350 tests" — real: **402**. **Reportado, não corrigido** (instrução permanente de FASE 9: contadores fora do âmbito).
+5. **Comportamento de falha de escrita**: uma falha de `writeKv` no arranque da sessão promove toda a sessão a modo memória (decisão de sistema pré-existente em `lib/db.ts`/`AppContext`) — consequência visível: o retry da preparação escreve em memória e o ecrã final mostra o aviso honesto de sessão-sem-armazenamento. Não redesenhado (fora do âmbito); documentado.
+6. **Splash no primeiro SSR** em tela escura — para quem usa o tema claro, o primeiro frame é escuro (consistente com a identidade do produto instalado; manifest `background_color: '#1E1B23'`).
+7. **Rascunhos persistidos com `step: 'welcome' | 'ready'`** (de versões anteriores) são inválidos no novo parser → onboarding recomeça no passo "intro" (nenhum dado de progresso se perde; só o rascunho).
+8. **` sv/nb`** passam a estar selecionáveis no onboarding (conteúdo real, 7 lições cada + exames) — mudança comportamental deliberada e documentada; testes de conteúdo já os cobriam.
+9. **XP/SRS/sync/simulados**: intocados nesta fase.
+10. Notificação de atualização do SW ("Nova versão… Atualizar agora") e sync pós-ready: **sem segundo-plano real** no web standard — a sync acontece à montagem e a cada escrita (debounce 1.5s); inalterado.

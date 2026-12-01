@@ -1,12 +1,10 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { useApp } from '@/components/AppContext';
 import { Mascot } from '@/components/Mascot';
-import { Confetti } from '@/components/effects';
 import {
   CHALLENGE_OPTIONS,
   DAILY_OPTIONS,
@@ -24,29 +22,29 @@ import {
   type OnboardingDraft,
   type OnboardingStepId,
 } from '@/lib/onboarding';
-import { getStorageMode } from '@/lib/db';
-import { lessonsFor } from '@/lib/content';
 import { OnboardingProgress } from '@/components/onboarding/OnboardingProgress';
+import { NoriIntro } from '@/components/onboarding/NoriIntro';
+import { PrepareStep } from '@/components/onboarding/PrepareStep';
 import { SelectionCard, SelectionChip } from '@/components/onboarding/SelectionCard';
 import { PlanSummary } from '@/components/onboarding/PlanSummary';
-import { IntroHero } from '@/components/intro/IntroHero';
 import { useResolvedReduceMotion as useReducedMotion } from '@/lib/theme';
 
-const TOTAL_STEPS = ONBOARDING_STEPS.length;
+// As etapas "intro" e "prepare" são cinematográficas/immersivas — sem contador.
+// As 7 etapas intermédias mostram um progresso coerente ("Passo i de 7").
+const QUESTION_STEPS = ONBOARDING_STEPS.filter((step) => step !== 'intro' && step !== 'prepare');
+const TOTAL_QUESTION_STEPS = QUESTION_STEPS.length;
 const STEP_INDEX: Record<OnboardingStepId, number> = Object.fromEntries(
   ONBOARDING_STEPS.map((id, index) => [id, index]),
 ) as Record<OnboardingStepId, number>;
+const QUESTION_INDEX: Partial<Record<OnboardingStepId, number>> = Object.fromEntries(
+  QUESTION_STEPS.map((id, index) => [id, index + 1]),
+) as Partial<Record<OnboardingStepId, number>>;
 
 export default function OnboardingPage() {
-  const app = useApp();
-  const { updateProfile } = app;
   const router = useRouter();
   const reduceMotion = useReducedMotion();
   const [draft, setDraft] = useState<OnboardingDraft>(defaultDraft);
   const [hydrated, setHydrated] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
-  const submittedRef = useRef(false);
 
   // Retoma um onboarding incompleto ao recarregar a página.
   useEffect(() => {
@@ -69,8 +67,7 @@ export default function OnboardingPage() {
     });
   }, [draft, hydrated]);
 
-  const stepIndex = STEP_INDEX[draft.step];
-  const stepNumber = stepIndex + 1;
+  const questionStep = QUESTION_INDEX[draft.step];
   const canContinue = canAdvance(draft.step, draft);
 
   const goTo = (step: OnboardingStepId) => setDraft((previous) => ({ ...previous, step }));
@@ -80,56 +77,17 @@ export default function OnboardingPage() {
   };
   const next = () => {
     const index = STEP_INDEX[draft.step];
-    if (index < TOTAL_STEPS - 1) goTo(ONBOARDING_STEPS[index + 1]);
+    if (index < ONBOARDING_STEPS.length - 1) goTo(ONBOARDING_STEPS[index + 1]);
   };
   const patch = (patchValue: Partial<OnboardingDraft>) => setDraft((previous) => ({ ...previous, ...patchValue }));
 
   const naturalPacks = useMemo(() => ONBOARDING_PACKS.filter((item) => item.group === 'natural'), []);
   const codePacks = useMemo(() => ONBOARDING_PACKS.filter((item) => item.group === 'code'), []);
 
-  const completeOnboarding = async (navigateAnyway = false) => {
-    if (submittedRef.current) return;
-    if (!draft.goal || !draft.level) {
-      setSaveError('Faltam escolhas obrigatórias antes de concluir.');
-      return;
-    }
-    submittedRef.current = true;
-    setSaving(true);
-    setSaveError(null);
-
-    const firstLessonId = lessonsFor(draft.targetLanguage)[0].id;
-    try {
-      await updateProfile({
-        onboarded: true,
-        targetLanguage: draft.targetLanguage,
-        goal: draft.goal,
-        level: draft.level,
-        dailyGoalMinutes: draft.dailyGoalMinutes,
-        recommendedLessonId: firstLessonId,
-        challenges: draft.challenges,
-        acquisitionSource: draft.source ?? undefined,
-      });
-    } catch (caught) {
-      setSaving(false);
-      submittedRef.current = false;
-      setSaveError(caught instanceof Error
-        ? `Não foi possível guardar o teu perfil: ${caught.message}`
-        : 'Não foi possível guardar o teu perfil neste dispositivo. Tenta novamente.');
-      return;
-    }
-
-    const mode = await getStorageMode().catch(() => 'memory' as const);
-    if (mode !== 'indexeddb') {
-      // Não limpar o rascunho: o utilizador pode tentar de novo sem perder o que escolheu.
-      setSaving(false);
-      submittedRef.current = false;
-      if (navigateAnyway) {
-        router.push('/');
-        return;
-      }
-      setSaveError('Não foi possível guardar no dispositivo. O progresso desta sessão fica só em memória. Tenta novamente ou continua mesmo assim.');
-      return;
-    }
+  // Chamado pelo passo "prepare" depois de o perfil estar guardado: consome o
+  // rascunho e entra na app. Nada mais acontece aqui — todo o trabalho real
+  // (validar conteúdo, derivar o plano, guardar) acontece no PrepareStep.
+  const finishOnboarding = async () => {
     await clearOnboardingDraft().catch(() => undefined);
     router.push('/');
   };
@@ -142,12 +100,24 @@ export default function OnboardingPage() {
     );
   }
 
-  /* ------------------------------ Passo 1 — Boas-vindas (intro cinematográfica) ------------------------------ */
-  if (draft.step === 'welcome') {
+  /* ------------------------------ Apresentação da Nori (passo immersivo) ------------------------------ */
+  if (draft.step === 'intro') {
     return (
-      <div className="mx-auto flex min-h-[70vh] max-w-3xl flex-col items-center justify-center py-6 sm:py-10">
-        <IntroHero onBegin={next} />
-      </div>
+      <NoriIntro
+        onBack={() => router.push('/')}
+        onDone={next}
+      />
+    );
+  }
+
+  /* ------------------------------ Preparação do curso (passo immersivo) ------------------------------ */
+  if (draft.step === 'prepare') {
+    return (
+      <PrepareStep
+        draft={draft}
+        onBack={() => goTo('plan')}
+        onFinish={finishOnboarding}
+      />
     );
   }
 
@@ -161,29 +131,31 @@ export default function OnboardingPage() {
               title="Que língua queres aprender?"
               subtitle="Só mostramos os pacotes com lições prontas neste browser."
             />
-            <p className="mt-5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-muted">Línguas</p>
-            <div className="mt-2 grid gap-2 sm:grid-cols-2">
-              {naturalPacks.map((item) => (
-                <SelectionCard
-                  key={item.id}
-                  selected={draft.targetLanguage === item.id}
-                  onSelect={() => patch({ targetLanguage: item.id })}
-                  emblem={item.emblem}
-                  label={item.label}
-                />
-              ))}
-            </div>
-            <p className="mt-5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-muted">Programação</p>
-            <div className="mt-2 grid gap-2 sm:grid-cols-2">
-              {codePacks.map((item) => (
-                <SelectionCard
-                  key={item.id}
-                  selected={draft.targetLanguage === item.id}
-                  onSelect={() => patch({ targetLanguage: item.id })}
-                  emblem={item.emblem}
-                  label={item.label}
-                />
-              ))}
+            <div className="mt-5 max-h-[52vh] overflow-y-auto pr-1 pb-2" tabIndex={0} role="region" aria-label="Lista de idiomas">
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-muted">Línguas</p>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                {naturalPacks.map((item) => (
+                  <SelectionCard
+                    key={item.id}
+                    selected={draft.targetLanguage === item.id}
+                    onSelect={() => patch({ targetLanguage: item.id })}
+                    emblem={item.emblem}
+                    label={item.label}
+                  />
+                ))}
+              </div>
+              <p className="mt-5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-muted">Programação</p>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                {codePacks.map((item) => (
+                  <SelectionCard
+                    key={item.id}
+                    selected={draft.targetLanguage === item.id}
+                    onSelect={() => patch({ targetLanguage: item.id })}
+                    emblem={item.emblem}
+                    label={item.label}
+                  />
+                ))}
+              </div>
             </div>
           </>
         );
@@ -304,50 +276,10 @@ export default function OnboardingPage() {
     }
   };
 
-  /* ------------------------------ Passo 9 — Pronto ------------------------------ */
-  if (draft.step === 'ready') {
-    return (
-      <div className="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center gap-6 py-10 text-center">
-        <Confetti mode="burst" count={30} />
-        <motion.div
-          initial={reduceMotion ? false : { opacity: 0, scale: 0.6, rotate: -6 }}
-          animate={{ opacity: 1, scale: 1, rotate: 0 }}
-          transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 220, damping: 14 }}
-        >
-          <Mascot className="h-36 w-36 sm:h-44 sm:w-44" mood="celebrate" />
-        </motion.div>
-        <div>
-          <h1 className="text-3xl font-black leading-tight sm:text-4xl">Estás pronto para começar!</h1>
-          <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-muted">Vamos aprender passo a passo, com lições curtas e prática real.</p>
-        </div>
-
-        {saveError && (
-          <div role="alert" className="w-full rounded-2xl border border-danger/30 bg-danger-soft p-4 text-left text-xs leading-relaxed text-ink">
-            <p className="font-bold text-danger">Não foi possível guardar agora</p>
-            <p className="mt-1">{saveError}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" onClick={() => void completeOnboarding()} className="btn-primary !px-4 !py-2 text-xs">Tentar novamente</button>
-              <button type="button" onClick={() => void completeOnboarding(true)} className="btn-ghost !px-4 !py-2 text-xs">Continuar mesmo assim</button>
-            </div>
-          </div>
-        )}
-
-        <button
-          type="button"
-          onClick={() => void completeOnboarding()}
-          disabled={saving || submittedRef.current}
-          className="btn-primary w-full disabled:opacity-60 sm:w-auto"
-        >
-          {saving ? 'A guardar o teu plano…' : 'Começar a aprender'} {!saving && <ArrowRight size={16} />}
-        </button>
-      </div>
-    );
-  }
-
-  /* ------------------------------ Shell comum (passos 2–8) ------------------------------ */
+  /* ------------------------------ Shell comum (perguntas) ------------------------------ */
   return (
     <div className="mx-auto flex min-h-[calc(100vh-6rem)] max-w-md flex-col sm:max-w-2xl">
-      <OnboardingProgress step={stepNumber} total={TOTAL_STEPS} onBack={stepIndex > 0 ? back : undefined} />
+      <OnboardingProgress step={questionStep ?? 1} total={TOTAL_QUESTION_STEPS} onBack={back} />
       <motion.div
         key={draft.step}
         initial={reduceMotion ? false : { opacity: 0, x: 32 }}

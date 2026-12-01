@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Cloud, LogIn, LogOut, RefreshCw } from 'lucide-react';
 import { useApp } from '@/components/AppContext';
 import { authClient } from '@/lib/auth-client';
@@ -29,6 +30,7 @@ const goals: { id: LearnerGoal; label: string }[] = [
 ];
 
 export default function SettingsPage() {
+  const router = useRouter();
   const { profile, updateProfile, syncEnabled, syncState, syncError, lastSyncedAt, syncNotice, syncConflicts, enableSync, disableSync, syncNow, dismissSyncNotice } = useApp();
   const [nameDraft, setNameDraft] = useState(profile.displayName ?? '');
   const [nameError, setNameError] = useState<string | null>(null);
@@ -173,7 +175,7 @@ export default function SettingsPage() {
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="font-bold text-ink">{sessionUser.email ?? sessionUser.name ?? 'Conta'}{syncEnabled ? ' · sincronizada' : ' · sincronização desativada'}</p>
-                <button type="button" className="btn-ghost !py-2 text-xs" onClick={() => void authClient.signOut()}><LogOut size={14} /> Sair</button>
+                <button type="button" className="btn-ghost !py-2 text-xs" onClick={() => void authClient.signOut().then(() => { setMessage('Sessão terminada. O teu progresso continua guardado neste dispositivo.'); router.push('/'); })}><LogOut size={14} /> Sair</button>
               </div>
 
               {!syncEnabled ? (

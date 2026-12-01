@@ -1,24 +1,28 @@
 import { lessonsFor } from './content';
+import { languages } from './languages';
 import { readKv, writeKv } from './db';
 import type { LanguageId, LearnerGoal, LearnerLevel } from './types';
 
 /** Passos do novo onboarding, pela ordem de apresentação. */
-export const ONBOARDING_STEPS = ['welcome', 'language', 'goal', 'level', 'source', 'challenges', 'daily', 'plan', 'ready'] as const;
+export const ONBOARDING_STEPS = ['intro', 'language', 'goal', 'level', 'source', 'challenges', 'daily', 'plan', 'prepare'] as const;
 export type OnboardingStepId = (typeof ONBOARDING_STEPS)[number];
 
 export const ONBOARDING_DRAFT_KEY = 'onboarding-draft';
 
-/** Línguas com conteúdo real já disponível. Nunca mostrar packs sem lições. */
-export const ONBOARDING_PACKS: { id: LanguageId; label: string; emblem: string; group: 'natural' | 'code' }[] = [
-  { id: 'en', label: 'Inglês', emblem: '🇬🇧', group: 'natural' },
-  { id: 'es', label: 'Espanhol', emblem: '🇪🇸', group: 'natural' },
-  { id: 'fr', label: 'Francês', emblem: '🇫🇷', group: 'natural' },
-  { id: 'it', label: 'Italiano', emblem: '🇮🇹', group: 'natural' },
-  { id: 'de', label: 'Alemão', emblem: '🇩🇪', group: 'natural' },
-  { id: 'nl', label: 'Neerlandês', emblem: '🇳🇱', group: 'natural' },
-  { id: 'javascript', label: 'JavaScript', emblem: '📜', group: 'code' },
-  { id: 'python', label: 'Python', emblem: '🐍', group: 'code' },
-];
+/**
+ * Línguas com conteúdo real disponível — derivado do currículo, nunca uma lista
+ * estática. Só entram packs com pelo menos uma lição utilizável; os restantes
+ * nunca são mostrados. (Antes estava fixado à mão e esquecia-se sv/nb.)
+ */
+export const ONBOARDING_PACKS: { id: LanguageId; label: string; emblem: string; group: 'natural' | 'code' }[] =
+  languages
+    .filter((meta) => lessonsFor(meta.id).length > 0)
+    .map((meta) => ({
+      id: meta.id,
+      label: meta.label,
+      emblem: meta.emblem,
+      group: meta.kind === 'programming' ? 'code' as const : 'natural' as const,
+    }));
 
 export const GOAL_OPTIONS: { id: LearnerGoal; emblem: string; label: string }[] = [
   { id: 'travel', emblem: '✈️', label: 'Viajar pelo mundo' },
@@ -78,7 +82,7 @@ export interface OnboardingDraft {
 }
 
 export const defaultDraft = (): OnboardingDraft => ({
-  step: 'welcome',
+  step: 'intro',
   targetLanguage: 'en',
   goal: null,
   level: null,
@@ -121,7 +125,8 @@ export function parseOnboardingDraft(raw: unknown): OnboardingDraft | null {
 
 export function canAdvance(step: OnboardingStepId, draft: OnboardingDraft): boolean {
   switch (step) {
-    case 'welcome':
+    case 'intro':
+    case 'prepare':
       return true;
     case 'language':
       return PACK_IDS.has(draft.targetLanguage);

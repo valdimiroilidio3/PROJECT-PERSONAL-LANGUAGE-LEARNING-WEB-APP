@@ -10,8 +10,8 @@ export default function manifest(): MetadataRoute.Manifest {
     // Rota inicial válida do projeto; sem perfil configurado, a app encaminha para o onboarding.
     start_url: '/',
     display: 'standalone',
-    // Creme Lumio — coerência com o ecrã de abertura (Splash) no tema claro.
-    background_color: '#F6F5FA',
+    // Escuro da identidade Lumio — primeiro ecrã standalone idêntico à splash.
+    background_color: '#1E1B23',
     // Violeta Lumio 600 — cor da identidade visual.
     theme_color: '#7C3AED',
     lang: 'pt-PT',

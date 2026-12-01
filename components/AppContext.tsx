@@ -316,13 +316,37 @@ export function AppProvider({ children }: { children: ReactNode }) {
           sessions: withLanguage(sessions),
           deletions: mergeTombstones(storedTombstones, undefined),
         };
+
+        // A aplicação NÃO espera pela rede: o estado local (IndexedDB) fica
+        // pronto de imediato — a splash abre sobre dados reais, nunca bloqueada
+        // por get-session/snapshot. A sincronização corre em segundo plano e
+        // atualiza o estado quando termina (a app já está utilizável).
+        {
+          const { deletions, ...restLocal } = local;
+          setState({
+            ready: true,
+            ...restLocal,
+            tombstones: deletions ?? [],
+            storageMode: mode,
+            storageIssue: mode !== 'indexeddb',
+            memoryFallback: false,
+            error: mode === 'memory' ? 'O armazenamento local não está disponível. O progresso durará apenas esta sessão.' : null,
+            syncEnabled: Boolean(syncEnabled),
+            syncState: syncEnabled ? 'syncing' : 'idle',
+            syncError: null,
+            lastSyncedAt: lastSyncedAt ?? null,
+            syncNotice: null,
+            syncConflicts: [],
+          });
+        }
+
         let syncState: SyncState = 'idle';
         let syncError: string | null = null;
         let syncNotice: string | null = null;
         let syncConflicts: SyncConflict[] = [];
         let cursor = lastSyncedAt ?? null;
         // Sincronização na montagem: reconcilia local ↔ nuvem (união por identidade,
-        // tipo a tipo) — nunca descarta um lado. Timeout de 4s para não bloquear a UI.
+        // tipo a tipo) — nunca descarta um lado. Timeout de 4s por pedido.
         if (syncEnabled) {
           try {
             const session = await withTimeout(authClient.getSession().catch(() => null), 4000);
@@ -353,21 +377,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
           }
         }
         const { deletions, ...restLocal } = local;
-        setState({
-          ready: true,
+        setState((previous) => ({
+          ...previous,
           ...restLocal,
           tombstones: deletions ?? [],
-          storageMode: mode,
-          storageIssue: mode !== 'indexeddb',
-          memoryFallback: false,
-          error: mode === 'memory' ? 'O armazenamento local não está disponível. O progresso durará apenas esta sessão.' : null,
           syncEnabled: Boolean(syncEnabled),
           syncState,
           syncError,
           lastSyncedAt: cursor,
           syncNotice,
           syncConflicts,
-        });
+        }));
       } catch (error) {
         if (!active) return;
         setState({

@@ -18,15 +18,16 @@ import type { LanguageId } from '../lib/types';
 describe('onboarding — lógica pura e tipos', () => {
   it('canAdvance bloqueia passos obrigatórios e libera os opcionais', () => {
     const draft = defaultDraft();
-    expect(canAdvance('welcome', draft)).toBe(true);
+    expect(canAdvance('intro', draft)).toBe(true);
     expect(canAdvance('language', draft)).toBe(true); // inglês pré-selecionado
     expect(canAdvance('language', { ...draft, targetLanguage: 'xx' as LanguageId })).toBe(false);
+    expect(canAdvance('language', { ...draft, targetLanguage: 'sv' as LanguageId })).toBe(true); // pack com conteúdo real
     expect(canAdvance('goal', draft)).toBe(false);
     expect(canAdvance('goal', { ...draft, goal: 'travel' })).toBe(true);
     expect(canAdvance('level', draft)).toBe(false);
     expect(canAdvance('level', { ...draft, level: 'elementary' })).toBe(true);
-    // opcionais e ecrãs finais não exigem nada
-    for (const step of ['source', 'challenges', 'daily', 'plan', 'ready'] as const) {
+    // opcionais e ecrãs immersivos não exigem nada
+    for (const step of ['source', 'challenges', 'daily', 'plan', 'prepare'] as const) {
       expect(canAdvance(step, draft), step).toBe(true);
     }
   });
@@ -63,7 +64,10 @@ describe('onboarding — lógica pura e tipos', () => {
 
     expect(parseOnboardingDraft(null)).toBeNull();
     expect(parseOnboardingDraft({})).toBeNull();
-    expect(parseOnboardingDraft({ ...defaultDraft(), step: 'intro' })).toBeNull();
+    expect(parseOnboardingDraft({ ...defaultDraft(), step: 'intro' })).not.toBeNull();
+    expect(parseOnboardingDraft({ ...defaultDraft(), step: 'prepare', goal: 'travel', level: 'elementary' })).not.toBeNull();
+    expect(parseOnboardingDraft({ ...defaultDraft(), step: 'welcome' })).toBeNull();
+    expect(parseOnboardingDraft({ ...defaultDraft(), step: 'ready' })).toBeNull();
     expect(parseOnboardingDraft({ ...defaultDraft(), targetLanguage: 'xx' })).toBeNull();
     expect(parseOnboardingDraft({ ...defaultDraft(), goal: 'fluent' })).toBeNull();
     expect(parseOnboardingDraft({ ...defaultDraft(), dailyGoalMinutes: 7 })).toBeNull();
@@ -80,6 +84,6 @@ describe('onboarding — lógica pura e tipos', () => {
   });
 
   it('sequência de passos esperada', () => {
-    expect(ONBOARDING_STEPS).toEqual(['welcome', 'language', 'goal', 'level', 'source', 'challenges', 'daily', 'plan', 'ready']);
+    expect(ONBOARDING_STEPS).toEqual(['intro', 'language', 'goal', 'level', 'source', 'challenges', 'daily', 'plan', 'prepare']);
   });
 });

@@ -152,6 +152,21 @@ describe('acessibilidade automática (axe-core)', () => {
     await expectNoViolations(container);
   }, 20_000);
 
+  it('boas-vindas (entrada app-first) não tem violações axe', async () => {
+    // Entrada para quem ainda não concluiu o setup: a raiz mostra as boas-vindas.
+    await replaceAll({
+      profile: { ...defaultProfile, onboarded: false, targetLanguage: 'en' },
+      completions: [],
+      attempts: [],
+      vocabulary: [],
+      sessions: [],
+    });
+    currentPath = '/';
+    const { container } = renderAudited(<HomePage />);
+    await waitForReady();
+    await expectNoViolations(container);
+  }, 20_000);
+
   it('onboarding não tem violações axe', async () => {
     currentPath = '/onboarding';
     const { container } = renderAudited(<OnboardingPage />);
