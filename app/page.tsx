@@ -252,14 +252,13 @@ export default function DashboardPage() {
         </Link>
       </section>
 
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      {/* Resumo compacto — sem repetir o que o hero já mostra (sequência e XP total vivem nos chips do cabeçalho) */}
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Resumo de progresso">
         {[
-          { label: 'Sequência', value: `${analytics.streak} dias`, hint: 'Dias consecutivos com atividade', delay: 0, icon: <Flame size={17} className="text-danger" /> },
-          { label: 'XP total', value: analytics.totalXp, hint: 'Lições, prática e revisões', delay: 1, icon: <Trophy size={17} className="text-sun-ink" /> },
-          { label: 'Estudo', value: `${analytics.studyMinutes} min`, hint: 'Tempo guardado nas sessões', delay: 2, icon: <Clock3 size={17} className="text-muted" /> },
-          { label: 'Lições', value: analytics.completedLessons, hint: `de ${lessons.length} disponíveis`, delay: 3, icon: <CheckCircle2 size={17} className="text-success" /> },
-          { label: 'Precisão', value: `${analytics.accuracy}%`, hint: `${analytics.totalAttempts} respostas`, delay: 4, icon: <CheckCircle2 size={17} className="text-success" /> },
-          { label: 'Palavras', value: vocabulary.length, hint: `${overdue.length} para revisar`, delay: 5, icon: <BookOpen size={17} className="text-muted" /> },
+          { label: 'Estudo', value: `${analytics.studyMinutes} min`, hint: 'Tempo guardado nas sessões', delay: 0, icon: <Clock3 size={17} className="text-muted" /> },
+          { label: 'Lições', value: analytics.completedLessons, hint: `de ${lessons.length} disponíveis`, delay: 1, icon: <CheckCircle2 size={17} className="text-success" /> },
+          { label: 'Precisão', value: `${analytics.accuracy}%`, hint: `${analytics.totalAttempts} respostas`, delay: 2, icon: <CheckCircle2 size={17} className="text-success" /> },
+          { label: 'Palavras', value: vocabulary.length, hint: `${overdue.length} para revisar`, delay: 3, icon: <BookOpen size={17} className="text-muted" /> },
         ].map((tile) => (
           <FadeUp key={tile.label} delay={tile.delay * 0.05} className="h-full">
             <StatTile label={tile.label} value={tile.value} hint={tile.hint} icon={tile.icon} />
@@ -384,7 +383,7 @@ export default function DashboardPage() {
               className="-mt-2 h-20 w-20 shrink-0 rounded-2xl border border-line object-cover"
             />
           </div>
-          <div className="grid grid-cols-7 gap-1.5" aria-label="Atividade dos últimos 28 dias">
+          <div className="grid grid-cols-7 gap-1 sm:gap-1.5" aria-label="Atividade dos últimos 28 dias">
             {garden.days.map((day) => {
               const dateLabel = new Date(`${day.key}T12:00:00`).toLocaleDateString('pt-PT', {
                 day: 'numeric',
