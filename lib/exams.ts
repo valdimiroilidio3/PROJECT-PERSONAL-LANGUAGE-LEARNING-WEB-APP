@@ -6,7 +6,8 @@ import type { Attempt, LanguageId } from './types';
  * percurso. Não são um exame oficial, não emitem certificado e não substituem
  * uma avaliação certificada — o resultado é indicativo.
  *
- * Cobertura: A1 para as seis línguas naturais; A2 para inglês e espanhol.
+ * Cobertura: A1 para as oito línguas naturais (en, es, nl, fr, de, it, sv, nb);
+ * A2 para inglês, espanhol, sueco e norueguês.
  */
 export type ExamSection = 'reading' | 'listening' | 'vocabulary';
 
@@ -843,4 +844,49 @@ export function examAttemptHistory(
     records.push({ correct: parsed.correct, total, percent, xp: attempt.xpAwarded, timestamp: attempt.timestamp });
   }
   return records.sort((a, b) => b.timestamp.localeCompare(a.timestamp)).slice(0, limit);
+}
+
+
+/**
+ * Constrói as tentativas a persistir para um simulado submetido.
+ *
+ * Regras de integridade (verificadas por testes):
+ *  - As tentativas por pergunta medem precisão/catálogo, nunca minutos —
+ *    levam `durationMs: 0` para que o tempo total seja contado UMA única vez,
+ *    na tentativa `{exam.id}-complete` (evita minutos estudados duplicados).
+ *  - Nenhum XP por pergunta; o XP do simulado (1 por acerto + bónus de aprovação)
+ *    vive apenas na tentativa `-complete`.
+ *  - A identidade da tentativa completa é `${exam.id}-complete`.
+ */
+export function buildExamAttempts(
+  exam: SampleExam,
+  answers: Record<string, number>,
+  result: ExamScore,
+  durationMs: number,
+): Array<Omit<Attempt, 'id' | 'timestamp'>> {
+  const perQuestion: Array<Omit<Attempt, 'id' | 'timestamp'>> = exam.questions.map((question, index) => ({
+    lessonId: exam.id,
+    exerciseId: `${exam.id}-q${index + 1}`,
+    exerciseType: 'multiple-choice',
+    category: `Exame ${exam.level}`,
+    correct: answers[question.id] === question.correctIndex,
+    userAnswer: answers[question.id] != null ? question.options[answers[question.id]] ?? '(resposta inválida)' : '(sem resposta)',
+    correctAnswer: question.options[question.correctIndex] ?? '',
+    durationMs: 0,
+    xpAwarded: 0,
+    source: 'practice' as const,
+  }));
+  const complete: Omit<Attempt, 'id' | 'timestamp'> = {
+    lessonId: exam.id,
+    exerciseId: `${exam.id}-complete`,
+    exerciseType: 'multiple-choice',
+    category: `Exame ${exam.level}`,
+    correct: result.passed,
+    userAnswer: `${result.correct}/${result.total}`,
+    correctAnswer: `≥ ${Math.ceil((exam.passPercent / 100) * exam.questions.length)}/${exam.questions.length}`,
+    durationMs: Math.max(0, Math.round(durationMs)),
+    xpAwarded: result.xp,
+    source: 'practice' as const,
+  };
+  return [...perQuestion, complete];
 }

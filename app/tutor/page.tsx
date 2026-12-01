@@ -11,7 +11,7 @@ import { levelLabel } from '@/lib/languages';
 import { offlineReply, scenarioOpening, type Personality, type TutorMode, type TutorReply } from '@/lib/tutor/offline';
 import { characterFor } from '@/lib/tutor/characters';
 import { analyzeFluency, difficultyHint } from '@/lib/tutor/fluency';
-import { speak, speechRecognitionSupported, speechSynthesisSupported } from '@/lib/speech';
+import { cancelSpeech, speak, speechRecognitionSupported, speechSynthesisSupported } from '@/lib/speech';
 import type { SupportLocale } from '@/lib/tutor/validation';
 import type { LearnerLevel, PracticeScenario, TutorMessage, TutorSession } from '@/lib/types';
 
@@ -42,6 +42,8 @@ function summarize(messages: TutorMessage[], scenarioTitle: string): string {
 }
 
 export default function TutorPage() {
+  // Ao sair: pára qualquer fala em curso — nunca continua a falar na página seguinte.
+  useEffect(() => () => cancelSpeech(), []);
   const { profile, language, sessions, saveSession, recordAttempt, updateProfile } = useApp();
   const scenarios = useMemo(() => scenariosFor(profile.targetLanguage), [profile.targetLanguage]);
   const [scenarioId, setScenarioId] = useState('');

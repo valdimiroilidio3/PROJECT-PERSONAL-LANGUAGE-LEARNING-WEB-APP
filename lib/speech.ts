@@ -251,6 +251,12 @@ export function speak(
   });
 }
 
+/** Cancela qualquer síntese em curso (ex.: ao sair de uma página que fala). */
+export function cancelSpeech(): void {
+  if (typeof window === 'undefined') return;
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+}
+
 export interface RecognitionHandlers {
   onText: (text: string) => void;
   onError?: (message: string) => void;

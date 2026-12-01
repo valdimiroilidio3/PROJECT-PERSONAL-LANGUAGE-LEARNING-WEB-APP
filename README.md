@@ -78,6 +78,7 @@ npm start
 - **Backup**: export/import validated JSON and reset with explicit confirmation.
 - **Sample exams (“Simulados”)**: original mock exams at `/exames` — A1 for English, Spanish, Dutch, French, German, Italian, Swedish and Norwegian (10 questions, 10 minutes), plus A2 for English, Spanish, Swedish and Norwegian (15 questions, 15 minutes, reading 6 / listening 5 / vocabulary 4). Reading questions share a passage, listening uses the system voice (replayable) and vocabulary checks exam-register terms; strict timer with automatic submission, per-section scoring, indicative pass mark of 60%, XP (1 per correct answer + 10 pass bonus) and confetti on approval. Every question is original, not taken from any official exam; results are indicative only and never certify anything. Attempts are stored as regular practice attempts. En/ES/Sv/Nb learners get an A1–A2 level picker; programming packs get an honest empty state instead of a fake exam.
 - **Responsive UI**: desktop sidebar and mobile bottom navigation, accessible focus states, reduced-motion support, loading/empty/error states.
+- **Resilience & hardening**: branded Portuguese error and 404 screens with a recovery path (`app/error.tsx`, `app/global-error.tsx`, `app/not-found.tsx`), security headers on every route (`X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` — microphone allowed for the app's own origin only), and exam attempts normalized so study minutes never double-count (`lib/exams.ts → buildExamAttempts`).
 
 ## Routes
 

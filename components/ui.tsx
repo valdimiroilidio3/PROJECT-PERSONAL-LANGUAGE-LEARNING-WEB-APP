@@ -51,9 +51,13 @@ export function StatTile({ label, value, hint, icon }: { label: string; value: R
 }
 
 export function ProgressBar({ value, max, color = 'bg-brand', label = 'Progresso' }: { value: number; max: number; color?: string; label?: string }) {
-  const percent = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
+  // Limites sempre coerentes: aria-valuenow fica dentro de [0, aria-valuemax]
+  // mesmo que o chamador passe value > max (evita leituras impossíveis no leitor de ecrã).
+  const safeMax = Number.isFinite(max) && max > 0 ? max : 1;
+  const safeValue = Number.isFinite(value) ? Math.min(Math.max(value, 0), safeMax) : 0;
+  const percent = (safeValue / safeMax) * 100;
   return (
-    <div className="h-2.5 w-full overflow-hidden rounded-full bg-line" role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={max} aria-valuetext={`${value} de ${max}`}>
+    <div className="h-2.5 w-full overflow-hidden rounded-full bg-line" role="progressbar" aria-label={label} aria-valuenow={safeValue} aria-valuemin={0} aria-valuemax={safeMax} aria-valuetext={`${safeValue} de ${safeMax}`}>
       <div
         className={`progress-fill h-full rounded-full transition-all duration-500 ${color}`}
         style={{ width: `${percent}%` }}
