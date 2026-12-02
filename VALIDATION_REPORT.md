@@ -1539,3 +1539,47 @@ A CI falhou no passo "Testes" (logs remotos indisponíveis a partir da sandbox).
 3. Verificação: **4 corridas completas consecutivas verdes (444/444)** após a correção; typecheck ✔; lint ✔ 0 warnings.
 
 Nota honesta: não sendo possível ler os logs da CI desta vez, fica registado que a falha anterior era da mesma classe (timeout por corrida); após as correções sistémicas, a suíte passou 4× completa em local. Se a CI falhar de novo, o nome do teste será capturado e tratado.
+---
+
+# Expansão para ≥50 lições por pacote — 26 nov 2026
+
+## O que mudou
+
+Todos os 10 `LanguageId` ficaram com **pelo menos 50 lições**, escritas de raiz em português europeu e ligadas ao catálogo (`lib/content/index.ts`):
+
+| Pacote | Antes | Depois |
+| --- | --- | --- |
+| en | 17 | 53 |
+| es | 3 | 52 |
+| nl | 2 | 51 |
+| fr | 2 | 51 |
+| de | 2 | 52 |
+| it | 2 | 52 |
+| sv | 2 | 52 |
+| nb | 2 | 52 |
+| javascript | 4 | 57 |
+| python | 4 | 50 |
+
+Total: **522 lições** no catálogo (inventário final impresso pelo teste de contagem: en 53 · es 52 · nl 51 · fr 51 · de 52 · it 52 · sv 52 · nb 52 · javascript 57 · python 50), incluindo os exames de simulado.
+
+## Arquitetura do conteúdo novo
+
+- Cada pack de língua/código tem um ficheiro `lib/content/<lang>-expanded.ts` próprio, com lições em que o **alvo** usa a língua do pack e as **glosses e explicações** estão em português europeu. Nenhum conteúdo existente foi copiado.
+- Todas as lições usam as fábricas de `lib/content/builders.ts` (`createLesson`, `v`, `mc`, `fill`, `match`, `read`, `translate`, `word`, `dialogue`, `listen`) e passam no contrato de `validateLessons` (ids únicos, ≥4 vocabulário, ≥6 exercícios, opções MC únicas após normalização, palavra-ordenada com multiset exato de chips e tokens, `correctIndex` válido, explicações não vazias, matching ≥3 pares).
+
+## Ordenação do percurso
+
+Com conteúdo novo em A1/A2/B1 e os exames de simulado em A2, a ordem de montagem dos packs passou a ser normalizada em `orderPack` (estável, por nível `A1→A2→B1` / `L1→L2→L3`), com os simulados **sempre no fim** do pack. O percurso (`buildJourney`) volta a mostrar uma única unidade por nível — `A1 · Bases → A2 · Elementar → B1 · Intermédio → Provas e checkpoints` no inglês — e os testes de percurso em `tests/journey*.test.*` e `tests/learn-path.test.tsx` passam sem alterações de expectativas.
+
+## Verificação
+
+- `npx tsc --noEmit` — limpo.
+- `npx eslint app components lib tests` — 0 erros; só avisos pré-existentes (`tests/review-flow.test.tsx`).
+- `npx vitest run` — **75 ficheiros / 445 testes passam**.
+- `tests/content-expansion.test.ts`: "cada pacote tem pelo menos 50 lições" passou a asserir `>= 50` (antes `toBe(17)` só para o inglês).
+- Ficheiros temporários de contagem (`tests/_count.test.ts`, `tests/_js-count.test.ts`) removidos.
+
+## Limites honestos
+
+- O conteúdo novo ainda não foi aberto numa sessão de browser (lição a lição) como no dia 26 nov; a cobertura mecânica (contrato + percurso + a11y existente) passou, mas uma passagem de QA humana no browser continua recomendada para as lições novas.
+- A produção (`lumio-english.vercel.app`) **não** foi tocada — este trabalho vive apenas no branch `arena/bd6cc3aa-project-personal-language-lear` e aguarda revisão/merge.

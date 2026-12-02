@@ -1,31 +1,66 @@
 import type { DiagnosticQuestion, Exercise, LanguageId, Lesson, PracticeScenario } from '../types';
 import { normalizeAnswer } from '../scoring';
 import { a1Lessons } from './a1';
+import { enExpandedLessons } from './en-expanded';
 import { laterLessons } from './advanced';
 import { esLessons } from './es';
+import { esExpandedLessons } from './es-expanded';
 import { nlLessons } from './nl';
+import { nlExpandedLessons } from './nl-expanded';
 import { frLessons } from './fr';
+import { frExpandedLessons } from './fr-expanded';
 import { deLessons } from './de';
+import { deExpandedLessons } from './de-expanded';
 import { itLessons } from './it';
+import { itExpandedLessons } from './it-expanded';
 import { svLessons } from './sv';
+import { svExpandedLessons } from './sv-expanded';
 import { nbLessons } from './nb';
+import { nbExpandedLessons } from './nb-expanded';
 import { javascriptLessons } from './javascript';
+import { javascriptExpandedLessons } from './javascript-expanded';
 import { pythonLessons } from './python';
+import { pythonExpandedLessons } from './python-expanded';
 import { examPrepLessons } from './examprep';
 import { scenarios as enScenarios } from './scenarios.en';
 import { extraScenarios } from './scenarios.extra';
 
+/** Nível hierárquico para ordenação estável do percurso; L1–L3 equivalem a A1–B1. */
+const LEVEL_RANK: Record<string, number> = { A1: 0, A2: 1, B1: 2, L1: 0, L2: 1, L3: 2 };
+/** Categorias de exame/simulado — ficam sempre no fim do pack, como unidade final de checkpoints. */
+const CHECKPOINT_CATEGORIES = new Set(['Exames', 'Exámenes', 'Examens', 'Prüfungen', 'Esami', 'Provas']);
+const isCheckpointLesson = (lesson: Lesson): boolean =>
+  CHECKPOINT_CATEGORIES.has(lesson.category) || /simulado/i.test(lesson.title);
+
+/**
+ * Ordena o pack por nível (A1→A2→B1 / L1→L2→L3) mantendo a ordem relativa
+ * dentro de cada nível e deixando os simulados no fim — o percurso mostra
+ * sempre unidades únicas por nível e preserva o acesso sequencial.
+ */
+function orderPack(items: Lesson[]): Lesson[] {
+  const regular: Array<{ lesson: Lesson; index: number }> = [];
+  const checkpoints: Lesson[] = [];
+  items.forEach((lesson, index) => {
+    if (isCheckpointLesson(lesson)) checkpoints.push(lesson);
+    else regular.push({ lesson, index });
+  });
+  const sorted = regular
+    .sort((a, b) => (LEVEL_RANK[a.lesson.level] ?? 99) - (LEVEL_RANK[b.lesson.level] ?? 99) || a.index - b.index)
+    .map((item) => item.lesson);
+  return [...sorted, ...checkpoints];
+}
+
 const packs: Record<LanguageId, Lesson[]> = {
-  en: [...a1Lessons, ...laterLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'en')],
-  es: [...esLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'es')],
-  nl: [...nlLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'nl')],
-  fr: [...frLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'fr')],
-  de: [...deLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'de')],
-  it: [...itLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'it')],
-  sv: [...svLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'sv')],
-  nb: [...nbLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'nb')],
-  javascript: [...javascriptLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'javascript')],
-  python: [...pythonLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'python')],
+  en: orderPack([...a1Lessons, ...laterLessons, ...enExpandedLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'en')]),
+  es: orderPack([...esLessons, ...esExpandedLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'es')]),
+  nl: orderPack([...nlLessons, ...nlExpandedLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'nl')]),
+  fr: orderPack([...frLessons, ...frExpandedLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'fr')]),
+  de: orderPack([...deLessons, ...deExpandedLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'de')]),
+  it: orderPack([...itLessons, ...itExpandedLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'it')]),
+  sv: orderPack([...svLessons, ...svExpandedLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'sv')]),
+  nb: orderPack([...nbLessons, ...nbExpandedLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'nb')]),
+  javascript: orderPack([...javascriptLessons, ...javascriptExpandedLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'javascript')]),
+  python: orderPack([...pythonLessons, ...pythonExpandedLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'python')]),
 };
 
 export const lessons: Lesson[] = Object.values(packs).flat();

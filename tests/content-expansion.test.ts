@@ -8,11 +8,11 @@ import type { LanguageId } from '../lib/types';
 const packs: LanguageId[] = ['en', 'es', 'nl', 'fr', 'de', 'it', 'sv', 'nb', 'javascript', 'python'];
 
 describe('catálogo de conteúdo por pacote', () => {
-  it('cada pacote tem pelo menos 3 lições', () => {
+  it('cada pacote tem pelo menos 50 lições', () => {
     for (const id of packs) {
-      expect(lessonsFor(id).length, `pacote ${id}`).toBeGreaterThanOrEqual(3);
+      expect(lessonsFor(id).length, `pacote ${id}`).toBeGreaterThanOrEqual(50);
     }
-    expect(lessonsFor('en').length).toBe(17);
+    expect(lessonsFor('en').length).toBeGreaterThanOrEqual(50);
   });
 
   it('cada pacote tem pelo menos 2 cenários de prática', () => {
