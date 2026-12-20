@@ -90,32 +90,37 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <section className="relative overflow-hidden rounded-4xl bg-panel px-6 py-7 text-white sm:px-9">
-        <div className="absolute -right-8 -top-10 h-48 w-48 rounded-full bg-sun/20 blur-2xl" aria-hidden />
-        <div className="relative flex flex-wrap items-center gap-6">
-          <div className="min-w-[240px] flex-1">
-            <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-sun">{greeting}{profile.displayName ? `, ${profile.displayName.split(' ')[0]}` : ''}!</p>
-            <h1 className="mt-2 text-3xl font-black leading-tight sm:text-4xl">
-              O teu {language.label.toLowerCase()} cresce<br />um dia de cada vez.
+      <section className="relative isolate overflow-hidden rounded-4xl bg-[#21163f] px-6 py-8 text-white shadow-card sm:px-10 sm:py-10">
+        <div className="pointer-events-none absolute -right-20 -top-32 h-80 w-80 rounded-full bg-violet-500/30 blur-3xl" aria-hidden />
+        <div className="pointer-events-none absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-fuchsia-400/10 blur-3xl" aria-hidden />
+        <div className="relative flex flex-wrap items-center justify-between gap-6">
+          <div className="min-w-0 flex-1 basis-64">
+            <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-violet-100">
+              <Sparkles size={13} aria-hidden /> O teu espaço de aprendizagem
+            </p>
+            <p className="mt-6 text-sm font-bold text-violet-200">{greeting}{profile.displayName ? `, ${profile.displayName.split(' ')[0]}` : ''}!</p>
+            <h1 className="mt-2 max-w-xl text-3xl font-black leading-tight tracking-tight sm:text-4xl lg:text-5xl">
+              O teu {language.label.toLowerCase()} cresce <span className="text-[#d2c1ff]">um dia de cada vez.</span>
             </h1>
-            <div className="mt-4 flex flex-wrap gap-2 text-xs font-extrabold">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-white"><Flame size={13} aria-hidden /> {analytics.streak} {analytics.streak === 1 ? 'dia' : 'dias'} de sequência</span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-white"><Trophy size={13} aria-hidden /> {analytics.totalXp} XP</span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-white">{language.label}</span>
-            </div>
-            <Link href={`/lesson/${recommended.id}`} className="btn-primary mt-5">
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-violet-100/80">Pequenos passos fazem grandes progressos. Continua de onde paraste.</p>
+            <Link href={`/lesson/${recommended.id}`} className="btn-primary mt-6">
               Continuar a aprender <ArrowRight size={16} />
             </Link>
+            <div className="mt-7 flex flex-wrap gap-x-5 gap-y-2 border-t border-white/15 pt-5 text-xs font-bold text-violet-100">
+              <span className="inline-flex items-center gap-1.5"><Flame size={15} className="text-orange-300" aria-hidden /> {analytics.streak} {analytics.streak === 1 ? 'dia' : 'dias'} de sequência</span>
+              <span className="inline-flex items-center gap-1.5"><Trophy size={15} className="text-yellow-300" aria-hidden /> {analytics.totalXp} XP</span>
+              <span>{language.label}</span>
+            </div>
           </div>
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
-            <Mascot className="h-40 w-40 sm:h-48 sm:w-48" mood="wink" />
+          <motion.div className="hidden shrink-0 rounded-full border border-white/10 bg-white/5 p-5 sm:block" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
+            <Mascot className="h-36 w-36 lg:h-44 lg:w-44" mood="wink" />
           </motion.div>
         </div>
       </section>
 
       <FadeUp>
       <section aria-label="Objetivo e revisão de hoje" className="grid gap-4 lg:grid-cols-2">
-        <article className="rounded-4xl border border-line bg-surface p-5 shadow-card">
+        <article className="rounded-4xl border border-line bg-surface p-6 shadow-card transition-shadow hover:shadow-lg">
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-muted">O teu objetivo de hoje</p>
@@ -136,7 +141,7 @@ export default function DashboardPage() {
           <Link href={`/lesson/${recommended.id}`} className="btn-primary mt-3 w-full">Continuar a aprender <ArrowRight size={16} /></Link>
         </article>
 
-        <article className="rounded-4xl border border-line bg-surface p-5 shadow-card">
+        <article className="rounded-4xl border border-line bg-surface p-6 shadow-card transition-shadow hover:shadow-lg">
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-muted">Revisão de vocabulário</p>

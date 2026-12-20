@@ -124,7 +124,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <PwaManager />
       <a href="#conteudo-principal" className="skip-link">Saltar para o conteúdo principal</a>
       {!focusedLesson && (
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-surface px-5 py-7 lg:flex" aria-label="Barra lateral">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col overflow-y-auto border-r border-line bg-surface px-5 py-6 lg:flex" aria-label="Barra lateral">
         <Link href="/" className="mb-9 flex items-center gap-3 rounded-2xl px-2">
           <Mascot className="h-12 w-12" mood="wink" />
           <div>
@@ -143,7 +143,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {languages.map((item) => <option key={item.id} value={item.id}>{item.emblem} {item.label}</option>)}
           </select>
         </label>
-        <nav className="flex flex-1 flex-col gap-1" aria-label="Navegação principal">
+        <nav className="flex flex-1 flex-col gap-1 pb-4" aria-label="Navegação principal">
           {navigation.map((item) => {
             const active = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
             const Icon = item.icon;
@@ -152,7 +152,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-bold transition ${
-                  active ? 'bg-brand-soft text-brand-ink' : 'text-muted hover:bg-cream hover:text-ink'
+                  active ? 'bg-brand-soft text-brand-ink shadow-sm' : 'text-muted hover:bg-cream hover:text-ink'
                 }`}
                 aria-current={active ? 'page' : undefined}
               >
@@ -258,7 +258,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       {!focusedLesson && (
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Navegação inferior">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface/95 px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_30px_rgba(0,0,0,0.06)] backdrop-blur lg:hidden" aria-label="Navegação inferior">
         {bottomNavigation.map((item) => {
           const active = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
           const Icon = item.icon;
