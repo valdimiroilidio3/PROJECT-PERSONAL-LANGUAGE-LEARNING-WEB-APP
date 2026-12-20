@@ -10,7 +10,7 @@ Data: 2026-11-29 · Fonte: `lib/content/*.ts` (módulo carregado e validado em l
 
 ## `listening` (21 exercícios)
 
-Áudio é **sintetizado no dispositivo** via Web Speech API (`components/Speech.tsx` → `lib/speech.ts`, `speechSynthesisSupported()`). **Não há ficheiros de áudio nem serviços pagos** — a validade depende (a) do texto (`audioText`, verificado) e (b) da disponibilidade da síntese no dispositivo (ver QA mobile). Quando a síntese não existe, `SpeakControl` devolve `null`: o aluno fica sem pista auditiva — limitação documentada, listada no QA como bloqueante de verificação.
+Áudio usa a Web Speech API (`components/Speech.tsx` → `lib/speech.ts`), selecionando apenas vozes que o browser declara locais. A disponibilidade depende do dispositivo e da instalação da voz; quando falha, a interface mostra um aviso. Para detalhes e limitações de privacidade e offline, ver [voz e privacidade](voz-e-privacidade.md).
 
 | ID | Idioma | Questão | Formato | Rating |
 |---|---|---|---|---|

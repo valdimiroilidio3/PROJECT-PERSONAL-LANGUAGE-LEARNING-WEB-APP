@@ -6,6 +6,8 @@ import { ImageChoice } from '../components/exercises/ImageChoice';
 import { getLesson } from '../lib/content';
 import type { ImageChoiceExercise, MatchingExercise } from '../lib/types';
 
+vi.mock('../components/Speech', () => ({ SpeakControl: () => null }));
+
 const lesson = getLesson('en-weather-workshop', 'en')!;
 const matching = lesson.exercises.find((e) => e.type === 'matching') as MatchingExercise;
 const images = lesson.exercises.find((e) => e.type === 'image-choice') as ImageChoiceExercise;

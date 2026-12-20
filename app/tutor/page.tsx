@@ -102,7 +102,9 @@ export default function TutorPage() {
     const lastTutor = [...messages].reverse().find((item) => item.role === 'tutor');
     if (lastTutor && lastTutor.id !== lastSpokenRef.current) {
       lastSpokenRef.current = lastTutor.id;
-      void speak(lastTutor.text, { lang: language.locale });
+      void speak(lastTutor.text, { lang: language.locale }).then((result) => {
+        if (result !== 'ok') setError(result === 'no-voice' ? 'Não há voz local instalada para esta língua.' : 'Não foi possível reproduzir o áudio neste dispositivo.');
+      });
     }
   }, [messages, voiceMode, language.locale]);
 
