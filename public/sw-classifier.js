@@ -14,7 +14,7 @@
   'use strict';
 
   /** Versão do formato da cache. Ao incrementar, caches antigas são apagadas na ativação. */
-  var CACHE_VERSION = 'v2';
+  var CACHE_VERSION = 'v3';
   var PRECACHE = 'lumio-precache-' + CACHE_VERSION;
   var RUNTIME = 'lumio-runtime-' + CACHE_VERSION;
   var OFFLINE_URL = '/offline.html';
@@ -47,6 +47,9 @@
     '/icon-512.png',
     '/apple-touch-icon.png',
     '/favicon.ico',
+    '/images/exercises/sunny.svg',
+    '/images/exercises/rainy.svg',
+    '/images/exercises/cloudy.svg',
     '/images/nori-garden.jpg',
     '/images/nori-journey.jpg',
     '/images/nori-league.jpg',

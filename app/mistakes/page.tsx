@@ -9,8 +9,13 @@ import { SpeakControl } from '@/components/Speech';
 import { Confetti } from '@/components/effects';
 import { EmptyState, PageHeader, ProgressBar, Tag } from '@/components/ui';
 import { MultipleChoiceOptions } from '@/components/MultipleChoiceOptions';
+import { Matching } from '@/components/exercises/Matching';
+import { WordOrder } from '@/components/exercises/WordOrder';
+import { FillBlank } from '@/components/exercises/FillBlank';
+import { Dictation } from '@/components/exercises/Dictation';
+import { ImageChoice } from '@/components/exercises/ImageChoice';
 import { allPendingMistakes, MAX_SESSION, practiceSession, type PendingMistake } from '@/lib/mistakes';
-import { correctAnswerOf, isExerciseCorrect, accuracyPercent, type SubmittedAnswer } from '@/lib/scoring';
+import { correctAnswerOf, gradeExercise, gradeText, accuracyPercent, type SubmittedAnswer } from '@/lib/scoring';
 import type { Exercise } from '@/lib/types';
 import { useResolvedReduceMotion as useReducedMotion } from '@/lib/theme';
 
@@ -31,6 +36,7 @@ const typeLabels: Record<Exercise['type'], string> = {
   'fill-blank': 'Completar',
   'word-order': 'Ordem das palavras',
   matching: 'Associação',
+  'image-choice': 'Imagens',
 };
 
 export default function MistakesPage() {
@@ -40,10 +46,8 @@ export default function MistakesPage() {
   const [queue, setQueue] = useState<PendingMistake[]>([]);
   const [index, setIndex] = useState(0);
   const [text, setText] = useState('');
-  const [order, setOrder] = useState<number[]>([]);
-  const [matches, setMatches] = useState<Record<string, string>>({});
-  const [selectedTerm, setSelectedTerm] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<{ correct: boolean; correctAnswer: string; explanation: string; chosen: string | null } | null>(null);
+  const [dictationMode, setDictationMode] = useState(false);
+  const [feedback, setFeedback] = useState<{ correct: boolean; almost: boolean; correctAnswer: string; explanation: string; chosen: string | null } | null>(null);
   const [results, setResults] = useState<SessionResult[]>([]);
   const [persistFailures, setPersistFailures] = useState(0);
   const startedAt = useRef(Date.now());
@@ -55,22 +59,10 @@ export default function MistakesPage() {
   const current = queue[index];
   const exercise = current?.exercise;
 
-  const shuffledWords = useMemo(() => {
-    if (!exercise || exercise.type !== 'word-order') return [];
-    return exercise.words.map((word, wordIndex) => ({ word, wordIndex })).reverse();
-  }, [exercise]);
-
-  const shuffledTranslations = useMemo(() => {
-    if (!exercise || exercise.type !== 'matching') return [];
-    return [...exercise.pairs].reverse();
-  }, [exercise]);
-
   useEffect(() => {
     if (phase === 'session') {
       setText('');
-      setOrder([]);
-      setMatches({});
-      setSelectedTerm(null);
+      setDictationMode(false);
       setFeedback(null);
       startedAt.current = Date.now();
       window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 40);
@@ -86,17 +78,17 @@ export default function MistakesPage() {
     setPersistFailures(0);
     setPhase('session');
     setText('');
-    setOrder([]);
-    setMatches({});
-    setSelectedTerm(null);
     setFeedback(null);
     startedAt.current = Date.now();
   };
 
   const submit = (answer: SubmittedAnswer) => {
     if (!exercise || feedback) return;
-    const correct = isExerciseCorrect(exercise, answer);
-    setFeedback({ correct, correctAnswer: correctAnswerOf(exercise), explanation: exercise.explanation, chosen: typeof answer === 'string' ? answer : null });
+    const isDictation = exercise.type === 'listening' && dictationMode && typeof answer === 'string';
+    const grade = isDictation ? gradeText(answer as string, [exercise.audioText]) : gradeExercise(exercise, answer);
+    const rightAnswer = isDictation ? exercise.audioText : correctAnswerOf(exercise);
+    const correct = grade !== 'incorrect';
+    setFeedback({ correct, almost: grade === 'almost', correctAnswer: rightAnswer, explanation: exercise.explanation, chosen: typeof answer === 'string' ? answer : null });
     setResults((previous) => [...previous, { exerciseId: exercise.id, correct }]);
     void recordAttempt({
       lessonId: current!.lessonId,
@@ -105,7 +97,7 @@ export default function MistakesPage() {
       category: exercise.category,
       correct,
       userAnswer: typeof answer === 'string' ? answer : answer.map(([term, translation]) => `${term} = ${translation}`).join('; '),
-      correctAnswer: correctAnswerOf(exercise),
+      correctAnswer: rightAnswer,
       durationMs: Math.min(120_000, Date.now() - startedAt.current),
       xpAwarded: 0,
       source: 'practice',
@@ -248,9 +240,9 @@ export default function MistakesPage() {
         animate={{ opacity: 1, y: 0 }}
         className="card relative"
       >
-        <h1 className="text-xl font-black leading-snug">{exercise.prompt}</h1>
+        <h1 className="text-xl font-black leading-snug">{exercise.type === 'listening' && dictationMode ? 'Ouve e escreve o que ouves.' : exercise.prompt}</h1>
 
-        {exercise.type === 'listening' && language.speech && (
+        {exercise.type === 'listening' && !dictationMode && language.speech && (
           <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl bg-cream p-4">
             <SpeakControl text={exercise.audioText} />
             <span className="text-xs text-muted">Ouve quantas vezes quiseres.</span>
@@ -268,63 +260,18 @@ export default function MistakesPage() {
             ))}
           </div>
         )}
-        {'question' in exercise && <p className="mt-5 text-lg font-bold">{exercise.question}</p>}
-        {exercise.type === 'fill-blank' && <p className="mt-5 text-lg font-bold">{exercise.sentence}</p>}
+        {exercise.type === 'listening' && !feedback && <button type="button" className="btn-ghost mt-3" aria-pressed={dictationMode} onClick={() => setDictationMode((value) => !value)}>{dictationMode ? 'Voltar à escolha múltipla' : 'Praticar como ditado'}</button>}
+        {'question' in exercise && !(exercise.type === 'listening' && dictationMode) && <p className="mt-5 text-lg font-bold">{exercise.question}</p>}
         {exercise.type === 'sentence' && <p className="mt-5 text-sm leading-relaxed">{exercise.hint}</p>}
         {exercise.translation && <p className="mt-2 text-xs text-muted">Dica: {exercise.translation}</p>}
 
-        {exercise.type === 'word-order' && (
-          <div className="mt-5">
-            <div className="flex min-h-14 flex-wrap items-center gap-2 rounded-2xl border border-dashed border-line bg-cream p-3">
-              {order.length === 0 && <span className="text-xs text-muted">Toca nas palavras para montar a frase…</span>}
-              {order.map((wordIndex) => (
-                <button key={wordIndex} type="button" disabled={!!feedback} onClick={() => setOrder((previous) => previous.filter((value) => value !== wordIndex))} className="rounded-xl border border-line bg-surface px-3 py-3 text-sm font-bold">
-                  {exercise.words[wordIndex]}
-                </button>
-              ))}
-            </div>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {shuffledWords.map(({ word, wordIndex }) => (
-                <button key={wordIndex} type="button" disabled={!!feedback || order.includes(wordIndex)} onClick={() => setOrder((previous) => [...previous, wordIndex])} className="rounded-2xl border border-line bg-surface px-4 py-3 text-sm font-bold transition hover:border-ink/40 disabled:opacity-40">
-                  {word}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+        {exercise.type === 'word-order' && <WordOrder exercise={exercise} chosen={feedback ? 'respondido' : null} correctAnswer={feedback?.correctAnswer ?? ''} onSubmit={submit} />}
+        {exercise.type === 'matching' && <Matching exercise={exercise} chosen={feedback ? 'respondido' : null} correctAnswer={feedback?.correctAnswer ?? ''} onSubmit={submit} />}
+        {exercise.type === 'fill-blank' && <FillBlank exercise={exercise} chosen={feedback ? 'respondido' : null} correctAnswer={feedback?.correctAnswer ?? ''} onSubmit={submit} />}
+        {exercise.type === 'listening' && dictationMode && <Dictation exercise={exercise} chosen={feedback ? 'respondido' : null} correctAnswer={feedback?.correctAnswer ?? ''} onSubmit={submit} />}
+        {exercise.type === 'image-choice' && <ImageChoice exercise={exercise} chosen={feedback ? 'respondido' : null} correctAnswer={feedback?.correctAnswer ?? ''} onSubmit={submit} />}
 
-        {exercise.type === 'matching' && (
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            <div>
-              <p className="label">{language.termLabel}</p>
-              {exercise.pairs.map((pair) => {
-                const matched = matches[pair.term];
-                return (
-                  <button key={pair.term} type="button" disabled={!!feedback || !!matched} onClick={() => setSelectedTerm(pair.term)} className={`mb-2 w-full rounded-2xl border px-4 py-3 text-left text-sm font-bold transition ${selectedTerm === pair.term ? 'border-brand/50 bg-brand-soft' : matched ? 'border-success bg-success-soft' : 'border-line bg-surface hover:border-ink/30'}`}>
-                    {pair.term}
-                  </button>
-                );
-              })}
-            </div>
-            <div>
-              <p className="label">{language.translationLabel}</p>
-              {shuffledTranslations.map((pair) => (
-                <button key={pair.term} type="button" disabled={!!feedback} onClick={() => {
-                  if (!selectedTerm) return;
-                  setMatches((previous) => ({ ...previous, [selectedTerm]: pair.translation }));
-                  setSelectedTerm(null);
-                }} className="mb-2 w-full rounded-2xl border border-line bg-surface px-4 py-3 text-left text-sm font-bold transition hover:border-ink/30">
-                  {pair.translation}
-                </button>
-              ))}
-            </div>
-            {Object.keys(matches).length > 0 && !feedback && (
-              <button type="button" onClick={() => setMatches({})} className="text-xs font-bold text-muted underline">Limpar associações</button>
-            )}
-          </div>
-        )}
-
-        {'options' in exercise && (
+        {'options' in exercise && !(exercise.type === 'listening' && dictationMode) && (
           <MultipleChoiceOptions
             options={exercise.options}
             chosen={feedback?.chosen ?? null}
@@ -333,24 +280,12 @@ export default function MistakesPage() {
           />
         )}
 
-        {(exercise.type === 'translation' || exercise.type === 'sentence' || exercise.type === 'fill-blank') && (
+        {(exercise.type === 'translation' || exercise.type === 'sentence') && (
           <form className="mt-5" onSubmit={(event) => { event.preventDefault(); if (text.trim()) submit(text.trim()); }}>
             <label className="label" htmlFor="mistake-answer">A tua resposta</label>
             <input id="mistake-answer" ref={inputRef} aria-label="Resposta" value={text} onChange={(event) => setText(event.target.value)} disabled={!!feedback} className="input" placeholder={`Escreve em ${language.label.toLowerCase()}…`} autoComplete="off" />
             {!feedback && <button type="submit" className="btn-primary mt-4 w-full" disabled={!text.trim()}>Verificar resposta</button>}
           </form>
-        )}
-
-        {exercise.type === 'word-order' && !feedback && (
-          <button type="button" className="btn-primary mt-5 w-full" disabled={order.length !== exercise.words.length} onClick={() => submit(order.map((wordIndex) => exercise.words[wordIndex]).join(' '))}>
-            Verificar frase
-          </button>
-        )}
-
-        {exercise.type === 'matching' && !feedback && (
-          <button type="button" className="btn-primary mt-5 w-full" disabled={Object.keys(matches).length !== exercise.pairs.length} onClick={() => submit(Object.entries(matches) as Array<[string, string]>)}>
-            Verificar associações
-          </button>
         )}
 
         {feedback && (
@@ -359,8 +294,8 @@ export default function MistakesPage() {
             aria-live="polite"
             className={`mt-5 rounded-2xl border p-4 ${feedback.correct ? 'border-success/30 bg-success-soft' : 'border-danger/30 bg-danger-soft'}`}
           >
-            <p className="flex items-center gap-2 font-black">{feedback.correct ? <><CheckCircle2 size={18} className="text-success" /> Boa!</> : <><X size={18} className="text-danger" /> Ainda não é desta</>}</p>
-            {!feedback.correct && <p className="mt-2 text-sm">Resposta correta: <strong>{feedback.correctAnswer}</strong></p>}
+            <p className="flex items-center gap-2 font-black">{feedback.correct ? <><CheckCircle2 size={18} className="text-success" /> {feedback.almost ? 'Quase certo — resposta aceite!' : 'Boa!'}</> : <><X size={18} className="text-danger" /> Ainda não é desta</>}</p>
+            {(!feedback.correct || feedback.almost) && <p className="mt-2 text-sm">Resposta correta: <strong>{feedback.correctAnswer}</strong></p>}
             <p className="mt-2 flex items-start gap-2 text-sm leading-relaxed text-muted"><Lightbulb size={15} className="mt-0.5 shrink-0 text-sun-ink" aria-hidden /> {feedback.explanation}</p>
             <button type="button" className="btn-primary mt-4 w-full" onClick={next}>
               {index + 1 === queue.length ? 'Ver resultado' : 'Próximo exercício'} <ArrowRight size={16} />
