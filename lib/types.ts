@@ -26,7 +26,8 @@ export type ExerciseType =
   | 'listening'
   | 'dialogue'
   | 'sentence'
-  | 'reading';
+  | 'reading'
+  | 'image-choice';
 
 export interface Profile {
   onboarded: boolean;
@@ -122,6 +123,13 @@ export interface ReadingExercise extends BaseExercise {
   correctIndex: number;
 }
 
+/** Tipos adicionais; os exercícios antigos mantêm exatamente a sua estrutura. */
+export interface ImageChoiceExercise extends BaseExercise {
+  type: 'image-choice';
+  choices: Array<{ id: string; src: string; alt: string }>;
+  correctIndex: number;
+}
+
 export type Exercise =
   | MultipleChoiceExercise
   | TranslationExercise
@@ -131,7 +139,8 @@ export type Exercise =
   | ListeningExercise
   | DialogueExercise
   | SentenceExercise
-  | ReadingExercise;
+  | ReadingExercise
+  | ImageChoiceExercise;
 
 export interface VocabularySeed {
   term: string;

@@ -304,7 +304,7 @@ export interface BucketProfile {
 }
 
 const bucketRules: Array<{ bucket: MistakeBucket; label: string; types: ExerciseType[]; recommendation: string }> = [
-  { bucket: 'vocabulary', label: 'Vocabulário', types: ['multiple-choice', 'matching', 'fill-blank'], recommendation: 'Revê o caderno e faz uma sessão no /review — começa pelas palavras “A consolidar”.' },
+  { bucket: 'vocabulary', label: 'Vocabulário', types: ['multiple-choice', 'matching', 'fill-blank', 'image-choice'], recommendation: 'Revê o caderno e faz uma sessão no /review — começa pelas palavras “A consolidar”.' },
   { bucket: 'translation', label: 'Tradução', types: ['translation', 'sentence', 'dialogue'], recommendation: 'Repete lições com tradução ativa ou usa o Tutor (/tutor) para escrever frases curtas.' },
   { bucket: 'word-order', label: 'Ordem das palavras', types: ['word-order'], recommendation: 'Faz exercícios de ordem das palavras e diz a frase completa em voz alta antes de verificar.' },
   { bucket: 'listening', label: 'Compreensão auditiva', types: ['listening'], recommendation: 'Ouve cada frase 2–3 vezes antes de responder; usa o botão de velocidade lenta nas escutas.' },

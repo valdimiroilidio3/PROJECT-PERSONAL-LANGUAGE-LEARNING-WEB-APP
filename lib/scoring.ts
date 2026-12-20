@@ -26,6 +26,8 @@ export function correctAnswerOf(exercise: Exercise): string {
     case 'dialogue':
     case 'reading':
       return exercise.options[exercise.correctIndex] ?? '';
+    case 'image-choice':
+      return exercise.choices[exercise.correctIndex]?.alt ?? '';
     case 'matching':
       return exercise.pairs.map((pair) => `${pair.term} = ${pair.translation}`).join('; ');
     case 'translation':
@@ -42,12 +44,20 @@ export type SubmittedAnswer = string | Array<[string, string]>;
 export function isExerciseCorrect(exercise: Exercise, answer: SubmittedAnswer): boolean {
   if (exercise.type === 'matching') {
     if (!Array.isArray(answer) || answer.length !== exercise.pairs.length) return false;
-    const expected = new Map(exercise.pairs.map((pair) => [pair.term, pair.translation]));
-    return answer.every(([term, translation]) => expected.get(term) === translation);
+    const expected = new Map(exercise.pairs.map((pair) => [normalizeAnswer(pair.term), normalizeAnswer(pair.translation)]));
+    const seen = new Set<string>();
+    return answer.every(([term, translation]) => {
+      const key = normalizeAnswer(term);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return expected.get(key) === normalizeAnswer(translation);
+    });
   }
   if (Array.isArray(answer) || typeof answer !== 'string') return false;
 
   switch (exercise.type) {
+    case 'image-choice':
+      return answer === exercise.choices[exercise.correctIndex]?.id;
     case 'multiple-choice':
     case 'listening':
     case 'dialogue':
@@ -55,11 +65,45 @@ export function isExerciseCorrect(exercise: Exercise, answer: SubmittedAnswer): 
       return answersEqual(answer, exercise.options[exercise.correctIndex] ?? '');
     case 'translation':
     case 'sentence':
-    case 'fill-blank':
       return answersEqual(answer, exercise.answers);
+    case 'fill-blank':
+      return gradeText(answer, exercise.answers) !== 'incorrect';
     case 'word-order':
       return answersEqual(answer, [exercise.answer, ...(exercise.alternatives ?? [])]);
   }
+}
+
+/** Um único erro num termo longo; palavras curtas diferentes não são confundidas. */
+export function gradeText(value: string, accepted: string[]): 'correct' | 'almost' | 'incorrect' {
+  if (answersEqual(value, accepted)) return 'correct';
+  const input = normalizeAnswer(value).split(' ').filter(Boolean);
+  if (!input.length) return 'incorrect';
+  for (const option of accepted) {
+    const expected = normalizeAnswer(option).split(' ').filter(Boolean);
+    if (input.length !== expected.length) continue;
+    const changed = input.map((word, index) => word === expected[index] ? -1 : index).filter((index) => index >= 0);
+    if (changed.length !== 1) continue;
+    const actual = input[changed[0]];
+    const target = expected[changed[0]];
+    if (target.length < 5 || actual.length < 4 || Math.abs(actual.length - target.length) > 1) continue;
+    let i = 0, j = 0, edits = 0;
+    while (i < actual.length && j < target.length) {
+      if (actual[i] === target[j]) { i++; j++; continue; }
+      if (++edits > 1) break;
+      if (actual.length > target.length) i++;
+      else if (target.length > actual.length) j++;
+      else if (actual[i] === target[j + 1] && actual[i + 1] === target[j]) { i += 2; j += 2; }
+      else { i++; j++; }
+    }
+    edits += Number(i < actual.length || j < target.length);
+    if (edits === 1) return 'almost';
+  }
+  return 'incorrect';
+}
+
+export function gradeExercise(exercise: Exercise, answer: SubmittedAnswer): 'correct' | 'almost' | 'incorrect' {
+  if (typeof answer === 'string' && exercise.type === 'fill-blank') return gradeText(answer, exercise.answers);
+  return isExerciseCorrect(exercise, answer) ? 'correct' : 'incorrect';
 }
 
 export interface XpInput {

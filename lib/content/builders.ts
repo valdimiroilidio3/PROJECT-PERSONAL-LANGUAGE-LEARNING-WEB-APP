@@ -111,6 +111,10 @@ export function listen(audioText: string, question: string, options: string[], c
   });
 }
 
+export function imageChoice(prompt: string, choices: Array<{ id: string; src: string; alt: string }>, correctIndex: number, explanation: string): ExerciseDraft {
+  return () => ({ type: 'image-choice', prompt, choices, correctIndex, explanation });
+}
+
 export function dialogue(lines: string[], options: string[], correctIndex: number, explanation: string): ExerciseDraft {
   const blankIndex = Math.max(0, lines.findIndex((line) => line.includes('____')));
   return () => ({

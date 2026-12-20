@@ -1,6 +1,7 @@
 import type { DiagnosticQuestion, Exercise, LanguageId, Lesson, PracticeScenario } from '../types';
 import { normalizeAnswer } from '../scoring';
 import { a1Lessons } from './a1';
+import { exerciseShowcase } from './exercise-showcase';
 import { enExpandedLessons } from './en-expanded';
 import { laterLessons } from './advanced';
 import { esLessons } from './es';
@@ -51,7 +52,7 @@ function orderPack(items: Lesson[]): Lesson[] {
 }
 
 const packs: Record<LanguageId, Lesson[]> = {
-  en: orderPack([...a1Lessons, ...laterLessons, ...enExpandedLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'en')]),
+  en: orderPack([...a1Lessons, ...exerciseShowcase, ...laterLessons, ...enExpandedLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'en')]),
   es: orderPack([...esLessons, ...esExpandedLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'es')]),
   nl: orderPack([...nlLessons, ...nlExpandedLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'nl')]),
   fr: orderPack([...frLessons, ...frExpandedLessons, ...examPrepLessons.filter((lesson) => lesson.languageId === 'fr')]),
@@ -98,6 +99,12 @@ function validateExercise(exercise: Exercise, lessonId: string): void {
     }
   }
   switch (exercise.type) {
+    case 'listening':
+      if (!exercise.audioText.trim()) throw new Error(`Missing listening audio in ${label}`);
+      break;
+    case 'image-choice':
+      if (exercise.choices.length < 2 || !Number.isInteger(exercise.correctIndex) || exercise.correctIndex < 0 || exercise.correctIndex >= exercise.choices.length || new Set(exercise.choices.map((choice) => choice.id)).size !== exercise.choices.length || exercise.choices.some((choice) => !choice.id.trim() || !choice.alt.trim() || !/^\/images\/[a-zA-Z0-9/_-]+\.(png|jpg|jpeg|webp|svg)$/.test(choice.src))) throw new Error(`Invalid image choices in ${label}`);
+      break;
     case 'translation':
     case 'sentence':
     case 'fill-blank':
