@@ -34,6 +34,7 @@ function validateProfile(value: unknown): Profile {
     !levels.includes(String(value.level)) ||
     !goals.includes(String(value.goal)) ||
     ![5, 10, 15, 20].includes(Number(value.dailyGoalMinutes)) ||
+    (value.dailyGoalHistory !== undefined && (!Array.isArray(value.dailyGoalHistory) || !value.dailyGoalHistory.every((entry) => isObject(entry) && typeof entry.from === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(entry.from) && [5, 10, 15, 20].includes(Number(entry.minutes))))) ||
     (value.supportLocale !== undefined && !['pt-PT', 'pt-BR'].includes(String(value.supportLocale))) ||
     !isString(value.createdAt)
   ) {

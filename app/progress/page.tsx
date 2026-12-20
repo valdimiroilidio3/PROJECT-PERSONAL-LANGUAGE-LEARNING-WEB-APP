@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { useApp } from '@/components/AppContext';
+import { useGoalStreak } from '@/components/useGoalStreak';
 import { EmptyState, PageHeader, ProgressBar, SectionTitle, StatTile, Tag } from '@/components/ui';
 import { popIn } from '@/components/effects';
 import { deriveAchievements, deriveAnalytics, deriveErrorProfile } from '@/lib/analytics';
@@ -13,8 +14,9 @@ import { getLesson } from '@/lib/content';
 import { examsFor, examAttemptStats, examAttemptHistory } from '@/lib/exams';
 
 export default function ProgressPage() {
-  const { language, completions, attempts, vocabulary, sessions } = useApp();
-  const analytics = deriveAnalytics(completions, attempts, vocabulary);
+  const { language, completions, attempts, vocabulary, sessions, profile, allCompletions, allAttempts } = useApp();
+  const daily = useGoalStreak(profile, allCompletions ?? completions, allAttempts ?? attempts);
+  const analytics = { ...deriveAnalytics(completions, attempts, vocabulary), streak: daily.streak, personalBestStreak: daily.best };
   const errorProfile = deriveErrorProfile(attempts);
   const reviewCount = attempts.filter((item) => item.source === 'review').length;
   const achievements = deriveAchievements(analytics, reviewCount, sessions.length);
@@ -63,8 +65,8 @@ export default function ProgressPage() {
               ))}
             </div>
             <div className="mt-5 grid grid-cols-3 gap-3 border-t border-line pt-4 text-sm">
-              <p><span className="block text-xs text-muted">Sequência atual</span><strong>{analytics.streak} dias</strong></p>
-              <p><span className="block text-xs text-muted">Melhor sequência</span><strong>{analytics.personalBestStreak} dias</strong></p>
+              <p><span className="block text-xs text-muted">Sequência atual</span><strong>{daily.streak} dias</strong></p>
+              <p><span className="block text-xs text-muted">Melhor sequência</span><strong>{daily.best} dias</strong></p>
               <p><span className="block text-xs text-muted">Melhor dia</span><strong>{analytics.personalBestXp} XP</strong></p>
             </div>
           </div>

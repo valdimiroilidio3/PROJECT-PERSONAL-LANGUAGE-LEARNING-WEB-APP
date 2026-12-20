@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, Award, Flame, Play } from 'lucide-react';
 import { useApp } from '@/components/AppContext';
+import { useGoalStreak } from '@/components/useGoalStreak';
 import { Mascot } from '@/components/Mascot';
 import { FadeUp, Stagger, StaggerItem } from '@/components/effects';
 import { PageHeader, ProgressBar, SectionTitle } from '@/components/ui';
@@ -30,7 +31,8 @@ const codeFilters: Array<{ id: LessonLevel | 'all'; label: string }> = [
 ];
 
 export default function LearnPage() {
-  const { profile, language, completions, attempts, vocabulary, sessions } = useApp();
+  const { profile, language, completions, attempts, vocabulary, sessions, allCompletions, allAttempts } = useApp();
+  const daily = useGoalStreak(profile, allCompletions ?? completions, allAttempts ?? attempts);
   const lessons = lessonsFor(profile.targetLanguage);
   const filters = language.kind === 'programming' ? codeFilters : naturalFilters;
   const [filter, setFilter] = useState<LessonLevel | 'all'>('all');
@@ -62,11 +64,8 @@ export default function LearnPage() {
     return new Set(completions.map((item) => item.lessonId).filter((id) => ids.has(id))).size;
   }, [lessons, completions]);
   const percent = lessons.length > 0 ? Math.min(100, Math.round((doneInPack / lessons.length) * 100)) : 0;
-  // Meta diária compacta (mesma fórmula do painel inicial): 2 XP por minuto planeado.
-  const analytics = useMemo(() => deriveAnalytics(completions, attempts, vocabulary), [completions, attempts, vocabulary]);
-  const todayXp = analytics.todayXp;
-  const xpGoal = profile.dailyGoalMinutes * 2;
-  const goalPercent = xpGoal > 0 ? Math.min(100, Math.round((todayXp / xpGoal) * 100)) : 0;
+  const analytics = useMemo(() => ({ ...deriveAnalytics(completions, attempts, vocabulary), streak: daily.streak, personalBestStreak: daily.best }), [completions, attempts, vocabulary, daily.streak, daily.best]);
+  const goalPercent = Math.min(100, Math.floor(daily.todayMs / (daily.goalMinutes * 60_000) * 100));
   // Próxima conquista verificável — primeiro objetivo ainda por cumprir (dados reais).
   const nextAchievement = useMemo(() => {
     const reviewCount = attempts.filter((item) => item.source === 'review').length;
@@ -147,11 +146,11 @@ export default function LearnPage() {
         </div>
         <div className="min-w-[200px] flex-1"><ProgressBar value={doneInPack} max={lessons.length} label="Progresso do percurso" /></div>
         <p className="text-sm font-black">{percent}%</p>
-        <div className="flex min-w-[180px] items-center gap-2 border-t border-line pt-3 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0" title={`Meta de hoje: ${todayXp} de ${xpGoal} XP`}>
+        <div className="flex min-w-[180px] items-center gap-2 border-t border-line pt-3 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0" title={`Meta de hoje: ${Math.floor(daily.todayMs / 60_000)} de ${daily.goalMinutes} minutos`}>
           <Flame size={16} className="shrink-0 text-danger" aria-hidden />
           <div className="min-w-0">
             <p className="text-[10px] font-extrabold uppercase tracking-wider text-muted">Meta de hoje</p>
-            <p className="text-xs font-black">{Math.min(todayXp, xpGoal)}/{xpGoal} XP · {goalPercent}%</p>
+            <p className="text-xs font-black">{Math.min(Math.floor(daily.todayMs / 60_000), daily.goalMinutes)}/{daily.goalMinutes} min · {goalPercent}%</p>
           </div>
         </div>
       </div>
