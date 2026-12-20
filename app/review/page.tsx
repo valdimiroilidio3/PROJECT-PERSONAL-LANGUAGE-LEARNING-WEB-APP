@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, CheckCircle2, GraduationCap, ListRestart, Play, Volume2, X } from 'lucide-react';
+import { ArrowRight, CheckCircle2, GraduationCap, ListRestart, Play, X } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useApp } from '@/components/AppContext';
 import { Mascot } from '@/components/Mascot';
@@ -29,7 +29,8 @@ import {
   qualityForFirstTry,
   type ReviewCard,
 } from '@/lib/review-game';
-import { cancelSpeech, speak, speechSynthesisSupported } from '@/lib/speech';
+import { cancelSpeech } from '@/lib/speech';
+import { useLocalVoice } from '@/components/useLocalVoice';
 import { examsFor, examAttemptStats } from '@/lib/exams';
 import type { VocabularyItem } from '@/lib/types';
 import { useResolvedReduceMotion as useReducedMotion } from '@/lib/theme';
@@ -113,8 +114,8 @@ export default function ReviewPage() {
   const totalSession = mainCount + retryTotal;
   // Sem síntese de fala no browser, a audição não é possível: a carta cai para
   // leitura (com aviso honesto) em vez de um botão que não faz nada.
-  const speechOk = speechSynthesisSupported();
-  const listeningUnavailable = current?.type === 'listening' && !speechOk;
+  const speechOk = useLocalVoice(language.locale, language.speech);
+  const listeningUnavailable = current?.type === 'listening' && speechOk === false;
 
   const start = (selectedFocus: Focus = focus) => {
     const reference = new Date();
@@ -428,15 +429,8 @@ export default function ReviewPage() {
                   {current.type === 'translation' && 'Como se diz em inglês'}
                   {current.type === 'listening' && (listeningUnavailable ? 'Audição indisponível neste browser — a palavra é mostrada em texto' : 'Ouve e escolhe a tradução')}
                 </p>
-                {current.type === 'listening' && speechOk ? (
-                  <button
-                    type="button"
-                    onClick={() => speak(currentItem.term, { rate: 0.95, lang: language.locale })}
-                    className="mx-auto mt-5 flex h-24 w-24 items-center justify-center rounded-full bg-sun text-onsun shadow transition hover:scale-105 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/40"
-                    aria-label="Ouvir a palavra"
-                  >
-                    <Volume2 size={40} />
-                  </button>
+                {current.type === 'listening' && speechOk === null ? <p role="status" className="mt-5 text-sm text-muted">A verificar as vozes locais…</p> : current.type === 'listening' && speechOk ? (
+                  <div className="mt-5"><SpeakControl text={currentItem.term} label="Ouvir a palavra" /></div>
                 ) : (
                   <h2 className="mt-3 text-3xl font-black sm:text-4xl">{current.type === 'translation' ? primaryTranslation(currentItem.translation) : currentItem.term}</h2>
                 )}

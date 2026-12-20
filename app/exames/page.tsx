@@ -17,7 +17,9 @@ import { useApp } from '@/components/AppContext';
 import { Confetti, CountUp } from '@/components/effects';
 import { EmptyState, PageHeader, ProgressBar, Tag } from '@/components/ui';
 import { buildExamAttempts, examsFor, parseExamScore, scoreExam, type ExamQuestion, type ExamScore, type ExamSection } from '@/lib/exams';
-import { cancelSpeech, speak, speechSynthesisSupported } from '@/lib/speech';
+import { cancelSpeech } from '@/lib/speech';
+import { SpeakControl } from '@/components/Speech';
+import { useLocalVoice } from '@/components/useLocalVoice';
 import { seededShuffle } from '@/lib/shuffle';
 
 const SECTION_LABELS: Record<ExamSection, string> = {
@@ -38,6 +40,7 @@ export default function ExamesPage() {
   // Ao sair: pára qualquer fala em curso.
   useEffect(() => () => cancelSpeech(), []);
   const { profile, language, attempts, recordAttempt } = useApp();
+  const localVoice = useLocalVoice(language.locale, language.speech);
   const exams = useMemo(() => examsFor(profile.targetLanguage), [profile.targetLanguage]);
   const [selectedLevel, setSelectedLevel] = useState<'A1' | 'A2'>('A1');
   const exam = exams.find((item) => item.level === selectedLevel) ?? exams[0];
@@ -259,19 +262,7 @@ export default function ExamesPage() {
                     )}
                     {question.audioText && (
                       <div className="mb-4">
-                        <button
-                          type="button"
-                          onClick={() => void speak(question.audioText ?? '', { lang: language.locale })}
-                          disabled={!speechSynthesisSupported() || !language.speech}
-                          title={!speechSynthesisSupported() || !language.speech ? 'Áudio não disponível neste browser ou pacote' : 'Ouvir o áudio da questão'}
-                          aria-label="Ouvir o áudio da questão"
-                          className="btn-ghost !px-4 !py-2 text-xs"
-                        >
-                          <Volume2 size={14} /> Ouvir o áudio
-                        </button>
-                        {(!speechSynthesisSupported() || !language.speech) && (
-                          <p className="mt-2 text-xs leading-relaxed text-muted">Áudio não disponível neste browser ou pacote — esta questão só pode ser adivinhada ou deixada em branco.</p>
-                        )}
+                        {localVoice === null ? <p role="status" className="text-xs text-muted">A verificar as vozes locais…</p> : localVoice ? <SpeakControl text={question.audioText} label="Ouvir o áudio da questão" /> : <p className="mt-2 text-xs leading-relaxed text-muted">Não há voz local disponível para esta língua — esta questão só pode ser adivinhada ou deixada em branco.</p>}
                       </div>
                     )}
                     <div className="mt-3 grid gap-2">

@@ -12,6 +12,7 @@ interface SpeechRecognitionLike {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
+  processLocally?: boolean;
   onresult: ((event: SpeechRecognitionEventLike) => void) | null;
   onerror: ((event: { error?: string }) => void) | null;
   onend: (() => void) | null;
@@ -19,7 +20,11 @@ interface SpeechRecognitionLike {
   stop(): void;
 }
 
-type RecognitionConstructor = new () => SpeechRecognitionLike;
+type RecognitionConstructor = {
+  new (): SpeechRecognitionLike;
+  prototype: SpeechRecognitionLike;
+  available?: (options: { langs: string[]; processLocally: boolean }) => Promise<string>;
+};
 
 function recognitionConstructor(): RecognitionConstructor | undefined {
   if (typeof window === 'undefined') return undefined;
@@ -31,18 +36,18 @@ function recognitionConstructor(): RecognitionConstructor | undefined {
 }
 
 export function speechSynthesisSupported(): boolean {
-  return typeof window !== 'undefined' && 'speechSynthesis' in window;
+  return typeof window !== 'undefined' && !!window.speechSynthesis && typeof window.speechSynthesis.getVoices === 'function';
 }
 
 export function speechRecognitionSupported(): boolean {
-  return recognitionConstructor() !== undefined;
+  const Constructor = recognitionConstructor();
+  return !!Constructor && typeof Constructor.available === 'function' && 'processLocally' in Constructor.prototype;
 }
 
 // ---------------------------------------------------------------------------
 // Synthesis voices: personas + per-language voice selection.
-// 100% local: personas reshape the system voice (pitch/rate); the selectable
-// voices are the ones the browser/OS actually exposes. Nothing is synthesized
-// server-side and nothing leaves the device.
+// Apenas são usadas vozes que o browser declara locais; a privacidade depende
+// da implementação do sistema e do browser.
 // ---------------------------------------------------------------------------
 
 export type VoicePersonaId = 'auto' | 'nori' | 'mentor' | 'expresso';
@@ -97,7 +102,7 @@ export function scoreVoice(voice: VoiceDescriptor, lang: string): number {
   const voiceLang = voice.lang.toLowerCase();
   let score = -1;
   if (voiceLang === target) score = 100;
-  else if (voiceLang.startsWith(prefix)) score = 60;
+  else if (langPrefix(voiceLang) === prefix) score = 60;
   if (score < 0) return -1;
   if (voice.localService) score += 15;
   if (voice.isDefault) score += 10;
@@ -194,61 +199,64 @@ export function setPreferredVoice(lang: string, voiceURI: string | null): void {
 
 export function listVoicesFor(lang: string): VoiceDescriptor[] {
   if (!speechSynthesisSupported()) return [];
-  return rankVoices(window.speechSynthesis.getVoices().map(describeVoice), lang);
+  return rankVoices(window.speechSynthesis.getVoices().filter((voice) => voice.localService).map(describeVoice), lang);
 }
 
-/** getVoices() loads asynchronously in several engines; wait once with a timeout. */
+/** Aguarda a lista de vozes sem substituir os handlers de outros componentes. */
 function loadVoices(timeoutMs = 800): Promise<SpeechSynthesisVoice[]> {
   return new Promise((resolve) => {
     const synth = window.speechSynthesis;
     const current = synth.getVoices();
-    if (current.length > 0) {
-      resolve(current);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      synth.onvoiceschanged = null;
-      resolve(synth.getVoices());
-    }, timeoutMs);
-    synth.onvoiceschanged = () => {
+    if (current.length > 0) { resolve(current); return; }
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
       window.clearTimeout(timer);
-      synth.onvoiceschanged = null;
-      resolve(synth.getVoices());
+      synth.removeEventListener?.('voiceschanged', onChanged);
+      try { resolve(synth.getVoices()); } catch { resolve([]); }
     };
+    const onChanged = () => { if (synth.getVoices().length > 0) finish(); };
+    const timer = window.setTimeout(finish, timeoutMs);
+    synth.addEventListener?.('voiceschanged', onChanged);
   });
 }
 
-export function speak(
+/** Confirma que existe uma voz local da língua, aguardando o carregamento do browser. */
+export async function hasLocalVoice(lang: string): Promise<boolean> {
+  if (!speechSynthesisSupported()) return false;
+  try { return Boolean(pickVoice((await loadVoices()).filter((v) => v.localService).map(describeVoice), lang, preferredVoiceURI(lang))); }
+  catch { return false; }
+}
+
+export type SpeechResult = 'ok' | 'unsupported' | 'no-voice' | 'error';
+
+/** Apenas vozes declaradas locais; nunca recorre à voz predefinida desconhecida. */
+export async function speak(
   text: string,
   options: { rate?: number; lang?: string; personaId?: VoicePersonaId } = {},
-): Promise<void> {
-  return new Promise((resolve) => {
-    if (!speechSynthesisSupported() || !text.trim()) {
-      resolve();
-      return;
-    }
-    void (async () => {
-      window.speechSynthesis.cancel();
-      const lang = options.lang ?? 'en-US';
-      const persona =
-        VOICE_PERSONAS.find((item) => item.id === options.personaId) ?? voicePersona();
-      const voices = await loadVoices();
-      const chosen = pickVoice(voices.map(describeVoice), lang, preferredVoiceURI(lang));
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = lang;
-      utterance.rate = options.rate ?? persona.rate;
-      utterance.pitch = persona.pitch;
-      if (chosen) {
-        const match = voices.find((voice) => voice.voiceURI === chosen.voiceURI);
-        if (match) utterance.voice = match;
-      }
-      utterance.onend = () => resolve();
-      utterance.onerror = () => resolve();
+): Promise<SpeechResult> {
+  if (!speechSynthesisSupported() || !text.trim()) return 'unsupported';
+  try {
+    const lang = options.lang ?? 'en-GB';
+    const persona = VOICE_PERSONAS.find((item) => item.id === options.personaId) ?? voicePersona();
+    const voices = await loadVoices();
+    const chosen = pickVoice(voices.filter((voice) => voice.localService).map(describeVoice), lang, preferredVoiceURI(lang));
+    const selected = voices.find((voice) => voice.localService && voice.voiceURI === chosen?.voiceURI);
+    if (!selected) return 'no-voice';
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = lang;
+    utterance.rate = options.rate ?? persona.rate;
+    utterance.pitch = persona.pitch;
+    utterance.voice = selected;
+    return await new Promise<SpeechResult>((resolve) => {
+      const timer = window.setTimeout(() => resolve('error'), Math.max(2500, text.length * 140));
+      utterance.onend = () => { window.clearTimeout(timer); resolve('ok'); };
+      utterance.onerror = () => { window.clearTimeout(timer); resolve('error'); };
       window.speechSynthesis.speak(utterance);
-      // Some engines never fire onend; never leave callers waiting indefinitely.
-      window.setTimeout(resolve, Math.max(2500, text.length * 140));
-    })();
-  });
+    });
+  } catch { return 'error'; }
 }
 
 /** Cancela qualquer síntese em curso (ex.: ao sair de uma página que fala). */
@@ -263,35 +271,47 @@ export interface RecognitionHandlers {
   onEnd?: () => void;
 }
 
-export function startRecognition(handlers: RecognitionHandlers, locale = 'en-US'): (() => void) | null {
+/** A API experimental só é iniciada depois de confirmar suporte local para a língua. */
+export async function startRecognition(handlers: RecognitionHandlers, locale = 'en-GB', signal?: AbortSignal): Promise<(() => void) | null> {
   const Constructor = recognitionConstructor();
-  if (!Constructor) return null;
-  const recognition = new Constructor();
-  recognition.lang = locale;
-  recognition.continuous = false;
-  recognition.interimResults = true;
-  recognition.onresult = (event) => {
-    let transcript = '';
-    for (let i = 0; i < event.results.length; i += 1) {
-      transcript += event.results[i][0]?.transcript ?? '';
-    }
-    handlers.onText(transcript.trim());
-  };
-  recognition.onerror = (event) => {
-    const message =
-      event.error === 'not-allowed'
-        ? 'O microfone foi bloqueado. Autorize o acesso nas definições do browser.'
-        : event.error === 'no-speech'
-          ? 'Não foi detetada fala. Tente novamente ou escreva a resposta.'
-          : `Reconhecimento de voz indisponível (${event.error ?? 'erro'}).`;
-    handlers.onError?.(message);
-  };
-  recognition.onend = () => handlers.onEnd?.();
-  try {
-    recognition.start();
-  } catch {
-    handlers.onError?.('Não foi possível iniciar o microfone.');
+  if (!Constructor || !speechRecognitionSupported() || !Constructor.available) {
+    handlers.onError?.('O reconhecimento de voz local não está disponível neste browser.');
     return null;
   }
-  return () => recognition.stop();
+  try {
+    const availability = await Constructor.available({ langs: [locale], processLocally: true });
+    if (signal?.aborted) return null;
+    if (availability !== 'available') {
+      handlers.onError?.('O reconhecimento de voz local não está instalado para esta língua.');
+      return null;
+    }
+    const recognition = new Constructor();
+    recognition.processLocally = true;
+    if (recognition.processLocally !== true) {
+      handlers.onError?.('Não foi possível confirmar o reconhecimento local.');
+      return null;
+    }
+    recognition.lang = locale;
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.onresult = (event) => {
+      let transcript = '';
+      for (let i = 0; i < event.results.length; i += 1) transcript += event.results[i][0]?.transcript ?? '';
+      handlers.onText(transcript.trim());
+    };
+    recognition.onerror = (event) => {
+      const message = event.error === 'not-allowed'
+        ? 'O microfone foi bloqueado. Autoriza o acesso nas definições do browser.'
+        : event.error === 'no-speech' ? 'Não foi detetada fala. Tenta novamente.'
+          : `Reconhecimento local indisponível (${event.error ?? 'erro'}).`;
+      handlers.onError?.(message);
+    };
+    recognition.onend = () => handlers.onEnd?.();
+    if (signal?.aborted) return null;
+    recognition.start();
+    return () => recognition.stop();
+  } catch {
+    if (!signal?.aborted) handlers.onError?.('Não foi possível iniciar o reconhecimento de voz local.');
+    return null;
+  }
 }

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { BookOpen, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { useApp } from '@/components/AppContext';
 import { SpeakControl } from '@/components/Speech';
+import { Pronunciation } from '@/components/exercises/Pronunciation';
 import { EmptyState, PageHeader, Tag } from '@/components/ui';
 import { wordStatus, wordStatusLabels, wordStatusTones, type WordStatus } from '@/lib/srs';
 import { createVocabularyItem } from '@/lib/vocabulary';
@@ -121,9 +122,10 @@ export default function VocabularyPage() {
                   <p className="truncate text-lg font-black">{item.term}</p>
                   <p className="text-sm font-bold text-muted">{item.translation}</p>
                 </div>
-                {language.speech && <SpeakControl text={item.example || item.term} compact />}
+                {language.speech && <SpeakControl text={item.term} label={`Ouvir palavra ${item.term}`} compact />}
               </div>
               {item.example && <p className="mt-3 text-sm italic text-ink/80">“{item.example}”</p>}
+              {language.speech && item.example && <><SpeakControl text={item.example} label={`Ouvir exemplo ${item.term}`} compact /><Pronunciation text={item.example} /></>}
               {item.context && <p className="mt-1 text-xs text-muted">{item.context}</p>}
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <Tag tone={wordStatusTones[wordStatus(item)]}>

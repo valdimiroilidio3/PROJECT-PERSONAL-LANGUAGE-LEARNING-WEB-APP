@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Mic, Square, Volume2 } from 'lucide-react';
-import { speak, speechRecognitionSupported, speechSynthesisSupported, startRecognition } from '@/lib/speech';
+import { cancelSpeech, speak, speechRecognitionSupported, speechSynthesisSupported, startRecognition } from '@/lib/speech';
 import { useApp } from './AppContext';
 
-export function SpeakControl({ text, compact = false }: { text: string; compact?: boolean }) {
+export function SpeakControl({ text, compact = false, label = 'Ouvir a frase' }: { text: string; compact?: boolean; label?: string }) {
   const { language } = useApp();
   const [slow, setSlow] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const [message, setMessage] = useState('');
   const [supported, setSupported] = useState(false);
   const mountedRef = useRef(true);
 
@@ -22,42 +23,49 @@ export function SpeakControl({ text, compact = false }: { text: string; compact?
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      if (typeof window !== 'undefined' && window.speechSynthesis) {
-        window.speechSynthesis.cancel();
-      }
+      cancelSpeech();
     };
   }, []);
 
-  if (!supported || !language.speech) return null;
+  if (!language.speech) return null;
 
   const play = async () => {
     setSpeaking(true);
-    await speak(text, { rate: slow ? 0.75 : 1, lang: language.locale });
-    if (mountedRef.current) setSpeaking(false);
+    setMessage('');
+    const result = await speak(text, { rate: slow ? 0.75 : 1, lang: language.locale });
+    if (mountedRef.current) {
+      setSpeaking(false);
+      if (result === 'no-voice') setMessage(`Não há voz local instalada para ${language.label.toLowerCase()}.`);
+      else if (!supported || result === 'unsupported') setMessage('Áudio indisponível neste browser.');
+      else if (result !== 'ok') setMessage('Não foi possível reproduzir o áudio neste dispositivo.');
+    }
   };
 
   return (
-    <div className="inline-flex items-center gap-1">
+    <div className="inline-flex flex-wrap items-center gap-1">
       <button
         type="button"
         onClick={() => void play()}
         className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-ink transition hover:border-ink/30 hover:bg-sun-soft"
-        aria-label={speaking ? 'A reproduzir áudio' : 'Ouvir a frase'}
-        title="Ouvir a frase"
+        aria-label={speaking ? `A reproduzir: ${label}` : label}
+        title={label}
       >
         <Volume2 size={16} className={speaking ? 'animate-pulse' : ''} />
       </button>
-      {!compact && (
+      {
         <button
           type="button"
           onClick={() => setSlow((value) => !value)}
           className={`rounded-full px-2.5 py-1.5 text-[11px] font-extrabold transition ${slow ? 'bg-brand text-white' : 'bg-cream text-muted hover:text-ink'}`}
           aria-pressed={slow}
-          title="Reprodução mais lenta"
+          aria-label={`Velocidade ${slow ? 'lenta' : 'normal'} — ${label}`}
+          title="Alternar velocidade normal e lenta"
         >
-          0.75×
+          {slow ? '0.75×' : '1×'}
         </button>
-      )}
+      }
+      {message && <span className="text-xs text-muted" role="status">{message}</span>}
+      {compact && <span className="sr-only">Velocidade ajustável</span>}
     </div>
   );
 }
@@ -81,9 +89,11 @@ export function SpeechInput({
   const { language } = useApp();
   const [supported, setSupported] = useState(false);
   const [listening, setListening] = useState(false);
+  const [starting, setStarting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [stopRecognition, setStopRecognition] = useState<(() => void) | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
+  const requestRef = useRef<AbortController | null>(null);
   const latestValue = useRef(value);
   const failedRef = useRef(false);
 
@@ -92,24 +102,29 @@ export function SpeechInput({
   }, [value]);
 
   // Ao desmontar durante uma escuta: para o reconhecimento e liberta o microfone.
-  useEffect(() => () => stopRef.current?.(), []);
+  useEffect(() => () => { requestRef.current?.abort(); stopRef.current?.(); }, []);
 
   useEffect(() => setSupported(speechRecognitionSupported() && language.speech), [language.speech]);
 
-  const toggle = () => {
+  const toggle = async () => {
     if (listening) {
       stopRecognition?.();
       return;
     }
     setMessage(null);
     failedRef.current = false;
-    const stop = startRecognition({
-      onText: (text) => onChange(text),
+    setStarting(true);
+    const request = new AbortController();
+    requestRef.current = request;
+    const stop = await startRecognition({
+      onText: (text) => { if (!request.signal.aborted) onChange(text); },
       onError: (error) => {
+        if (request.signal.aborted) return;
         failedRef.current = true;
         setMessage(error);
       },
       onEnd: () => {
+        if (request.signal.aborted) return;
         stopRef.current = null;
         setListening(false);
         setStopRecognition(null);
@@ -118,11 +133,10 @@ export function SpeechInput({
           onSend(finalText);
         }
       },
-    }, language.locale);
-    if (!stop) {
-      setMessage('Este browser não suporta reconhecimento de voz. Use o campo de texto.');
-      return;
-    }
+    }, language.locale, request.signal);
+    if (request.signal.aborted) { stop?.(); return; }
+    setStarting(false);
+    if (!stop) return;
     stopRef.current = stop;
     setStopRecognition(() => () => {
       stopRef.current = null;
@@ -145,7 +159,8 @@ export function SpeechInput({
         {supported && (
           <button
             type="button"
-            onClick={toggle}
+            onClick={() => void toggle()}
+            disabled={starting}
             className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition ${listening ? 'bg-danger text-white' : 'border border-line bg-surface text-ink hover:bg-sun-soft'}`}
             aria-label={listening ? 'Parar gravação' : 'Falar a resposta'}
             title={listening ? 'Parar gravação' : 'Falar a resposta'}
@@ -165,7 +180,7 @@ export function SpeechInput({
       {message && <p className="mt-2 text-xs text-danger">{message}</p>}
       {!supported && (
         <p className="mt-2 text-xs text-muted">
-          O reconhecimento de voz não está disponível neste browser. Pode sempre escrever; a pronúncia não é avaliada automaticamente.
+          O reconhecimento de voz local não está disponível neste browser. Podes escrever a resposta.
         </p>
       )}
     </div>

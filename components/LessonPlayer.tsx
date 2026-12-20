@@ -8,7 +8,8 @@ import { ArrowLeft, ArrowRight, CheckCircle2, Flame, Heart, RotateCcw, Star, Tro
 import { useApp } from './AppContext';
 import { Mascot } from './Mascot';
 import { SpeakControl } from './Speech';
-import { speechSynthesisSupported } from '@/lib/speech';
+import { useLocalVoice } from '@/components/useLocalVoice';
+import { Pronunciation } from '@/components/exercises/Pronunciation';
 import { clearLessonSession, loadLessonSession, saveLessonSession, type LessonSessionSnapshot } from '@/lib/lesson-session';
 import { ProgressBar, Tag } from './ui';
 import { MultipleChoiceOptions } from './MultipleChoiceOptions';
@@ -71,6 +72,7 @@ function additionalExample(lesson: Lesson, exercise: Exercise | undefined): stri
 
 export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const { language, recordAttempt, completeLesson, storageMode, completions, profile, attempts, allCompletions, allAttempts } = useApp();
+  const localVoice = useLocalVoice(language.locale, language.speech);
   const streakDays = useGoalStreak(profile, allCompletions ?? completions, allAttempts ?? attempts).streak;
   const [phase, setPhase] = useState<'intro' | 'playing' | 'summary'>('intro');
   const [index, setIndex] = useState(0);
@@ -355,9 +357,10 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
               <div key={item.term} className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
                   <p className="font-bold">{item.term} <span className="font-normal text-muted">— {item.translation}</span></p>
-                  <p className="mt-0.5 truncate text-xs text-muted">{item.example || item.context}</p>
+                  <p className="mt-0.5 text-xs text-muted">{item.example || item.context}</p>
+                  {language.speech && item.example && <Pronunciation text={item.example} />}
                 </div>
-                {language.speech && <SpeakControl text={item.term || item.example} compact />}
+                {language.speech && <div className="flex flex-col items-end gap-1"><SpeakControl text={item.term} label={`Ouvir palavra ${item.term}`} compact />{item.example && <SpeakControl text={item.example} label={`Ouvir exemplo ${item.term}`} compact />}</div>}
               </div>
             ))}
           </div>
@@ -586,7 +589,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
       >
         <h1 ref={headingRef} tabIndex={-1} className="text-xl font-black leading-snug outline-none">{exercise.type === 'listening' && dictationMode ? 'Ouve e escreve o que ouves.' : exercise.prompt}</h1>
 
-        {exercise.type === 'listening' && !dictationMode && (language.speech && speechSynthesisSupported() ? (
+        {exercise.type === 'listening' && !dictationMode && (localVoice === null ? <p role="status" className="mt-5 text-sm text-muted">A verificar as vozes locais…</p> : language.speech && localVoice ? (
           <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl bg-cream p-4">
             <SpeakControl text={exercise.audioText} />
             <span className="text-xs text-muted">Ouve quantas vezes quiseres. A velocidade lenta está disponível.</span>
@@ -594,20 +597,18 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
         ) : (
           <div className="mt-5 flex items-start gap-3 rounded-2xl border border-sun bg-sun-soft p-4" role="status">
             <VolumeX size={17} className="mt-0.5 shrink-0 text-sun-ink" aria-hidden />
-            <p className="text-xs leading-relaxed text-ink">Este browser não consegue reproduzir áudio. Responde pelo contexto — a transcrição aparece depois de responderes.</p>
+            <p className="text-xs leading-relaxed text-ink">Este browser não consegue reproduzir áudio: não há voz local disponível para esta língua. Responde pelo contexto — a transcrição aparece depois de responderes.</p>
           </div>
         ))}
 
         {exercise.type === 'reading' && (
-          <p className="mt-5 whitespace-pre-line rounded-2xl bg-cream p-4 text-sm leading-relaxed">{exercise.passage}</p>
+          <div><p className="mt-5 whitespace-pre-line rounded-2xl bg-cream p-4 text-sm leading-relaxed">{exercise.passage}</p>{language.speech && <SpeakControl text={exercise.passage} label="Ouvir texto de leitura" />}</div>
         )}
 
         {exercise.type === 'dialogue' && (
           <div className="mt-5 space-y-2 rounded-2xl bg-cream p-4">
             {exercise.lines.map((line, lineIndex) => (
-              <p key={lineIndex} className={`text-sm ${lineIndex === exercise.blankIndex && !feedback ? 'font-black text-sun-ink' : ''}`}>
-                {lineIndex === exercise.blankIndex ? (feedback ? feedback.answer : '____') : line}
-              </p>
+              <div key={lineIndex} className="flex items-center gap-2"><p className={`text-sm ${lineIndex === exercise.blankIndex && !feedback ? 'font-black text-sun-ink' : ''}`}>{lineIndex === exercise.blankIndex ? (feedback ? feedback.answer : '____') : line}</p>{language.speech && lineIndex !== exercise.blankIndex && <SpeakControl text={line} label={`Ouvir fala ${lineIndex + 1}`} compact />}</div>
             ))}
           </div>
         )}
