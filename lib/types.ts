@@ -35,6 +35,8 @@ export interface Profile {
   level: LearnerLevel;
   goal: LearnerGoal;
   dailyGoalMinutes: 5 | 10 | 15 | 20;
+  /** Histórico de metas por data local de entrada em vigor. */
+  dailyGoalHistory?: Array<{ from: string; minutes: 5 | 10 | 15 | 20 }>;
   diagnosticScore?: number;
   recommendedLessonId?: string;
   supportLocale?: 'pt-PT' | 'pt-BR';

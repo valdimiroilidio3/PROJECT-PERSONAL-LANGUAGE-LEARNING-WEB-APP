@@ -17,6 +17,7 @@ import {
   type StorageMode,
 } from '@/lib/db';
 import { getLanguage } from '@/lib/languages';
+import { scheduleGoalChange } from '@/lib/streak';
 import { calculateLessonXp } from '@/lib/scoring';
 import { vocabularyFromLesson } from '@/lib/vocabulary';
 import { authClient } from '@/lib/auth-client';
@@ -429,6 +430,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const updateProfile = useCallback(
     async (patch: Partial<Profile>) => {
       const next = { ...state.profile, ...patch };
+      if (state.profile.onboarded && patch.dailyGoalMinutes !== undefined && patch.dailyGoalMinutes !== state.profile.dailyGoalMinutes) {
+        next.dailyGoalHistory = scheduleGoalChange(state.profile, patch.dailyGoalMinutes, new Date());
+      }
       await persist(() => writeKv('profile', next));
       setState((previous) => ({ ...previous, profile: next }));
     },

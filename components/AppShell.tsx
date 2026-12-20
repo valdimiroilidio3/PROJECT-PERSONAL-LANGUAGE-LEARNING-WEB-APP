@@ -20,7 +20,6 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { buildEvents, calculateStreak } from '@/lib/analytics';
 import { deriveLeague } from '@/lib/gamification';
 import { languages } from '@/lib/languages';
 import type { LanguageId } from '@/lib/types';
@@ -31,6 +30,8 @@ import { Avatar } from './Avatar';
 import { Splash } from './Splash';
 import { WelcomeScreen } from './WelcomeScreen';
 import { PwaManager } from './pwa/PwaManager';
+import { useGoalStreak } from './useGoalStreak';
+import { DailyReminderManager } from './DailyReminder';
 
 const navigation = [
   { href: '/', label: 'Início', icon: Home },
@@ -66,7 +67,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const reduceMotion = useResolvedReduceMotion();
-  const { ready, profile, completions, attempts, error, dismissError, updateProfile, storageIssue, memoryFallback, continueInMemory } = useApp();
+  const { ready, profile, completions, attempts, error, dismissError, updateProfile, storageIssue, memoryFallback, continueInMemory, allCompletions, allAttempts } = useApp();
   // Configuração SEMPRE primeiro: sem perfil concluído, nenhuma página interior
   // é mostrada — o aluno é encaminhado para o onboarding. /onboarding e /entrar
   // continuam acessíveis (a primeira é o destino; a segunda permite recuperar
@@ -88,7 +89,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const focusedLesson = pathname.startsWith('/lesson/');
   const xp = completions.reduce((sum, item) => sum + item.xpAwarded, 0)
     + attempts.filter((item) => item.source === 'practice' || item.source === 'review').reduce((sum, item) => sum + item.xpAwarded, 0);
-  const streakDays = calculateStreak(buildEvents(completions, attempts));
+  const streakDays = useGoalStreak(profile, allCompletions ?? completions, allAttempts ?? attempts).streak;
   const league = deriveLeague(xp);
 
   // Per-route <title>: client pages can not export metadata, so keep it in sync here.
@@ -122,6 +123,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className={`min-h-screen${focusedLesson ? ' ' : ' lg:pl-64'}`}>
       <Splash />
       <PwaManager />
+      <DailyReminderManager />
       <a href="#conteudo-principal" className="skip-link">Saltar para o conteúdo principal</a>
       {!focusedLesson && (
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col overflow-y-auto border-r border-line bg-surface px-5 py-6 lg:flex" aria-label="Barra lateral">

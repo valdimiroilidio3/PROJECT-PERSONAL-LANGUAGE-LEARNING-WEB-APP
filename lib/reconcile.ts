@@ -550,6 +550,7 @@ const profileKeys: (keyof Profile)[] = [
   'level',
   'goal',
   'dailyGoalMinutes',
+  'dailyGoalHistory',
   'diagnosticScore',
   'recommendedLessonId',
   'supportLocale',
@@ -565,7 +566,10 @@ function reconcileProfile(local: Profile, remote: Profile, conflicts: SyncConfli
     kind: 'profile-different',
     message: `As preferências diferem entre dispositivos (${differing.join(', ') || 'campos desconhecidos'}); ficaram as deste dispositivo. Altera-as nas Definições, se quiseres outra escolha.`,
   });
-  return { profile: local, outcome: 'kept-local' };
+  const history = new Map((remote.dailyGoalHistory ?? []).map((entry) => [entry.from, entry]));
+  for (const entry of local.dailyGoalHistory ?? []) history.set(entry.from, entry);
+  const profile = history.size ? { ...local, dailyGoalHistory: [...history.values()].sort((a, b) => a.from.localeCompare(b.from)) } : local;
+  return { profile, outcome: 'kept-local' };
 }
 
 /* ------------------------------------------------------------------ */

@@ -14,7 +14,8 @@ import { ProgressBar, Tag } from './ui';
 import { MultipleChoiceOptions } from './MultipleChoiceOptions';
 import { Confetti, CountUp, popIn } from './effects';
 import { levelLabel } from '@/lib/languages';
-import { buildEvents, calculateStreak, recommendLesson } from '@/lib/analytics';
+import { recommendLesson } from '@/lib/analytics';
+import { useGoalStreak } from '@/components/useGoalStreak';
 import { buildJourney, starsFor } from '@/lib/journey';
 import { lessonsFor } from '@/lib/content';
 import { correctAnswerOf, isExerciseCorrect, accuracyPercent, maxLessonXp, type SubmittedAnswer } from '@/lib/scoring';
@@ -63,8 +64,8 @@ function additionalExample(lesson: Lesson, exercise: Exercise | undefined): stri
 }
 
 export function LessonPlayer({ lesson }: { lesson: Lesson }) {
-  const { language, recordAttempt, completeLesson, storageMode, completions, profile, attempts } = useApp();
-  const streakDays = useMemo(() => calculateStreak(buildEvents(completions, attempts)), [completions, attempts]);
+  const { language, recordAttempt, completeLesson, storageMode, completions, profile, attempts, allCompletions, allAttempts } = useApp();
+  const streakDays = useGoalStreak(profile, allCompletions ?? completions, allAttempts ?? attempts).streak;
   const [phase, setPhase] = useState<'intro' | 'playing' | 'summary'>('intro');
   const [index, setIndex] = useState(0);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -479,7 +480,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
           })()}
           {streakDays > 0 && (
             <p className="mx-auto mt-4 inline-flex items-center gap-1.5 rounded-full bg-danger-soft px-4 py-1.5 text-xs font-extrabold text-danger" role="status">
-              <Flame size={14} aria-hidden /> Streak de {streakDays} {streakDays === 1 ? 'dia' : 'dias'} consecutivos
+              <Flame size={14} aria-hidden /> Sequência de {streakDays} {streakDays === 1 ? 'dia' : 'dias'} consecutivos
             </p>
           )}
           <div className="mt-6 grid grid-cols-3 gap-3">

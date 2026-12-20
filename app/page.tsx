@@ -17,11 +17,12 @@ import {
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Mascot } from '@/components/Mascot';
+import { useGoalStreak } from '@/components/useGoalStreak';
 import { JourneyUnits } from '@/components/JourneyUnits';
 import { useApp } from '@/components/AppContext';
 import { EmptyState, ProgressBar, SectionTitle, StatTile, Tag } from '@/components/ui';
 import { FadeUp } from '@/components/effects';
-import { buildEvents, dateKey, deriveAnalytics, minutesOnDate, recommendLesson } from '@/lib/analytics';
+import { dateKey, deriveAnalytics, recommendLesson } from '@/lib/analytics';
 import { getNextStep } from '@/lib/recommendations';
 import { lessonsFor, scenariosFor } from '@/lib/content';
 import { examsFor, examAttemptStats } from '@/lib/exams';
@@ -29,10 +30,11 @@ import { isOverdue } from '@/lib/srs';
 import { deriveDailyQuests, deriveHabitGarden, deriveLeague, deriveMonthlyChallenge, deriveWeeklyChallenges } from '@/lib/gamification';
 
 export default function DashboardPage() {
-  const { profile, language, completions, attempts, vocabulary } = useApp();
+  const { profile, language, completions, attempts, vocabulary, allCompletions, allAttempts } = useApp();
+  const daily = useGoalStreak(profile, allCompletions ?? completions, allAttempts ?? attempts);
   const lessons = useMemo(() => lessonsFor(profile.targetLanguage), [profile.targetLanguage]);
   const scenarios = useMemo(() => scenariosFor(profile.targetLanguage), [profile.targetLanguage]);
-  const analytics = useMemo(() => deriveAnalytics(completions, attempts, vocabulary), [completions, attempts, vocabulary]);
+  const analytics = useMemo(() => ({ ...deriveAnalytics(completions, attempts, vocabulary), streak: daily.streak, personalBestStreak: daily.best }), [completions, attempts, vocabulary, daily.streak, daily.best]);
   const recommended = useMemo(() => recommendLesson(profile, lessons, completions), [profile, completions, lessons]);
   const nextStep = useMemo(
     () => getNextStep({ analytics, profile, lessons, completions, attempts, vocabulary }),
@@ -59,13 +61,10 @@ export default function DashboardPage() {
     () => examsFor(profile.targetLanguage).map((exam) => examAttemptStats(exam, attempts)),
     [profile.targetLanguage, attempts],
   );
-  const events = useMemo(() => buildEvents(completions, attempts), [completions, attempts]);
-  const todayMinutes = useMemo(() => minutesOnDate(events, dateKey(new Date())), [events]);
   const lastReviewAt = useMemo(
     () => vocabulary.reduce<string | null>((latest, item) => (item.lastReviewedAt && (!latest || item.lastReviewedAt > latest) ? item.lastReviewedAt : latest), null),
     [vocabulary],
   );
-  const xpGoal = profile.dailyGoalMinutes * 2;
   const overdue = vocabulary.filter((item) => isOverdue(item));
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Bom dia' : hour < 19 ? 'Boa tarde' : 'Boa noite';
@@ -107,7 +106,7 @@ export default function DashboardPage() {
               Continuar a aprender <ArrowRight size={16} />
             </Link>
             <div className="mt-7 flex flex-wrap gap-x-5 gap-y-2 border-t border-white/15 pt-5 text-xs font-bold text-violet-100">
-              <span className="inline-flex items-center gap-1.5"><Flame size={15} className="text-orange-300" aria-hidden /> {analytics.streak} {analytics.streak === 1 ? 'dia' : 'dias'} de sequência</span>
+              <span className="inline-flex items-center gap-1.5"><Flame size={15} className="text-orange-300" aria-hidden /> {daily.streak} {daily.streak === 1 ? 'dia' : 'dias'} de sequência</span>
               <span className="inline-flex items-center gap-1.5"><Trophy size={15} className="text-yellow-300" aria-hidden /> {analytics.totalXp} XP</span>
               <span>{language.label}</span>
             </div>
@@ -124,20 +123,20 @@ export default function DashboardPage() {
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-muted">O teu objetivo de hoje</p>
-              <p className="mt-1 text-lg font-black">{analytics.todayXp} de {xpGoal} XP · {todayMinutes} de {profile.dailyGoalMinutes} min</p>
+              <p className="mt-1 text-lg font-black">{Math.min(daily.goalMinutes, Math.floor(daily.todayMs / 60_000))} de {daily.goalMinutes} min</p>
             </div>
-            <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${analytics.todayXp >= xpGoal ? 'bg-success-soft text-success' : 'bg-sun-soft text-sun-ink'}`} aria-hidden>
-              {analytics.todayXp >= xpGoal ? <CheckCircle2 size={22} /> : <Flame size={22} />}
+            <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${daily.completedToday ? 'bg-success-soft text-success' : 'bg-sun-soft text-sun-ink'}`} aria-hidden>
+              {daily.completedToday ? <CheckCircle2 size={22} /> : <Flame size={22} />}
             </span>
           </div>
-          <div className="mt-3"><ProgressBar value={analytics.todayXp} max={xpGoal} label="Meta diária de XP" /></div>
+          <div className="mt-3"><ProgressBar value={daily.todayMs / 60_000} max={daily.goalMinutes} label="Meta diária de estudo em minutos" /></div>
           <p className="mt-2 text-xs font-bold text-muted">
-            {analytics.todayXp >= xpGoal
-              ? 'Meta de XP concluída hoje — excelente trabalho. Continua no teu ritmo ou revê vocabulário.'
-              : analytics.todayXp > 0
-                ? `Bom ritmo — faltam ${Math.max(0, xpGoal - analytics.todayXp)} XP para a meta.`
-                : 'Ainda não começaste hoje — bastam alguns minutos para manter a sequência.'}
+            {daily.completedToday
+              ? 'Meta de hoje concluída — excelente trabalho!'
+              : `Faltam ${Math.ceil(Math.max(0, daily.goalMinutes * 60_000 - daily.todayMs) / 60_000)} min para a meta.`}
+            {' '}{daily.freezeAvailable ? 'Congelador disponível esta semana.' : 'Congelador usado esta semana.'}
           </p>
+          <p className="mt-1 text-xs text-muted">O congelador protege automaticamente um dia falhado por semana, de segunda a domingo.</p>
           <Link href={`/lesson/${recommended.id}`} className="btn-primary mt-3 w-full">Continuar a aprender <ArrowRight size={16} /></Link>
         </article>
 
