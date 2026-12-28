@@ -253,7 +253,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main
           id="conteudo-principal"
           tabIndex={-1}
-          className={`mx-auto w-full max-w-5xl px-4 outline-none sm:px-6 ${focusedLesson ? 'pb-10 pt-4 lg:pb-10 lg:pt-8' : 'pb-28 pt-6 lg:pb-12 lg:pt-10'}`}
+          className={pathname === '/' ? 'w-full pb-28 outline-none lg:pb-12' : `mx-auto w-full max-w-5xl px-4 outline-none sm:px-6 ${focusedLesson ? 'pb-10 pt-4 lg:pb-10 lg:pt-8' : 'pb-28 pt-6 lg:pb-12 lg:pt-10'}`}
         >
           {children}
         </main>

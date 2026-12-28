@@ -8,7 +8,9 @@ export default function manifest(): MetadataRoute.Manifest {
     description:
       'Um espaço pessoal para aprender línguas e programação com lições, vocabulário, conversação e revisão espaçada.',
     // Rota inicial válida do projeto; sem perfil configurado, a app encaminha para /welcome (primeira utilização).
+    id: '/',
     start_url: '/',
+    scope: '/',
     display: 'standalone',
     // Escuro da identidade Lumio — primeiro ecrã standalone idêntico à splash.
     background_color: '#1E1B23',
@@ -16,6 +18,10 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: '#7C3AED',
     lang: 'pt-PT',
     dir: 'ltr',
+    shortcuts: [
+      { name: 'Continuar a aprender', short_name: 'Aprender', url: '/learn' },
+      { name: 'Rever vocabulário', short_name: 'Revisão', url: '/review' },
+    ],
     icons: [
       { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
       { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
