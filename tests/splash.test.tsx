@@ -28,6 +28,9 @@ describe('splash do Lumio English', () => {
     expect(splash).toBeTruthy();
     const icon = splash.querySelector('img[src="/icon.svg"]');
     expect(icon).toBeTruthy();
+    expect(screen.getByText('Um passo de cada vez')).toBeTruthy();
+    expect(screen.getByText('A preparar o teu espaço')).toBeTruthy();
+    expect(splash.className).toContain('fixed inset-0');
     // Sem botões nem ligações — ecrã puramente de abertura.
     expect(splash.querySelector('button')).toBeNull();
     expect(splash.querySelector('a')).toBeNull();

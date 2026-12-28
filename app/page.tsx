@@ -20,6 +20,7 @@ import { Mascot } from '@/components/Mascot';
 import { useGoalStreak } from '@/components/useGoalStreak';
 import { useInstall } from '@/components/pwa/InstallProvider';
 import { JourneyUnits } from '@/components/JourneyUnits';
+import { HomeJourney } from '@/components/HomeJourney';
 import { useApp } from '@/components/AppContext';
 import { EmptyState, ProgressBar, SectionTitle, StatTile, Tag } from '@/components/ui';
 import { FadeUp } from '@/components/effects';
@@ -91,6 +92,7 @@ export default function DashboardPage() {
 
   return (
     <div>
+      <HomeJourney lessons={lessons} completions={completions} currentId={recommended.id} />
       <section aria-label="Boas-vindas ao teu espaço" className="relative isolate overflow-hidden bg-[#21163f] px-6 py-8 text-white sm:px-10 sm:py-10">
         <div className="pointer-events-none absolute -right-20 -top-32 h-80 w-80 rounded-full bg-violet-500/30 blur-3xl" aria-hidden />
         <div className="pointer-events-none absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-fuchsia-400/10 blur-3xl" aria-hidden />
@@ -100,9 +102,9 @@ export default function DashboardPage() {
               <Sparkles size={13} aria-hidden /> O teu espaço de aprendizagem
             </p>
             <p className="mt-6 text-sm font-bold text-violet-200">{greeting}{profile.displayName ? `, ${profile.displayName.split(' ')[0]}` : ''}!</p>
-            <h1 className="mt-2 max-w-xl text-3xl font-black leading-tight tracking-tight sm:text-4xl lg:text-5xl">
+            <h2 className="mt-2 max-w-xl text-3xl font-black leading-tight tracking-tight sm:text-4xl lg:text-5xl">
               O teu {language.label.toLowerCase()} cresce <span className="text-[#d2c1ff]">um dia de cada vez.</span>
-            </h1>
+            </h2>
             <p className="mt-4 max-w-md text-sm leading-relaxed text-violet-100/80">Pequenos passos fazem grandes progressos. Continua de onde paraste.</p>
             <Link href={`/lesson/${recommended.id}`} className="btn-primary mt-6">
               Continuar a aprender <ArrowRight size={16} />

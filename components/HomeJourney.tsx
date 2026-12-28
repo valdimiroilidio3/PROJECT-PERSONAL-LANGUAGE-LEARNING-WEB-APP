@@ -1,0 +1,49 @@
+'use client';
+
+import Link from 'next/link';
+import { BookOpen, Check, ChevronRight, Lock, Star } from 'lucide-react';
+import { useMemo } from 'react';
+import { buildJourney, nodeState, packCompletions } from '@/lib/journey';
+import type { Lesson, LessonCompletion } from '@/lib/types';
+import { Mascot } from './Mascot';
+
+/** Um recorte do percurso real; o mapa completo continua em /learn. */
+export function HomeJourney({ lessons, completions, currentId }: { lessons: Lesson[]; completions: LessonCompletion[]; currentId: string }) {
+  const journey = useMemo(() => buildJourney(lessons), [lessons]);
+  const completedIds = useMemo(() => new Set(packCompletions(completions, lessons).map((item) => item.lessonId)), [completions, lessons]);
+  const unitIndex = journey.findIndex((unit) => unit.lessons.some((lesson) => lesson.id === currentId));
+  const unit = journey[unitIndex];
+  const sectionIndex = unit?.sections.findIndex((section) => section.nodes.some((node) => node.lesson.id === currentId)) ?? -1;
+  const section = unit?.sections[sectionIndex];
+  if (!unit || !section) return null;
+  const fullyComplete = completedIds.size >= lessons.length;
+
+  return (
+    <section aria-labelledby="home-journey-title" className="bg-surface px-4 pb-8 pt-4 sm:px-6 sm:pt-6">
+      <div className="mx-auto max-w-xl">
+        <div className="flex items-center gap-4 rounded-3xl bg-brand px-5 py-5 text-white shadow-[0_5px_0_0_rgb(91,33,182)] sm:px-6">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-extrabold uppercase tracking-[0.13em] text-violet-100">Unidade {unitIndex + 1} · {section.label}</p>
+            <h1 id="home-journey-title" className="mt-1 text-xl font-black leading-tight sm:text-2xl">{unit.title}</h1>
+            <p className="mt-1 text-xs font-semibold text-violet-100">{fullyComplete ? 'Percurso concluído · podes voltar a praticar' : 'O teu próximo passo no percurso'}</p>
+          </div>
+          <Link href="/learn" aria-label="Ver percurso completo" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/30 bg-white/10 hover:bg-white/20"><BookOpen size={22} aria-hidden /></Link>
+        </div>
+        <ol aria-label="Lições desta parte" className="relative mx-auto mt-8 max-w-sm space-y-5 pb-4">
+          {section.nodes.map((node, index) => {
+            const state = nodeState(node.lesson, lessons, completedIds, currentId);
+            const locked = state === 'locked';
+            const Icon = locked ? Lock : state === 'completed' ? Check : Star;
+            const label = `${node.lesson.title} — ${state === 'completed' ? 'concluída' : locked ? 'bloqueada' : state === 'current' ? 'lição atual' : 'disponível'}`;
+            const inner = <><span className={`flex h-16 w-16 items-center justify-center rounded-full border-2 ${locked ? 'border-line bg-cream text-muted shadow-[0_5px_0_0_rgb(var(--color-line))]' : state === 'completed' ? 'border-success bg-success text-white shadow-[0_5px_0_0_rgb(30,100,62)]' : 'border-brand bg-brand text-white shadow-[0_5px_0_0_rgb(91,33,182)]'}`}><Icon size={26} strokeWidth={2.8} aria-hidden /></span><span className="mt-2 max-w-[145px] text-center text-xs font-extrabold leading-snug text-ink">{node.lesson.title}</span><span className="mt-1 text-[10px] font-bold uppercase tracking-wide text-muted">{locked ? 'Bloqueada' : state === 'completed' ? 'Concluída' : 'Começar'}</span></>;
+            return <li key={node.lesson.id} className="relative flex justify-center" style={{ transform: `translateX(${[0, 48, 70, 42, 0][index] ?? 0}px)` }}>
+              {index === 1 && <Mascot className="pointer-events-none absolute right-[calc(50%+74px)] top-0 h-20 w-20" mood="happy" />}
+              {locked ? <span aria-label={label} className="flex w-40 flex-col items-center">{inner}</span> : <Link href={`/lesson/${node.lesson.id}`} aria-label={label} className="flex w-40 flex-col items-center rounded-2xl">{inner}</Link>}
+            </li>;
+          })}
+        </ol>
+        <Link href="/learn" className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-line text-sm font-extrabold text-brand-ink transition hover:bg-brand-soft">Ver percurso completo <ChevronRight size={18} aria-hidden /></Link>
+      </div>
+    </section>
+  );
+}
