@@ -10,6 +10,7 @@ import { fetchRemoteSnapshot } from '@/lib/sync';
 import { PageHeader, SectionTitle } from '@/components/ui';
 import { AppearanceControls } from '@/components/AppearanceControls';
 import { DailyReminderSettings } from '@/components/DailyReminder';
+import { InstallCard } from '@/components/pwa/InstallCard';
 import { Avatar } from '@/components/Avatar';
 import { isValidDisplayName, sanitizeDisplayName } from '@/lib/profile';
 import { languages } from '@/lib/languages';
@@ -85,6 +86,7 @@ export default function SettingsPage() {
       {message && <div className="mb-5 rounded-2xl border border-success/30 bg-success-soft p-4 text-sm font-bold text-success" role="status">{message}</div>}
       {error && <div className="mb-5 rounded-2xl border border-danger/30 bg-danger-soft p-4 text-sm font-bold text-danger" role="alert">{error}</div>}
 
+      <InstallCard />
       <DailyReminderSettings />
       <div className="card mb-6 mt-6 flex flex-col gap-4 sm:flex-row sm:items-center">
         <Avatar name={profile.displayName} size={64} className="h-16 w-16 shrink-0 text-xl" />

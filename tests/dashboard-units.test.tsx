@@ -58,6 +58,18 @@ function renderDashboard() {
 }
 
 describe('painel — hierarquia de aprendizagem', () => {
+  it('apresenta o destaque de ponta a ponta e mantém o conteúdo centrado', async () => {
+    await seed([]);
+    renderDashboard();
+    const hero = await screen.findByRole('region', { name: 'Boas-vindas ao teu espaço' });
+    const main = hero.closest('main');
+    expect(main?.className).not.toContain('max-w-5xl');
+    expect(main?.className).not.toContain('px-4');
+    expect(hero.className).not.toContain('rounded-4xl');
+    expect(within(hero).getByRole('link', { name: /continuar a aprender/i })).toBeTruthy();
+    expect(screen.getByText(/o teu objetivo de hoje/i).closest('.max-w-5xl')).toBeTruthy();
+  });
+
   it('utilizador sem progresso: vê objetivo de hoje, mapa de unidades com a 1.ª disponível e CTA Começar', async () => {
     await seed([]);
     renderDashboard();

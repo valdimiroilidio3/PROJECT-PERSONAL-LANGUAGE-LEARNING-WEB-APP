@@ -100,7 +100,7 @@ npm start
 
 ## Optional AI providers (server-side adapters)
 
-The tutor works fully offline with no configuration. To enable a remote/local model, create `.env.local`:
+The local tutor mode needs no provider configuration; opening it offline depends on the required app resources being cached. To enable a remote/local model, create `.env.local`:
 
 ```env
 # Option A: local Ollama
@@ -179,7 +179,7 @@ GitHub Actions runs on every PR and push to `main` (`.github/workflows/ci.yml`):
 
 ## Offline resources
 
-Fonts use the local system/Inter stack (no Google Fonts request), the mascot is an inline SVG, illustrations are local JPGs bundled in `public/images/`, icons are bundled from `lucide-react`, and lessons/scenarios are TypeScript data in `lib/content/`. The learning flow makes no network requests. Only the optional tutor adapters in `app/api/tutor/route.ts` can reach external endpoints, and they are disabled unless environment variables are configured.
+Fonts use the local system/Inter stack (no Google Fonts request), the mascot is an inline SVG, illustrations are local JPGs bundled in `public/images/`, icons are bundled from `lucide-react`, and lessons/scenarios are TypeScript data in `lib/content/`. Lesson content is bundled locally, although loading pages and assets may require the network if they are not cached. Only the optional tutor adapters in `app/api/tutor/route.ts` can reach external endpoints, and they are disabled unless environment variables are configured.
 
 ## Design system
 
@@ -195,7 +195,7 @@ The visual system uses yellow `#FFE500`, warm cream `#F7F5EF`, dark ink `#20201D
 
 ## Limitations
 
-- Offline after the first visit: the Lumio app shell (main routes, manifest, icons, images) opens without a network connection thanks to the service worker. **What still needs a network:** anything under `/api/` — optional cloud sync (`/api/snapshot`), account flows (`/api/auth/*`) and remote tutor modes (`/api/tutor`) — which never touch the cache and fail with a clear Portuguese `503` JSON message when offline; pages never visited yet; and the first load itself. Progress made offline is saved in IndexedDB and syncs the next time you are online and opt in.
+- Offline availability is best effort: after a production visit, the service worker attempts to cache the app shell and previously requested resources, but cache eviction, missing Next.js assets or dynamic pages can prevent an offline load. The Settings cache check only counts cached responses for three routes, not their dependencies or lessons. Test the installed app and required lessons on the target device before relying on offline access. The first load, account flows, cloud sync and remote tutor require a network. Progress is stored locally when IndexedDB is available; cloud sync is optional. Installed apps and browsers may have separate storage on some devices.
 - Speech recognition requires a browser and an installed language model that support verified local processing; transcription quality depends on the device, microphone and speaker. The 0–100 score measures text similarity, not phonetic pronunciation. Local synthesis depends on installed voices. See [voice privacy](docs/voz-e-privacidade.md).
 - CEFR labels (natural languages) and L1/L2/L3 labels (programming) describe content difficulty. The app does not issue assessed levels or certificates.
 - AI feedback is learning assistance, not guaranteed linguistic assessment.

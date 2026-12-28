@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { AppProvider } from '@/components/AppContext';
 import { AppShell } from '@/components/AppShell';
+import { InstallProvider } from '@/components/pwa/InstallProvider';
 import { MotionProvider } from '@/components/MotionProvider';
 import { themeInitScript } from '@/lib/theme';
 
@@ -49,9 +50,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <MotionProvider>
-          <AppProvider>
-            <AppShell>{children}</AppShell>
-          </AppProvider>
+          <InstallProvider>
+            <AppProvider>
+              <AppShell>{children}</AppShell>
+            </AppProvider>
+          </InstallProvider>
         </MotionProvider>
       </body>
     </html>

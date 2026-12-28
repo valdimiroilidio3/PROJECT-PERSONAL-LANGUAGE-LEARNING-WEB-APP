@@ -125,7 +125,7 @@ export function PwaManager() {
       >
         {status === 'offline' ? (
           <>
-            <WifiOff size={12} aria-hidden /> Offline — a app funciona neste dispositivo
+            <WifiOff size={12} aria-hidden /> Sem ligação — algumas páginas podem não estar disponíveis
           </>
         ) : status === 'back-online' ? (
           <>

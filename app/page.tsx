@@ -18,6 +18,7 @@ import {
 import { motion } from 'framer-motion';
 import { Mascot } from '@/components/Mascot';
 import { useGoalStreak } from '@/components/useGoalStreak';
+import { useInstall } from '@/components/pwa/InstallProvider';
 import { JourneyUnits } from '@/components/JourneyUnits';
 import { useApp } from '@/components/AppContext';
 import { EmptyState, ProgressBar, SectionTitle, StatTile, Tag } from '@/components/ui';
@@ -32,6 +33,7 @@ import { deriveDailyQuests, deriveHabitGarden, deriveLeague, deriveMonthlyChalle
 export default function DashboardPage() {
   const { profile, language, completions, attempts, vocabulary, allCompletions, allAttempts } = useApp();
   const daily = useGoalStreak(profile, allCompletions ?? completions, allAttempts ?? attempts);
+  const { installed } = useInstall();
   const lessons = useMemo(() => lessonsFor(profile.targetLanguage), [profile.targetLanguage]);
   const scenarios = useMemo(() => scenariosFor(profile.targetLanguage), [profile.targetLanguage]);
   const analytics = useMemo(() => ({ ...deriveAnalytics(completions, attempts, vocabulary), streak: daily.streak, personalBestStreak: daily.best }), [completions, attempts, vocabulary, daily.streak, daily.best]);
@@ -88,11 +90,11 @@ export default function DashboardPage() {
     });
 
   return (
-    <div className="space-y-8">
-      <section className="relative isolate overflow-hidden rounded-4xl bg-[#21163f] px-6 py-8 text-white shadow-card sm:px-10 sm:py-10">
+    <div>
+      <section aria-label="Boas-vindas ao teu espaço" className="relative isolate overflow-hidden bg-[#21163f] px-6 py-8 text-white sm:px-10 sm:py-10">
         <div className="pointer-events-none absolute -right-20 -top-32 h-80 w-80 rounded-full bg-violet-500/30 blur-3xl" aria-hidden />
         <div className="pointer-events-none absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-fuchsia-400/10 blur-3xl" aria-hidden />
-        <div className="relative flex flex-wrap items-center justify-between gap-6">
+        <div className="relative mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-6">
           <div className="min-w-0 flex-1 basis-64">
             <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-violet-100">
               <Sparkles size={13} aria-hidden /> O teu espaço de aprendizagem
@@ -105,6 +107,7 @@ export default function DashboardPage() {
             <Link href={`/lesson/${recommended.id}`} className="btn-primary mt-6">
               Continuar a aprender <ArrowRight size={16} />
             </Link>
+            {!installed && <Link href="/settings#install-heading" className="ml-0 mt-3 inline-flex text-xs font-bold text-violet-100 underline underline-offset-4 sm:ml-4">Instalar no dispositivo</Link>}
             <div className="mt-7 flex flex-wrap gap-x-5 gap-y-2 border-t border-white/15 pt-5 text-xs font-bold text-violet-100">
               <span className="inline-flex items-center gap-1.5"><Flame size={15} className="text-orange-300" aria-hidden /> {daily.streak} {daily.streak === 1 ? 'dia' : 'dias'} de sequência</span>
               <span className="inline-flex items-center gap-1.5"><Trophy size={15} className="text-yellow-300" aria-hidden /> {analytics.totalXp} XP</span>
@@ -117,6 +120,7 @@ export default function DashboardPage() {
         </div>
       </section>
 
+      <div className="mx-auto w-full max-w-5xl space-y-8 px-4 pt-8 sm:px-6">
       <FadeUp>
       <section aria-label="Objetivo e revisão de hoje" className="grid gap-4 lg:grid-cols-2">
         <article className="rounded-4xl border border-line bg-surface p-6 shadow-card transition-shadow hover:shadow-lg">
@@ -464,6 +468,7 @@ export default function DashboardPage() {
           <Clock3 size={14} /> As estatísticas aparecem à medida que estudas. Nada aqui é inventado.
         </p>
       )}
+      </div>
     </div>
   );
 }
