@@ -1,5 +1,7 @@
 import type { Lesson, LessonCompletion, LessonLevel } from './types';
 import { maxLessonXp } from './scoring';
+import { isUnlockedInPack } from './lesson-progress';
+export { packCompletions } from './lesson-progress';
 
 /**
  * Learning-journey model derived from the real curriculum.
@@ -125,22 +127,6 @@ export function completionIdSet(completions: LessonCompletion[]): Set<string> {
 }
 
 /**
- * Filtra as conclusões para as lições do pack visível.
- * A identidade de uma conclusão é (idioma, lição); os packs são monolíngues,
- * por isso uma conclusão só conta para este pack se (a) a lição pertence ao
- * pack e (b) o idioma da conclusão coincide (em falta, assume-se 'en', como
- * no resto da app). Conclusões de outros idiomas nunca podem
- * inflar nem desbloquear caminho nenhum.
- */
-export function packCompletions(completions: LessonCompletion[], lessons: Lesson[]): LessonCompletion[] {
-  const packIds = new Set(lessons.map((lesson) => lesson.id));
-  const packLanguage = lessons[0]?.languageId ?? 'en';
-  return completions.filter(
-    (item) => packIds.has(item.lessonId) && (item.languageId ?? 'en') === packLanguage,
-  );
-}
-
-/**
  * Node state for the path. Unlock follows the same index-on-full-curriculum
  * rule as `isLessonUnlocked` — kept identical on purpose (single source of truth).
  */
@@ -151,8 +137,7 @@ export function nodeState(
   currentLessonId: string | null,
 ): JourneyNodeState {
   if (completedIds.has(lesson.id)) return 'completed';
-  const index = lessons.findIndex((item) => item.id === lesson.id);
-  const unlocked = index <= 0 || completedIds.has(lessons[index - 1].id);
+  const unlocked = isUnlockedInPack(lesson.id, lessons, completedIds);
   if (!unlocked) return 'locked';
   if (lesson.id === currentLessonId) return 'current';
   return 'available';
@@ -250,9 +235,8 @@ export function unitState(
 ): JourneyUnitState {
   if (unit.lessons.length > 0 && unit.lessons.every((lesson) => completedIds.has(lesson.id))) return 'completed';
   const first = unit.lessons[0];
-  const firstIndex = lessons.findIndex((item) => item.id === first?.id);
   const firstUnlocked = unit.lessons.some((lesson) => completedIds.has(lesson.id))
-    || (first != null && (firstIndex <= 0 || completedIds.has(lessons[firstIndex - 1].id)));
+    || (first != null && isUnlockedInPack(first.id, lessons, completedIds));
   if (!firstUnlocked) return 'locked';
   // "Em curso" exige progresso real — a lição recomendada ainda não é progresso.
   const hasProgress = unit.lessons.some((lesson) => completedIds.has(lesson.id));
@@ -272,8 +256,7 @@ export function nextLessonInUnit(
 ): Lesson | null {
   for (const lesson of unit.lessons) {
     if (completedIds.has(lesson.id)) continue;
-    const index = lessons.findIndex((item) => item.id === lesson.id);
-    const unlocked = index <= 0 || completedIds.has(lessons[index - 1].id);
+    const unlocked = isUnlockedInPack(lesson.id, lessons, completedIds);
     if (unlocked) return lesson;
   }
   return null;

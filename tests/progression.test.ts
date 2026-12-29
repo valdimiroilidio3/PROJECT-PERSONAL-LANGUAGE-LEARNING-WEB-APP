@@ -38,4 +38,17 @@ describe('lesson progression', () => {
     expect(isLessonUnlocked('numbers-time', lessons, [completion])).toBe(true);
     expect(isLessonUnlocked('family', lessons, [completion])).toBe(false);
   });
+  it('não usa conclusões de outro idioma para desbloquear ou recomendar', () => {
+    const otherLanguageCompletion = {
+      languageId: 'es' as const, lessonId: 'greetings', completedAt: '2026-01-01T00:00:00.000Z',
+      correctCount: 7, totalExercises: 7, xpAwarded: 25, durationMs: 60_000, mistakes: [],
+    };
+    expect(isLessonUnlocked('numbers-time', lessons, [otherLanguageCompletion])).toBe(false);
+    expect(recommendLesson(profile, lessons, [otherLanguageCompletion]).id).toBe('greetings');
+  });
+
+  it('não desbloqueia uma lição fora do currículo', () => {
+    expect(isLessonUnlocked('nao-existe', lessons, [])).toBe(false);
+  });
+
 });
