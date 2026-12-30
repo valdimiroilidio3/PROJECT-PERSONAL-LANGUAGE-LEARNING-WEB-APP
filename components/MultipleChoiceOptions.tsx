@@ -45,8 +45,8 @@ export function MultipleChoiceOptions({ options, chosen, correctAnswer, onSubmit
   }, [signature]);
 
   return (
-    <div className="mt-5 space-y-2">
-      <div className="space-y-2" role="group" aria-label="Opções de resposta">
+    <div className="mt-7 space-y-3">
+      <div className="space-y-3" role="group" aria-label="Opções de resposta">
         {displayOptions.map((option, optionIndex) => {
           const right = answered && option === correctAnswer;
           const wrongChosen = answered && option === chosen && option !== correctAnswer;
@@ -61,7 +61,7 @@ export function MultipleChoiceOptions({ options, chosen, correctAnswer, onSubmit
               whileTap={answered || reduceMotion ? undefined : { scale: 0.97 }}
               animate={reduceMotion ? undefined : right ? { scale: [1, 1.04, 1] } : wrongChosen ? { x: [0, -7, 6, -4, 2, 0] } : undefined}
               transition={{ duration: 0.32, ease: 'easeOut' }}
-              className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3.5 text-left text-sm font-bold transition-colors disabled:cursor-default ${
+              className={`flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border-2 border-b-4 px-4 py-3.5 text-left text-base font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-default ${
                 right
                   ? 'border-success bg-success-soft text-success shadow-[0_0_0_3px_rgb(var(--color-success)/0.18)]'
                   : wrongChosen
@@ -72,7 +72,7 @@ export function MultipleChoiceOptions({ options, chosen, correctAnswer, onSubmit
               }`}
             >
               <span className="flex min-w-0 items-center gap-3">
-                <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current text-[11px] font-black opacity-70">{String.fromCharCode(65 + optionIndex)}</span>
+                <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 border-current text-[11px] font-black opacity-70">{String.fromCharCode(65 + optionIndex)}</span>
                 <span>{option}</span>
               </span>
               <span className="flex shrink-0 items-center gap-1">
@@ -86,7 +86,7 @@ export function MultipleChoiceOptions({ options, chosen, correctAnswer, onSubmit
       {!answered && (
         <button
           type="button"
-          className="btn-primary w-full"
+          className="btn-primary mt-2 min-h-12 w-full"
           disabled={!selected}
           onClick={() => { if (selected) onSubmit(selected); }}
         >

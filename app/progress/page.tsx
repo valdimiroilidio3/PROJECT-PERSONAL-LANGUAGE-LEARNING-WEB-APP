@@ -44,8 +44,20 @@ export default function ProgressPage() {
         <StatTile label="Precisão" value={`${analytics.accuracy}%`} hint={`${analytics.totalAttempts} respostas registadas`} icon={<Trophy size={17} className="text-danger" />} />
       </div>
 
+      <nav aria-label="Secções do progresso" className="mt-6 flex flex-wrap gap-2">
+        {[
+          ['atividade', 'Atividade'],
+          ['categorias', 'Categorias'],
+          ['conquistas', 'Conquistas'],
+          ['simulados', 'Simulados'],
+          ['historico', 'Histórico'],
+        ].map(([id, label]) => (
+          <a key={id} href={`#${id}`} className="rounded-2xl border border-line bg-surface px-4 py-2.5 text-sm font-extrabold text-muted transition hover:border-brand hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">{label}</a>
+        ))}
+      </nav>
+
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
-        <section>
+        <section id="atividade" className="scroll-mt-24">
           <SectionTitle title="Atividade dos últimos 7 dias" />
           <div className="card">
             <div className="space-y-3">
@@ -66,7 +78,7 @@ export default function ProgressPage() {
           </div>
         </section>
 
-        <section>
+        <section id="categorias" className="scroll-mt-24">
           <SectionTitle title="Categorias" />
           {analytics.categories.length === 0 ? (
             <EmptyState title="Ainda sem dados por categoria" description="Responde a exercícios para veres onde estás mais forte e onde precisas de praticar mais." />
@@ -118,7 +130,7 @@ export default function ProgressPage() {
         )}
       </section>
 
-      <section className="mt-8">
+      <section id="conquistas" className="mt-8 scroll-mt-24">
         <SectionTitle title="Conquistas" />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {achievements.map((badge, index) =>
@@ -146,7 +158,7 @@ export default function ProgressPage() {
         </div>
       </section>
 
-      <section className="mt-8">
+      <section id="simulados" className="mt-8 scroll-mt-24">
         <SectionTitle
           title="Simulados"
           action={<Link href="/exames" className="inline-flex items-center gap-1 text-xs font-extrabold text-muted hover:text-ink">Ver simulados <ArrowRight size={13} /></Link>}
@@ -224,7 +236,7 @@ export default function ProgressPage() {
         />
       </section>
 
-      <section className="mt-8">
+      <section id="historico" className="mt-8 scroll-mt-24">
         <SectionTitle title="Histórico de sessões" />
         {completions.length === 0 ? (
           <EmptyState title="Ainda sem sessões guardadas" description="As lições concluídas aparecem aqui com data, precisão e XP recebido." />

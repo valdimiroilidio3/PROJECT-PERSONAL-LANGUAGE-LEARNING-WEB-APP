@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowRight, CheckCircle2, Lightbulb, RotateCcw, X } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useApp } from '@/components/AppContext';
+import { PracticeNavigation } from '@/components/PracticeNavigation';
 import { SpeakControl } from '@/components/Speech';
 import { Confetti } from '@/components/effects';
 import { EmptyState, PageHeader, ProgressBar, Tag } from '@/components/ui';
@@ -122,6 +123,7 @@ export default function MistakesPage() {
           description="Cada exercício que erraste nas lições volta aqui até o acertares. Acertar tira-o da lista na próxima sessão — sem XP extra, isto é revisão."
           action={<Link href="/review" className="btn-ghost">Rever vocabulário</Link>}
         />
+        <PracticeNavigation current="/mistakes" />
         {pendingCount === 0 ? (
           <EmptyState
             title="Sem erros por praticar"

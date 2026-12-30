@@ -93,11 +93,24 @@ afterEach(() => {
 });
 
 describe('recuperação de sessão de lição interrompida', () => {
+  it('abre diretamente na primeira pergunta quando não existe sessão guardada', async () => {
+    renderApp();
+    const heading = await screen.findByRole('heading', { name: lesson.exercises[0].prompt });
+    expect(screen.getByText('Exercício 1 de 7')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Começar lição/ })).toBeNull();
+    expect(screen.queryByText('Objetivo da lição')).toBeNull();
+    expect(document.querySelector('img[src*="nori-lesson.jpg"]')).toBeNull();
+    expect(document.querySelector('img[src*="ana-ola.webp"]')).toBeTruthy();
+    expect(screen.getByText(/a Ana e a Nori chegam a um encontro de línguas/)).toBeTruthy();
+    expect(screen.getByText('____! How are you?')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Good morning' })).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+  });
+
   it('oferece continuar e retoma na posição correta com os corações e erros reais', async () => {
     const first = renderApp();
     await waitForReady();
 
-    await clickByName(/Começar lição/);
     await waitFor(() => expect(screen.getByText('Exercício 1 de 7')).toBeTruthy());
 
     // Exercício 1 certo, exercício 2 errado → 2 respostas confirmadas, sessão guardada.
@@ -136,7 +149,6 @@ describe('recuperação de sessão de lição interrompida', () => {
   it('recomeçar do zero descarta a sessão guardada', async () => {
     const first = renderApp();
     await waitForReady();
-    await clickByName(/Começar lição/);
     await waitFor(() => expect(screen.getByText('Exercício 1 de 7')).toBeTruthy());
     await answerExercise(lesson.exercises[0], true);
     await waitFor(() => expect(screen.getByText('Exercício 2 de 7')).toBeTruthy());
@@ -159,7 +171,7 @@ describe('recuperação de sessão de lição interrompida', () => {
     renderApp();
     await waitForReady();
     // Cai para o fluxo normal e o registo inválido é removido.
-    await waitFor(() => expect(screen.getByRole('button', { name: /Começar lição/ })).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Exercício 1 de 7')).toBeTruthy());
     expect(screen.queryByText(/Tens uma sessão por terminar/)).toBeNull();
     expect(await readKv(`${LESSON_SESSION_PREFIX}greetings`)).toBeUndefined();
   }, 20_000);
@@ -167,7 +179,6 @@ describe('recuperação de sessão de lição interrompida', () => {
   it('acertar no segundo tentativo mantém a sessão válida e coerente', async () => {
     const first = renderApp();
     await waitForReady();
-    await clickByName(/Começar lição/);
     await waitFor(() => expect(screen.getByText('Exercício 1 de 7')).toBeTruthy());
 
     // Exercício 1 (múltipla escolha): errar, tentar de novo, acertar.

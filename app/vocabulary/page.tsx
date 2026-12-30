@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { BookOpen, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { useApp } from '@/components/AppContext';
+import { PracticeNavigation } from '@/components/PracticeNavigation';
 import { SpeakControl } from '@/components/Speech';
 import { Pronunciation } from '@/components/exercises/Pronunciation';
 import { EmptyState, PageHeader, Tag } from '@/components/ui';
@@ -73,6 +74,8 @@ export default function VocabularyPage() {
         action={<button type="button" onClick={() => openForm()} className="btn-primary"><Plus size={16} /> Nova palavra</button>}
       />
 
+      <PracticeNavigation current="/vocabulary" />
+
       {formOpen && (
         <form onSubmit={(event) => void save(event)} className="card mb-6">
           <div className="flex items-center justify-between">
@@ -93,19 +96,25 @@ export default function VocabularyPage() {
         </form>
       )}
 
-      <div className="mb-5 flex flex-wrap items-center gap-3">
-        <div className="relative flex-1">
+      <div className="mb-5 space-y-3">
+        <div className="relative">
           <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
           <input className="input !pl-10" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Pesquisar palavra…" aria-label="Pesquisar vocabulário" />
         </div>
-        <div className="no-scrollbar flex gap-2 overflow-x-auto">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar vocabulário por estado">
           {([['all', 'Todas'], ['new', 'Novas'], ['learning', 'Em aprendizagem'], ['consolidating', 'A consolidar'], ['mastered', 'Dominadas'], ['review', 'A rever']] as const).map(([id, label]) => (
-            <button key={id} type="button" onClick={() => setFilter(id)} className={`shrink-0 rounded-full px-3 py-2 text-xs font-extrabold ${filter === id ? 'bg-brand text-white' : 'border border-line bg-surface text-muted'}`} aria-pressed={filter === id}>{label}</button>
+            <button key={id} type="button" onClick={() => setFilter(id)} className={`min-h-11 rounded-full px-3 py-2 text-xs font-extrabold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${filter === id ? 'bg-brand text-white' : 'border border-line bg-surface text-muted'}`} aria-pressed={filter === id}>{label}</button>
           ))}
         </div>
       </div>
 
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-black text-ink">As tuas palavras</h2>
+        <p className="text-xs font-bold text-muted" aria-live="polite">{filtered.length} {filtered.length === 1 ? 'palavra encontrada' : 'palavras encontradas'}</p>
+      </div>
+
       {filtered.length === 0 ? (
+        <>
         <EmptyState
           title={vocabulary.length === 0 ? 'O caderno está vazio' : 'Nenhuma palavra encontrada'}
           description={vocabulary.length === 0 ? 'Conclui uma lição para importar o vocabulário automaticamente ou adiciona uma palavra manualmente.' : 'Experimenta outro termo ou muda o filtro.'}
@@ -113,6 +122,8 @@ export default function VocabularyPage() {
           linkLabel={vocabulary.length === 0 ? 'Ver lições' : undefined}
           illustration={vocabulary.length === 0 ? { src: '/images/nori-review.jpg', alt: 'Nori num canto de leitura, a segurar cartões de vocabulário no ar' } : undefined}
         />
+        {vocabulary.length > 0 && <button type="button" className="btn-ghost mt-3" onClick={() => { setQuery(''); setFilter('all'); }}>Limpar pesquisa e filtros</button>}
+        </>
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {filtered.map((item) => (

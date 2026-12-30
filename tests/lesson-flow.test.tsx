@@ -88,7 +88,6 @@ async function answerExercise(exercise: Exercise, shouldBeCorrect: boolean) {
 }
 
 async function runLesson(wrongIndex: number | null) {
-  fireEvent.click(await screen.findByRole('button', { name: /Começar lição/ }));
   await waitFor(() => expect(screen.getByText('Exercício 1 de 7')).toBeTruthy());
   for (let index = 0; index < lesson.exercises.length; index += 1) {
     await answerExercise(lesson.exercises[index], index !== wrongIndex);
@@ -107,8 +106,10 @@ describe('real lesson flow with persisted data', () => {
     expect(latest?.completions).toHaveLength(0);
 
     await runLesson(1);
-
     await waitFor(() => expect(latest?.completions).toHaveLength(1));
+    expect(await screen.findByRole('heading', { name: 'O encontro da Ana e da Nori' })).toBeTruthy();
+    expect(screen.getByText('good morning')).toBeTruthy();
+    expect(screen.getByText('My name is')).toBeTruthy();
     expect(latest?.completions[0].lessonId).toBe('greetings');
     expect(latest?.completions[0].correctCount).toBe(6);
     expect(latest?.completions[0].xpAwarded).toBe(19);

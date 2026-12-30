@@ -14,7 +14,7 @@
   'use strict';
 
   /** Versão do formato da cache. Ao incrementar, caches antigas são apagadas na ativação. */
-  var CACHE_VERSION = 'v7';
+  var CACHE_VERSION = 'v11';
   var PRECACHE = 'lumio-precache-' + CACHE_VERSION;
   var RUNTIME = 'lumio-runtime-' + CACHE_VERSION;
   var OFFLINE_URL = '/offline.html';
@@ -56,6 +56,11 @@
     '/images/exercises/sunny.svg',
     '/images/exercises/rainy.svg',
     '/images/exercises/cloudy.svg',
+    '/images/story/ana-ola.webp',
+    '/images/story/sam-ola.webp',
+    '/images/story/viagem.webp',
+    '/images/story/cafe.webp',
+    '/images/story/natureza.webp',
     '/images/lumio-abertura.webp',
     '/images/lumio-abertura-piscar.webp',
     '/images/lottie/nori-boas-vindas.webp',

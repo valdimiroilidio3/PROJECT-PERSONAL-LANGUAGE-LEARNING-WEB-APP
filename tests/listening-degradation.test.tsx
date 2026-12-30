@@ -82,7 +82,6 @@ describe('audição sem áudio no browser (degradação honesta)', () => {
         </Probe>
       </AppProvider>,
     );
-    fireEvent.click(await screen.findByRole('button', { name: /Começar lição/ }));
 
     // Sem síntese no browser: aviso honesto, sem o convite “Ouve quantas vezes…”.
     expect(await screen.findByText(/Este browser não consegue reproduzir áudio/)).toBeTruthy();

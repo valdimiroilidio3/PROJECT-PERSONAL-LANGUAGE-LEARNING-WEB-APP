@@ -4,14 +4,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { AnimatePresence, motion, useAnimation } from 'framer-motion';
-import { ArrowLeft, ArrowRight, CheckCircle2, Flame, Heart, RotateCcw, Star, Trophy, VolumeX, X } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Flame, Heart, RotateCcw, Star, Trophy, VolumeX, X } from 'lucide-react';
 import { useApp } from './AppContext';
 import { Mascot } from './Mascot';
 import { SpeakControl } from './Speech';
 import { useLocalVoice } from '@/components/useLocalVoice';
-import { Pronunciation } from '@/components/exercises/Pronunciation';
 import { clearLessonSession, loadLessonSession, saveLessonSession, type LessonSessionSnapshot } from '@/lib/lesson-session';
-import { ProgressBar, Tag } from './ui';
+import { ProgressBar } from './ui';
 import { MultipleChoiceOptions } from './MultipleChoiceOptions';
 import { Matching } from './exercises/Matching';
 import { WordOrder } from './exercises/WordOrder';
@@ -19,11 +18,11 @@ import { FillBlank } from './exercises/FillBlank';
 import { Dictation } from './exercises/Dictation';
 import { ImageChoice } from './exercises/ImageChoice';
 import { Confetti, CountUp, popIn } from './effects';
-import { levelLabel } from '@/lib/languages';
 import { recommendLesson } from '@/lib/analytics';
 import { useGoalStreak } from '@/components/useGoalStreak';
 import { buildJourney, starsFor } from '@/lib/journey';
 import { lessonsFor } from '@/lib/content';
+import { lessonStoryRecap, lessonStoryScene } from '@/lib/lesson-stories';
 import { correctAnswerOf, gradeExercise, gradeText, accuracyPercent, maxLessonXp, type SubmittedAnswer } from '@/lib/scoring';
 import type { Exercise, Lesson, LessonMistake } from '@/lib/types';
 import type { MascotScenario } from '@/lib/mascot-scenarios';
@@ -88,7 +87,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const { language, recordAttempt, completeLesson, storageMode, completions, profile, attempts, allCompletions, allAttempts } = useApp();
   const localVoice = useLocalVoice(language.locale, language.speech);
   const streakDays = useGoalStreak(profile, allCompletions ?? completions, allAttempts ?? attempts).streak;
-  const [phase, setPhase] = useState<'intro' | 'playing' | 'summary'>('intro');
+  const [phase, setPhase] = useState<'loading' | 'resume' | 'playing' | 'summary'>('loading');
   const [index, setIndex] = useState(0);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [text, setText] = useState('');
@@ -117,26 +116,35 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
     return candidate && candidate.id !== lesson.id ? candidate : null;
   }, [profile, exercisesForNext, completions, lesson.id]);
   const exercise = lesson.exercises[index];
-  // Recuperação de sessão (24h max): candidata oferecida no intro, nunca aplicada sem o aluno escolher.
+  const story = exercise ? lessonStoryScene(lesson.languageId, lesson.id, exercise.id, exercise) : undefined;
+  const storyRecap = lessonStoryRecap(lesson.languageId, lesson.id, lesson);
+  // Recuperação de sessão (24h max): nunca é substituída antes de o aluno escolher.
   const [resumeCandidate, setResumeCandidate] = useState<LessonSessionSnapshot | null>(null);
+  const [restarting, setRestarting] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const mistakesMade = Object.values(results.current).filter((correct) => !correct).length;
   const hearts = Math.max(0, 3 - mistakesMade);
 
   useEffect(() => {
     let cancelled = false;
+    setPhase('loading');
     setResumeCandidate(null);
     void loadLessonSession(lesson).then((snapshot) => {
-      if (!cancelled) setResumeCandidate(snapshot);
+      if (cancelled) return;
+      setResumeCandidate(snapshot);
+      startedAt.current = Date.now();
+      lessonStartedAt.current = Date.now();
+      setPhase(snapshot ? 'resume' : 'playing');
     });
     return () => { cancelled = true; };
   }, [lesson]);
 
-  // Foco na pergunta a cada exercício (leitores de ecrã acompanham a transição).
+  // Foco na pergunta também ao terminar a leitura assíncrona da sessão.
   useEffect(() => {
+    if (phase !== 'playing') return;
     headingRef.current?.focus({ preventScroll: true });
     setDictationMode(false);
-  }, [index]);
+  }, [index, phase]);
 
   const persistSession = (nextIndex: number) => {
     const snapshot: LessonSessionSnapshot = {
@@ -332,54 +340,15 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
     );
   }
 
-  if (phase === 'intro') {
+  if (phase === 'loading') {
+    return <div className="mx-auto max-w-2xl py-12 text-center"><p role="status" className="text-sm font-bold text-muted">A preparar a lição…</p><Link href="/learn" className="btn-ghost mt-5">Voltar ao percurso</Link></div>;
+  }
+
+  if (phase === 'resume' && resumeCandidate) {
     return (
-      <div className="mx-auto max-w-3xl">
-        <Link href="/learn" className="mb-5 inline-flex items-center gap-1 text-sm font-bold text-muted hover:text-ink"><ArrowLeft size={15} /> Percurso</Link>
-        <div className="card">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <Tag tone="sun">{levelLabel(lesson.languageId, lesson.level)} · {lesson.category}</Tag>
-              <h1 className="mt-3 text-3xl font-black tracking-tight">{lesson.title}</h1>
-              <p className="mt-1 text-sm text-muted">{lesson.subtitle}</p>
-            </div>
-            <Mascot className="h-24 w-24" mood="wink" scenario="02-inicio-aula" motion="greet" />
-          </div>
-          <div className="relative mt-6 overflow-hidden rounded-3xl border border-line">
-            <Image
-              src="/images/nori-lesson.jpg"
-              alt="Nori junto a um quadro, a explicar a lição com formas e setas desenhadas a giz"
-              width={1376}
-              height={768}
-              priority
-              className="h-32 w-full object-cover object-[50%_28%] sm:h-44"
-            />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-panel/55 via-panel/10 to-transparent" aria-hidden />
-          </div>
-          <div className="mt-6 rounded-3xl bg-cream p-5">
-            <p className="text-xs font-extrabold uppercase tracking-wider text-muted">Objetivo da lição</p>
-            <p className="mt-1 text-sm font-semibold leading-relaxed">{lesson.objective}</p>
-          </div>
-          <div className="mt-6 grid grid-cols-3 gap-2 text-center text-xs">
-            <div className="rounded-2xl border border-line p-3"><p className="font-black">{lesson.exercises.length}</p><p className="text-muted">exercícios</p></div>
-            <div className="rounded-2xl border border-line p-3"><p className="font-black">{lesson.minutes} min</p><p className="text-muted">duração estimada</p></div>
-            <div className="rounded-2xl border border-line p-3"><p className="font-black">{maxLessonXp()} XP</p><p className="text-muted">recompensa máxima</p></div>
-          </div>
-          <h2 className="mt-7 text-sm font-black">Vocabulário desta lição</h2>
-          <div className="mt-3 divide-y divide-line rounded-3xl border border-line">
-            {lesson.vocabulary.map((item) => (
-              <div key={item.term} className="flex items-center justify-between gap-3 px-4 py-3">
-                <div className="min-w-0">
-                  <p className="font-bold">{item.term} <span className="font-normal text-muted">— {item.translation}</span></p>
-                  <p className="mt-0.5 text-xs text-muted">{item.example || item.context}</p>
-                  {language.speech && item.example && <Pronunciation text={item.example} />}
-                </div>
-                {language.speech && <div className="flex flex-col items-end gap-1"><SpeakControl text={item.term} label={`Ouvir palavra ${item.term}`} compact />{item.example && <SpeakControl text={item.example} label={`Ouvir exemplo ${item.term}`} compact />}</div>}
-              </div>
-            ))}
-          </div>
-          {resumeCandidate && (
-            <div className="mt-6 rounded-3xl border border-sun-ink/25 bg-sun-soft p-4" role="status">
+      <div className="mx-auto max-w-lg pt-6">
+        <Link href="/learn" className="mb-5 inline-flex min-h-11 items-center text-sm font-bold text-muted hover:text-ink">← Voltar ao percurso</Link>
+            <div className="rounded-3xl border border-line bg-surface p-6" role="status">
               <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-sun-ink">Tens uma sessão por terminar</p>
               <p className="mt-1 text-sm leading-snug">
                 {Object.keys(resumeCandidate.results).length} {Object.keys(resumeCandidate.results).length === 1 ? 'resposta confirmada' : 'respostas confirmadas'} — próxima é o exercício{' '}
@@ -389,6 +358,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
                 <button
                   type="button"
                   className="btn-primary flex-1 !py-2.5 text-xs"
+                  disabled={restarting}
                   onClick={() => {
                     results.current = { ...resumeCandidate.results };
                     wrongAnswers.current = new Map(resumeCandidate.wrongAnswers.map((entry) => [entry.exerciseId, { prompt: entry.prompt, userAnswer: entry.userAnswer, correctAnswer: entry.correctAnswer, explanation: entry.explanation }]));
@@ -414,8 +384,10 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
                 <button
                   type="button"
                   className="btn-ghost flex-1 !py-2.5 text-xs"
-                  onClick={() => {
-                    void clearLessonSession(lesson.id);
+                  disabled={restarting}
+                  onClick={() => { void (async () => {
+                    setRestarting(true);
+                    await clearLessonSession(lesson.id);
                     setResumeCandidate(null);
                     startedAt.current = Date.now();
                     lessonStartedAt.current = Date.now();
@@ -426,32 +398,13 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
                     setIndex(0);
                     setPhase('playing');
                     resetExerciseState();
-                  }}
+                    setRestarting(false);
+                  })(); }}
                 >
-                  Recomeçar do zero
+                  {restarting ? 'A preparar…' : 'Recomeçar do zero'}
                 </button>
               </div>
             </div>
-          )}
-          {!resumeCandidate && (
-            <button
-              type="button"
-              className="btn-primary mt-7 w-full"
-              onClick={() => {
-                startedAt.current = Date.now();
-                lessonStartedAt.current = Date.now();
-                results.current = {};
-                pendingAttempts.current = [];
-                setAttemptWarning(null);
-                setIndex(0);
-                setPhase('playing');
-                resetExerciseState();
-              }}
-            >
-              Começar lição <ArrowRight size={16} />
-            </button>
-          )}
-        </div>
       </div>
     );
   }
@@ -523,6 +476,19 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
           </Link>
         </div>
 
+        {storyRecap && (
+          <section className="card mt-5 text-left" aria-labelledby="story-recap-title">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-brand-ink">Recorda a história</p>
+            <h2 id="story-recap-title" className="mt-1 text-lg font-black">{storyRecap.title}</h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted">{storyRecap.text}</p>
+            <ul className="mt-4 space-y-2">
+              {storyRecap.terms.map((term) => lesson.vocabulary.find((item) => item.term === term)).filter((item) => item !== undefined).map((item) => (
+                <li key={item.term} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-cream px-4 py-3 text-sm"><span className="font-extrabold">{item.term}</span><span className="text-muted">{item.translation}</span></li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <section className="card mt-5 text-left">
           <p className="text-xs font-extrabold uppercase tracking-wider text-muted">Revisão da sessão</p>
           <h2 className="mt-1 text-lg font-black">O que aconteceu aqui</h2>
@@ -578,18 +544,18 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
     );
   }
 
-  if (!exercise) return null;
+  if (!exercise) return isFinishing ? <p role="status" className="py-12 text-center text-sm font-bold text-muted">A guardar a lição…</p> : null;
 
   return (
     <div className="mx-auto max-w-2xl">
-      <div className="mb-5 flex items-center gap-4">
+      <div className="mb-7 flex items-center gap-3 sm:gap-4">
         <Link href="/learn" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface hover:bg-cream" aria-label="Sair da lição"><X size={17} /></Link>
         <div className="flex-1"><ProgressBar value={index} max={lesson.exercises.length} label="Progresso da lição" /></div>
-        <motion.div key={hearts} className="flex items-center gap-1 text-sm font-extrabold" aria-label={`${hearts} corações restantes`} initial={reduceMotion ? false : { scale: 1.45 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 15 }}>
+        <motion.div key={hearts} role="img" className="flex items-center gap-1 text-sm font-extrabold" aria-label={`${hearts} corações restantes`} initial={reduceMotion ? false : { scale: 1.45 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 15 }}>
           {[0, 1, 2].map((value) => <Heart key={value} size={18} className={value < hearts ? 'fill-danger text-danger' : 'text-line'} />)}
         </motion.div>
       </div>
-      <p className="mb-3 text-xs font-extrabold uppercase tracking-wider text-muted" aria-live="polite">Exercício {index + 1} de {lesson.exercises.length}</p>
+      <p className="mb-4 text-xs font-extrabold uppercase tracking-[0.14em] text-brand-ink" aria-live="polite">Exercício {index + 1} de {lesson.exercises.length}</p>
 
       <motion.div animate={cardControls}>
       <AnimatePresence mode="wait" initial={false}>
@@ -599,11 +565,18 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
         animate={{ opacity: 1, x: 0 }}
         exit={reduceMotion ? undefined : { opacity: 0, x: -26, transition: { duration: 0.18 } }}
         transition={{ duration: 0.26, ease: 'easeOut' }}
-        className="card relative"
+        className="relative bg-surface pb-4 pt-2 sm:pt-4"
       >
-        <div className="flex items-start gap-3">
-          <h1 ref={headingRef} tabIndex={-1} className="min-w-0 flex-1 text-xl font-black leading-snug outline-none">{exercise.type === 'listening' && dictationMode ? 'Ouve e escreve o que ouves.' : exercise.prompt}</h1>
-          <span aria-hidden="true" className="shrink-0"><Mascot scenario={EXERCISE_MASCOTS[exercise.type]} lively className="h-16 w-16" /></span>
+        <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-black leading-tight tracking-tight outline-none sm:text-3xl">{exercise.type === 'listening' && dictationMode ? 'Ouve e escreve o que ouves.' : exercise.prompt}</h1>
+        <div className="mt-5 flex items-center gap-3 sm:gap-5">
+          <span aria-hidden="true" className="relative shrink-0">
+            {story?.character === 'ana' || story?.character === 'sam' ? <Image src={story.character === 'ana' ? '/images/story/ana-ola.webp' : '/images/story/sam-ola.webp'} alt="" width={283} height={384} className="h-28 w-24 object-contain sm:h-36 sm:w-32" /> : <Mascot scenario={EXERCISE_MASCOTS[exercise.type]} lively className="h-24 w-24 sm:h-32 sm:w-32" />}
+            {story?.prop && <Image src={`/images/story/${story.prop}.webp`} alt="" width={64} height={64} className="absolute -bottom-1 -right-2 h-10 w-10 object-contain sm:h-12 sm:w-12" />}
+          </span>
+          <div className="min-w-0 flex-1 space-y-3">
+            {story && <div className="rounded-2xl border border-brand/20 bg-brand-soft px-4 py-3"><p className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-brand-ink">História · {story.title}</p><p className="mt-1 text-sm font-semibold leading-relaxed text-ink">{story.text}</p></div>}
+            {'question' in exercise && !(exercise.type === 'listening' && dictationMode) && <p className="rounded-2xl border-2 border-line bg-surface px-4 py-3 text-lg font-bold leading-snug">{exercise.question}</p>}
+          </div>
         </div>
 
         {exercise.type === 'listening' && !dictationMode && (localVoice === null ? <p role="status" className="mt-5 text-sm text-muted">A verificar as vozes locais…</p> : language.speech && localVoice ? (
@@ -625,14 +598,13 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
         {exercise.type === 'dialogue' && (
           <div className="mt-5 space-y-2 rounded-2xl bg-cream p-4">
             {exercise.lines.map((line, lineIndex) => (
-              <div key={lineIndex} className="flex items-center gap-2"><p className={`text-sm ${lineIndex === exercise.blankIndex && !feedback ? 'font-black text-sun-ink' : ''}`}>{lineIndex === exercise.blankIndex ? (feedback ? feedback.answer : '____') : line}</p>{language.speech && lineIndex !== exercise.blankIndex && <SpeakControl text={line} label={`Ouvir fala ${lineIndex + 1}`} compact />}</div>
+              <div key={lineIndex} className="flex items-center gap-2"><p className={`text-sm ${lineIndex === exercise.blankIndex && !feedback ? 'font-black text-sun-ink' : ''}`}>{lineIndex === exercise.blankIndex ? line.replace(/_{2,}/, feedback ? feedback.answer : '____') : line}</p>{language.speech && lineIndex !== exercise.blankIndex && <SpeakControl text={line} label={`Ouvir fala ${lineIndex + 1}`} compact />}</div>
             ))}
           </div>
         )}
 
         {exercise.type === 'listening' && !feedback && <button type="button" className="btn-ghost mt-3" aria-pressed={dictationMode} onClick={() => setDictationMode((value) => !value)}>{dictationMode ? 'Voltar à escolha múltipla' : 'Praticar como ditado'}</button>}
 
-        {'question' in exercise && !(exercise.type === 'listening' && dictationMode) && <p className="mt-5 text-lg font-bold">{exercise.question}</p>}
         {exercise.type === 'sentence' && <p className="mt-5 text-sm leading-relaxed">{exercise.hint}</p>}
         {exercise.translation && <p className="mt-2 text-xs text-muted">Dica: {exercise.translation}</p>}
 

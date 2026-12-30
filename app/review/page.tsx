@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowRight, CheckCircle2, GraduationCap, ListRestart, Play, X } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useApp } from '@/components/AppContext';
+import { PracticeNavigation } from '@/components/PracticeNavigation';
 import { Mascot } from '@/components/Mascot';
 import { SpeakControl } from '@/components/Speech';
 import { Confetti, popIn } from '@/components/effects';
@@ -271,6 +272,82 @@ export default function ReviewPage() {
         />
       )}
 
+      {phase === 'setup' && <PracticeNavigation current="/review" />}
+
+      {vocabulary.length === 0 ? (
+        <EmptyState
+          title="Ainda não há palavras para rever"
+          description="Conclui a primeira lição ou adiciona palavras manualmente. Elas entram na revisão no próprio dia."
+          href="/learn"
+          linkLabel="Ir para as lições"
+          illustration={{ src: '/images/nori-review.jpg', alt: 'Nori num canto de leitura, a segurar cartões de vocabulário no ar' }}
+        />
+      ) : phase === 'setup' ? (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+          <section className="card flex flex-col justify-between gap-6 overflow-hidden" aria-labelledby="review-hero-title">
+            <div>
+              <p className="eyebrow">Hoje no teu caderno</p>
+              <p className="mt-2 text-6xl font-black tracking-tight text-ink sm:text-7xl">{counts.eligible}</p>
+              <h1 id="review-hero-title" className="mt-2 text-xl font-black">
+                {counts.eligible === 1 ? 'palavra pede a tua atenção' : 'palavras pedem a tua atenção'}
+              </h1>
+              <p className="mt-2 max-w-md text-sm text-muted">
+                Novas, atrasadas ou com erros recentes entram primeiro. Dominadas há tempo ficam de fora enquanto houver elegíveis.
+              </p>
+              <dl className="mt-5 flex flex-wrap gap-3 text-xs">
+                <div className="rounded-2xl border border-line bg-cream px-4 py-2"><dt className="font-bold text-muted">Atrasadas</dt><dd className="text-lg font-black">{counts.due}</dd></div>
+                <div className="rounded-2xl border border-line bg-cream px-4 py-2"><dt className="font-bold text-muted">A consolidar</dt><dd className="text-lg font-black">{counts.consolidating}</dd></div>
+                <div className="rounded-2xl border border-line bg-cream px-4 py-2"><dt className="font-bold text-muted">Dominadas</dt><dd className="text-lg font-black">{counts.mastered}</dd></div>
+              </dl>
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Foco da sessão">
+                {(Object.keys(focusLabels) as Focus[]).map((id) => {
+                  const disabled = id === 'due' ? counts.due === 0 : id === 'new' ? counts.fresh === 0 : counts.eligible === 0;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => setFocus(id)}
+                      aria-pressed={focus === id}
+                      className={`rounded-full px-4 py-2 text-xs font-extrabold transition disabled:cursor-not-allowed disabled:opacity-40 ${focus === id ? 'bg-brand text-white' : 'border border-line bg-surface text-muted hover:text-ink'}`}
+                    >
+                      {focusLabels[id]}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Tamanho da sessão">
+                <span className="text-xs font-bold text-muted">Duração:</span>
+                {SESSION_SIZES.map((size) => (
+                  <button
+                    key={size}
+                    type="button"
+                    onClick={() => setSessionSize(size)}
+                    aria-pressed={sessionSize === size}
+                    className={`h-10 w-12 rounded-2xl text-sm font-black transition ${sessionSize === size ? 'bg-sun text-onsun shadow-sm' : 'border border-line bg-surface text-muted hover:text-ink'}`}
+                  >
+                    {size}
+                  </button>
+                ))}
+                <span className="text-xs text-muted">palavras</span>
+              </div>
+              <button type="button" onClick={() => start(focus)} disabled={counts.eligible === 0} className="btn-primary mt-4 w-full sm:w-auto">
+                Começar sessão <ArrowRight size={16} />
+              </button>
+            </div>
+          </section>
+          <aside className="card flex flex-col items-center justify-center gap-3 text-center">
+            <Mascot className="h-36 w-36" mood="wink" />
+            <p className="text-sm font-extrabold">Sessões curtas, várias vezes por semana</p>
+            <p className="max-w-[36ch] text-xs text-muted">
+              Acertos em diferentes dias consolidam a memória; um erro aumenta a prioridade da palavra; uma resposta sozinha nunca basta para a dar por dominada.
+            </p>
+          </aside>
+        </div>
+      ) : null}
+
       {phase === 'setup' && examStats.length > 0 && (
         <aside className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-surface p-4 shadow-card" aria-label="Resultados dos simulados">
           <div className="flex min-w-[240px] items-center gap-3">
@@ -300,80 +377,6 @@ export default function ReviewPage() {
           <Link href="/mistakes" className="btn-ghost !px-4 !py-2 text-xs">Praticar erros <ArrowRight size={13} /></Link>
         </aside>
       )}
-
-      {vocabulary.length === 0 ? (
-        <EmptyState
-          title="Ainda não há palavras para rever"
-          description="Conclui a primeira lição ou adiciona palavras manualmente. Elas entram na revisão no próprio dia."
-          href="/learn"
-          linkLabel="Ir para as lições"
-          illustration={{ src: '/images/nori-review.jpg', alt: 'Nori num canto de leitura, a segurar cartões de vocabulário no ar' }}
-        />
-      ) : phase === 'setup' ? (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <section className="card flex flex-col justify-between gap-6 overflow-hidden" aria-labelledby="review-hero-title">
-            <div>
-              <p className="eyebrow">Hoje no teu caderno</p>
-              <p className="mt-2 text-6xl font-black tracking-tight text-ink sm:text-7xl">{counts.eligible}</p>
-              <h1 id="review-hero-title" className="mt-2 text-xl font-black">
-                {counts.eligible === 1 ? 'palavra pede a tua atenção' : 'palavras pedem a tua atenção'}
-              </h1>
-              <p className="mt-2 max-w-md text-sm text-muted">
-                Novas, atrasadas ou com erros recentes entram primeiro. Dominadas há tempo ficam de fora enquanto houver elegíveis.
-              </p>
-              <dl className="mt-5 flex flex-wrap gap-3 text-xs">
-                <div className="rounded-2xl border border-line bg-cream px-4 py-2"><dt className="font-bold text-muted">Atrasadas</dt><dd className="text-lg font-black">{counts.due}</dd></div>
-                <div className="rounded-2xl border border-line bg-cream px-4 py-2"><dt className="font-bold text-muted">A consolidar</dt><dd className="text-lg font-black">{counts.consolidating}</dd></div>
-                <div className="rounded-2xl border border-line bg-cream px-4 py-2"><dt className="font-bold text-muted">Dominadas</dt><dd className="text-lg font-black">{counts.mastered}</dd></div>
-              </dl>
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Foco da sessão">
-                {(Object.keys(focusLabels) as Focus[]).map((id) => {
-                  const disabled = id === 'due' ? counts.due === 0 : id === 'new' ? counts.fresh === 0 : counts.eligible === 0;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      disabled={disabled}
-                      onClick={() => setFocus(id)}
-                      aria-pressed={focus === id}
-                      className={`rounded-full px-4 py-2 text-xs font-extrabold transition disabled:cursor-not-allowed disabled:opacity-40 ${focus === id ? 'bg-brand text-white' : 'border border-line bg-surface text-muted hover:text-ink'}`}
-                    >
-                      {focusLabels[id]}
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="mt-4 flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Tamanho da sessão">
-                <span className="text-xs font-bold text-muted">Duração:</span>
-                {SESSION_SIZES.map((size) => (
-                  <button
-                    key={size}
-                    type="button"
-                    onClick={() => setSessionSize(size)}
-                    aria-pressed={sessionSize === size}
-                    className={`h-10 w-12 rounded-2xl text-sm font-black transition ${sessionSize === size ? 'bg-sun text-onsun shadow-sm' : 'border border-line bg-surface text-muted hover:text-ink'}`}
-                  >
-                    {size}
-                  </button>
-                ))}
-                <span className="text-xs text-muted">palavras</span>
-              </div>
-              <button type="button" onClick={() => start(focus)} disabled={counts.eligible === 0} className="btn-primary mt-4 w-full sm:w-auto">
-                Começar sessão <ArrowRight size={16} />
-              </button>
-            </div>
-          </section>
-          <aside className="card flex flex-col items-center justify-center gap-3 text-center">
-            <Mascot className="h-36 w-36" mood="wink" />
-            <p className="text-sm font-extrabold">Sessões curtas, várias vezes por semana</p>
-            <p className="max-w-[36ch] text-xs text-muted">
-              Acertos em diferentes dias consolidam a memória; um erro aumenta a prioridade da palavra; uma resposta sozinha nunca basta para a dar por dominada.
-            </p>
-          </aside>
-        </div>
-      ) : null}
 
       {phase === 'setup' && vocabulary.length > 0 && pendingPreview.length > 0 && (
         <section className="mt-6" aria-labelledby="review-pending-title">
@@ -415,7 +418,7 @@ export default function ReviewPage() {
           {retryRound && (
             <p className="mt-3 rounded-2xl border border-sun bg-sun-soft px-4 py-2 text-xs font-bold text-ink">Estas palavras saíram erradas. Mais uma oportunidade — sem XP, só para consolidar.</p>
           )}
-          <motion.div key={current.key} initial={reduceMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: 'easeOut' }} className="card mt-3 min-h-[380px]">
+          <motion.div key={current.key} initial={reduceMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: 'easeOut' }} className="mt-4 min-h-[380px] rounded-3xl border border-line bg-surface px-5 py-6 sm:px-8 sm:py-8">
             <div className="flex items-center justify-between gap-2">
               <Tag tone={wordStatusTones[wordStatus(currentItem)]}>{wordStatusLabels[wordStatus(currentItem)]}</Tag>
               {current.type !== 'listening' && <SpeakControl text={currentItem.term} compact />}
@@ -438,7 +441,7 @@ export default function ReviewPage() {
                 {saveError && <p className="mt-4 rounded-2xl border border-danger/30 bg-danger-soft p-3 text-xs font-bold text-danger" role="alert">{saveError}</p>}
                 {(current.type === 'recognition' || current.type === 'listening') && (
                   <div className="mt-6">
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="group" aria-label="Opções de resposta">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" role="group" aria-label="Opções de resposta">
                       {current.options.map((option) => {
                         const isSelected = selected === option;
                         return (
@@ -448,7 +451,7 @@ export default function ReviewPage() {
                             disabled={busy}
                             onClick={() => setSelected(option)}
                             aria-pressed={isSelected}
-                            className={`rounded-2xl border px-4 py-3 text-sm font-bold transition hover:-translate-y-0.5 disabled:opacity-50 ${
+                            className={`min-h-14 rounded-2xl border-2 border-b-4 px-4 py-3 text-base font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50 ${
                               isSelected
                                 ? 'border-brand/60 bg-brand-soft text-brand-ink shadow-[0_0_0_3px_rgb(var(--color-brand)/0.18)]'
                                 : 'border-line bg-surface hover:border-sun hover:shadow'

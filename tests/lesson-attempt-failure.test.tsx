@@ -54,7 +54,6 @@ describe('attempt persistence failure during a lesson', () => {
   it('still completes the lesson and shows a non-blocking warning instead of a fake error', async () => {
     renderApp();
     await waitForReady();
-    fireEvent.click(await screen.findByRole('button', { name: /Começar lição/ }));
     await waitFor(() => expect(screen.getByText('Exercício 1 de 7')).toBeTruthy());
 
     for (let index = 0; index < lesson.exercises.length; index += 1) {

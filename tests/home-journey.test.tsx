@@ -20,6 +20,7 @@ describe('percurso completo no início', () => {
     lessons.forEach((lesson, index) => expect(nodes[index].textContent).toContain(lesson.title));
     for (const unit of buildJourney(lessons)) expect(screen.getAllByRole('heading', { name: unit.title }).length).toBeGreaterThan(0);
     expect(within(lists[0]).getByRole('link', { name: /lição atual/i }).getAttribute('href')).toBe(`/lesson/${lessons[0].id}`);
+    expect(screen.queryByRole('link', { name: /ir para o meu ponto no percurso/i })).toBeNull();
     expect(screen.queryAllByRole('link', { name: /bloqueada/i })).toHaveLength(0);
     expect(within(lists[lists.length - 1]).getAllByLabelText(/bloqueada/i).length).toBeGreaterThan(0);
   });
@@ -27,11 +28,17 @@ describe('percurso completo no início', () => {
     const done = lessons.slice(0, 5).map((lesson) => completion(lesson.id));
     render(<HomeJourney lessons={lessons} completions={done} currentId={lessons[5].id} />);
     expect(screen.getByText(/Unidade 1 · Parte 2/)).toBeTruthy();
-    expect(screen.getByRole('link', { name: /lição atual/i }).getAttribute('href')).toBe(`/lesson/${lessons[5].id}`);
+    const current = screen.getByRole('link', { name: /lição atual/i });
+    expect(current.getAttribute('href')).toBe(`/lesson/${lessons[5].id}`);
+    expect(current.getAttribute('aria-current')).toBe('step');
+    expect(screen.getByRole('link', { name: /ir para o meu ponto no percurso/i }).getAttribute('href')).toBe('#home-current-lesson');
+    expect(current.closest('li')?.id).toBe('home-current-lesson');
     expect(screen.getByRole('link', { name: /saudações e apresentações.*concluída/i })).toBeTruthy();
     cleanup();
     render(<HomeJourney lessons={lessons} completions={[{ ...completion(lessons[0].id), languageId: 'es' }]} currentId={lessons[0].id} />);
     expect(screen.getByRole('link', { name: /lição atual/i }).getAttribute('href')).toBe(`/lesson/${lessons[0].id}`);
+    const firstSection = screen.getAllByRole('region')[0];
+    expect(within(firstSection).getByText(/0 de \d+ lições concluídas nesta parte/)).toBeTruthy();
   });
   it('mostra somente o currículo real do idioma selecionado', () => {
     const spanish = lessonsFor('es');

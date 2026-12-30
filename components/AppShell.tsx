@@ -14,7 +14,6 @@ import {
   Home,
   MessageCircle,
   Route,
-  Settings,
   Sparkles,
   Trophy,
   Volume2,
@@ -32,6 +31,7 @@ import { WelcomeScreen } from './WelcomeScreen';
 import { PwaManager } from './pwa/PwaManager';
 import { useGoalStreak } from './useGoalStreak';
 import { DailyReminderManager } from './DailyReminder';
+import { MobileMoreMenu } from './MobileMoreMenu';
 
 const navigation = [
   { href: '/', label: 'Início', icon: Home },
@@ -42,7 +42,6 @@ const navigation = [
   { href: '/review', label: 'Revisão', icon: Sparkles },
   { href: '/exames', label: 'Simulados', icon: GraduationCap },
   { href: '/progress', label: 'Progresso', icon: BarChart3 },
-  { href: '/settings', label: 'Definições', icon: Settings },
 ];
 
 const bottomNavigation = [navigation[0], navigation[1], navigation[5], navigation[4], navigation[7]];
@@ -55,6 +54,7 @@ const routeTitles: Array<{ prefix: string; title: string }> = [
   { prefix: '/review', title: 'Revisão — Lumio' },
   { prefix: '/exames', title: 'Simulados — Lumio' },
   { prefix: '/progress', title: 'Progresso — Lumio' },
+  { prefix: '/profile', title: 'Perfil — Lumio' },
   { prefix: '/settings', title: 'Definições — Lumio' },
   { prefix: '/mistakes', title: 'Erros — Lumio' },
   { prefix: '/onboarding', title: 'Começar — Lumio' },
@@ -120,7 +120,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className={`min-h-screen${focusedLesson ? ' ' : ' lg:pl-64'}`}>
+    <div className={`min-h-screen${focusedLesson ? ' bg-surface' : ' lg:pl-64'}`}>
       <Splash />
       <PwaManager />
       <DailyReminderManager />
@@ -164,11 +164,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
-        <Link href="/settings" className="mb-3 flex items-center gap-3 rounded-3xl border border-line bg-cream p-3 transition hover:border-brand/40 hover:bg-brand-soft/50" aria-label="Editar o teu perfil">
+        <Link href="/profile" className="mb-3 flex items-center gap-3 rounded-3xl border border-line bg-cream p-3 transition hover:border-brand/40 hover:bg-brand-soft/50" aria-label="Abrir o teu perfil">
           <Avatar name={profile.displayName} size={40} className="h-10 w-10 shrink-0 text-sm" />
           <span className="min-w-0">
             <span className="block truncate text-sm font-extrabold leading-tight text-ink">{profile.displayName ?? 'O teu Lumio'}</span>
-            <span className="mt-0.5 block text-[11px] font-bold text-muted">Editar perfil e definições →</span>
+            <span className="mt-0.5 block text-[11px] font-bold text-muted">Ver perfil →</span>
           </span>
         </Link>
         <div className="rounded-3xl bg-cream p-4 text-xs text-muted">
@@ -178,7 +178,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
       )}
 
-      <header className="app-chrome app-chrome-header sticky top-0 z-20 flex items-center justify-between px-4 py-3 lg:hidden">
+      {!focusedLesson && <header className="app-chrome app-chrome-header sticky top-0 z-20 flex items-center justify-between px-4 py-3 lg:hidden">
         <Link href="/" className="flex items-center gap-2">
           <Mascot className="h-9 w-9" mood="wink" />
           <span className="text-lg font-black tracking-tight">Lumio</span>
@@ -194,13 +194,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </motion.span>
           <span className="pill bg-surface" title={`Liga ${league.name}`}>{league.emblem}</span>
           <span className="pill bg-sun"><Trophy size={13} /> {xp} XP</span>
-          <Link href="/settings" className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface transition hover:border-brand/40" aria-label="Perfil e definições">
+          <Link href="/profile" className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-line bg-surface transition hover:border-brand/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" aria-label="Abrir o teu perfil">
             <Avatar name={profile.displayName} size={28} className="h-7 w-7 text-[10px]" />
           </Link>
         </div>
-      </header>
+      </header>}
       {!focusedLesson && (
-      <div className="flex items-center gap-3 border-b border-line bg-surface px-4 py-2 lg:hidden">
+      <div className="relative z-20 flex items-center gap-3 border-b border-line bg-surface px-4 py-2 lg:hidden">
         <span className="text-[11px] font-extrabold uppercase tracking-wider text-muted">A aprender</span>
         <select
           className="min-w-0 flex-1 rounded-xl border border-line bg-cream px-3 py-1.5 text-sm font-extrabold"
@@ -210,6 +210,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           {languages.map((item) => <option key={item.id} value={item.id}>{item.emblem} {item.label}</option>)}
         </select>
+        <MobileMoreMenu pathname={pathname} />
       </div>
       )}
 

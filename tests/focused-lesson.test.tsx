@@ -54,6 +54,7 @@ describe('AppShell — modo focado de lição', () => {
     expect(screen.queryByRole('navigation', { name: /navegação inferior/i })).toBeNull();
     expect(screen.queryByRole('complementary', { name: /barra lateral/i })).toBeNull();
     expect(screen.queryByRole('combobox', { name: /língua de aprendizagem/i })).toBeNull();
+    expect(screen.queryByRole('banner')).toBeNull();
     // Skip-link e landmark principal continuam disponíveis.
     expect(screen.getByRole('link', { name: /saltar para o conteúdo/i })).toBeTruthy();
     expect(screen.getByRole('main').id).toBe('conteudo-principal');

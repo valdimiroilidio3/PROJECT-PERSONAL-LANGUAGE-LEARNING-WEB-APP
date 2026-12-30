@@ -20,12 +20,11 @@ describe('lição com os novos exercícios', () => {
   it('mostra feedback acessível, aceita quase certo e mantém o XP real', async () => {
     await replaceAll({ profile: { ...defaultProfile, onboarded: true }, completions: [], attempts: [], vocabulary: [], sessions: [] });
     render(<AppProvider><Probe /></AppProvider>);
-    fireEvent.click(await screen.findByRole('button', { name: /Começar lição/ }));
     await screen.findByRole('button', { name: 'Nuvem com chuva' });
     click('Nuvem com chuva'); click('Verificar resposta');
     expect((await screen.findByText(/Resposta correta:/)).textContent).toContain('Sol num céu azul');
     expect(document.querySelector('.nori-reaction-encourage')).toBeTruthy();
-    expect(screen.getByText('Sol num céu azul')).toBeTruthy();
+    expect(screen.getAllByText('Sol num céu azul').length).toBeGreaterThan(0);
     click('Tentar novamente');
     click('Sol num céu azul'); click('Verificar resposta');
     expect(await screen.findByText('“Sunny” significa solarengo.')).toBeTruthy();

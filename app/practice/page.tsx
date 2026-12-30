@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, CheckCircle2, Eye, Lightbulb, RotateCcw, Trophy, X } from 'lucide-react';
 import { useApp } from '@/components/AppContext';
+import { PracticeNavigation } from '@/components/PracticeNavigation';
 import { SpeechInput, SpeakControl } from '@/components/Speech';
 import { Confetti, CountUp, FadeUp, popIn, Stagger, StaggerItem } from '@/components/effects';
 import { PageHeader, ProgressBar, Tag } from '@/components/ui';
@@ -109,6 +110,7 @@ export default function PracticePage() {
           title={`Praticar ${language.label.toLowerCase()}`}
           description="Escolhe uma situação da vida real, escreve ou diz a tua resposta e compara com um modelo natural."
         />
+        <PracticeNavigation current="/practice" />
         <FadeUp className="relative mb-6 overflow-hidden rounded-4xl border border-line shadow-card">
           <Image
             src="/images/nori-practice.jpg"

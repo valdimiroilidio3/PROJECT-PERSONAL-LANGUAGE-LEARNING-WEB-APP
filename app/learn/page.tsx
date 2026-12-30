@@ -13,6 +13,7 @@ import { JourneyPath } from '@/components/JourneyPath';
 import { SmartLearningStrip } from '@/components/SmartLearningStrip';
 import { deriveAchievements, deriveAnalytics, recommendLesson } from '@/lib/analytics';
 import { lessonsFor } from '@/lib/content';
+import { packCompletions } from '@/lib/lesson-progress';
 import { maxLessonXp } from '@/lib/scoring';
 import type { LessonLevel } from '@/lib/types';
 
@@ -57,12 +58,10 @@ export default function LearnPage() {
       /* armazenamento indisponível — percurso funciona na mesma */
     }
   }, []);
-  const recommended = recommendLesson(profile, lessons, completions);
+  const currentPackCompletions = useMemo(() => packCompletions(completions, lessons), [completions, lessons]);
+  const recommended = recommendLesson(profile, lessons, currentPackCompletions);
   // Count only completions inside the current pack (other packs must not inflate the bar).
-  const doneInPack = useMemo(() => {
-    const ids = new Set(lessons.map((lesson) => lesson.id));
-    return new Set(completions.map((item) => item.lessonId).filter((id) => ids.has(id))).size;
-  }, [lessons, completions]);
+  const doneInPack = useMemo(() => new Set(currentPackCompletions.map((item) => item.lessonId)).size, [currentPackCompletions]);
   const percent = lessons.length > 0 ? Math.min(100, Math.round((doneInPack / lessons.length) * 100)) : 0;
   const analytics = useMemo(() => ({ ...deriveAnalytics(completions, attempts, vocabulary), streak: daily.streak, personalBestStreak: daily.best }), [completions, attempts, vocabulary, daily.streak, daily.best]);
   const goalPercent = Math.min(100, Math.floor(daily.todayMs / (daily.goalMinutes * 60_000) * 100));
@@ -121,24 +120,6 @@ export default function LearnPage() {
         }
       />
 
-      <SmartLearningStrip />
-
-      <FadeUp className="relative mb-7 overflow-hidden rounded-4xl border border-line shadow-card">
-        <Image
-          src="/images/nori-learn.jpg"
-          alt="Nori com uma mochila e um livro na mão, a apontar para o caminho em direção à escola"
-          width={1376}
-          height={768}
-          priority
-          className="h-36 w-full object-cover object-[50%_45%] sm:h-48"
-        />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-panel/75 via-panel/25 to-transparent" aria-hidden />
-        <div className="pointer-events-none absolute inset-0 flex flex-col justify-center p-5 sm:p-7">
-          <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-sun">O caminho é feito a caminhar</p>
-          <p className="mt-1 max-w-[250px] text-lg font-black leading-snug text-white sm:max-w-xs sm:text-2xl">Uma lição de cada vez — a próxima desbloqueia-se sozinha.</p>
-        </div>
-      </FadeUp>
-
       <div className="card mb-7 flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-xs font-extrabold uppercase tracking-wider text-muted">Progresso do percurso</p>
@@ -169,6 +150,36 @@ export default function LearnPage() {
         ))}
       </div>
 
+      {/* Continuous learning journey: units → parts → lesson nodes, driven by real completion data. */}
+      <JourneyPath
+        lessons={lessons}
+        visibleLevel={filter}
+        completions={completions}
+        currentId={currentPackCompletions.some((item) => item.lessonId === recommended.id) ? null : recommended.id}
+        onRevealCurrent={() => setFilter('all')}
+        celebrateId={celebrateId}
+        celebrateUnitId={celebrateUnitId}
+      />
+
+      <div className="mt-9">
+      <SmartLearningStrip />
+
+      <FadeUp className="relative mb-7 overflow-hidden rounded-4xl border border-line shadow-card">
+        <Image
+          src="/images/nori-learn.jpg"
+          alt="Nori com uma mochila e um livro na mão, a apontar para o caminho em direção à escola"
+          width={1376}
+          height={768}
+          priority
+          className="h-36 w-full object-cover object-[50%_45%] sm:h-48"
+        />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-panel/75 via-panel/25 to-transparent" aria-hidden />
+        <div className="pointer-events-none absolute inset-0 flex flex-col justify-center p-5 sm:p-7">
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-sun">O caminho é feito a caminhar</p>
+          <p className="mt-1 max-w-[250px] text-lg font-black leading-snug text-white sm:max-w-xs sm:text-2xl">Uma lição de cada vez — a próxima desbloqueia-se sozinha.</p>
+        </div>
+      </FadeUp>
+
       {/* Lumi: orientação curta e contextual (nunca reporta um estado que não aconteceu). */}
       <div className="card mb-4 flex items-center gap-3 !py-3">
         <Mascot className="h-14 w-14 shrink-0" mood={doneInPack >= lessons.length ? 'celebrate' : 'wink'} />
@@ -198,16 +209,7 @@ export default function LearnPage() {
         </div>
       )}
 
-      {/* Continuous learning journey: units → parts → lesson nodes, driven by real completion data. */}
-      <JourneyPath
-        lessons={lessons}
-        visibleLevel={filter}
-        completions={completions}
-        currentId={completions.some((item) => item.lessonId === recommended.id) ? null : recommended.id}
-        onRevealCurrent={() => setFilter('all')}
-        celebrateId={celebrateId}
-        celebrateUnitId={celebrateUnitId}
-      />
+      </div>
 
       <section className="mt-9">
         <SectionTitle title="Como funciona" />

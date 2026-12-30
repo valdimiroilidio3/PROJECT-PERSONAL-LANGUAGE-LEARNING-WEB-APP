@@ -108,7 +108,6 @@ describe('Exercícios — microinterações com guarda de submissão', () => {
   it('dois toques rápidos na mesma opção não registam duas tentativas', async () => {
     renderApp();
     await waitForReady();
-    fireEvent.click(screen.getByRole('button', { name: /Começar lição/i }));
     const option = await screen.findByRole('button', { name: 'Good morning' });
     fireEvent.click(option);
     fireEvent.click(option); // segundo toque síncrono — reseleciona, não submete nada

@@ -16,11 +16,12 @@ import {
 import { useApp } from '@/components/AppContext';
 import { Confetti, CountUp } from '@/components/effects';
 import { EmptyState, PageHeader, ProgressBar, Tag } from '@/components/ui';
-import { buildExamAttempts, examsFor, parseExamScore, scoreExam, type ExamQuestion, type ExamScore, type ExamSection } from '@/lib/exams';
+import { buildExamAttempts, examsFor, parseExamScore, scoreExam, type ExamScore, type ExamSection, type SampleExam } from '@/lib/exams';
 import { cancelSpeech } from '@/lib/speech';
 import { SpeakControl } from '@/components/Speech';
 import { useLocalVoice } from '@/components/useLocalVoice';
 import { seededShuffle } from '@/lib/shuffle';
+import { getLanguage } from '@/lib/languages';
 
 const SECTION_LABELS: Record<ExamSection, string> = {
   reading: 'A · Leitura',
@@ -40,17 +41,22 @@ export default function ExamesPage() {
   // Ao sair: pára qualquer fala em curso.
   useEffect(() => () => cancelSpeech(), []);
   const { profile, language, attempts, recordAttempt } = useApp();
-  const localVoice = useLocalVoice(language.locale, language.speech);
   const exams = useMemo(() => examsFor(profile.targetLanguage), [profile.targetLanguage]);
   const [selectedLevel, setSelectedLevel] = useState<'A1' | 'A2'>('A1');
-  const exam = exams.find((item) => item.level === selectedLevel) ?? exams[0];
   const [phase, setPhase] = useState<'intro' | 'running' | 'done'>('intro');
+  const [activeExam, setActiveExam] = useState<SampleExam | null>(null);
+  const exam = phase === 'intro' ? (exams.find((item) => item.level === selectedLevel) ?? exams[0]) : activeExam;
+  const examLanguage = getLanguage(exam?.languageId ?? profile.targetLanguage);
+  const localVoice = useLocalVoice(examLanguage.locale, examLanguage.speech);
+  const [questionIndex, setQuestionIndex] = useState(0);
+  const [confirmation, setConfirmation] = useState<'submit' | 'abandon' | null>(null);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [remaining, setRemaining] = useState(0);
   const [score, setScore] = useState<ExamScore | null>(null);
   const startedAt = useRef(Date.now());
   const submittedRef = useRef(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const confirmationRef = useRef<HTMLDivElement>(null);
 
 
   const best = useMemo(() => {
@@ -67,13 +73,14 @@ export default function ExamesPage() {
   const submit = useCallback(async () => {
     if (!exam || submittedRef.current) return;
     submittedRef.current = true;
+    cancelSpeech();
     const result = scoreExam(exam, answers);
     setScore(result);
     setPhase('done');
     const durationMs = Date.now() - startedAt.current;
     try {
       // Minutos contam UMA vez (tentativa -complete) e o XP vive apenas nela.
-      await Promise.all(buildExamAttempts(exam, answers, result, durationMs).map((attempt) => recordAttempt(attempt)));
+      await Promise.all(buildExamAttempts(exam, answers, result, durationMs).map((attempt) => recordAttempt({ ...attempt, languageId: exam.languageId })));
     } catch {
       // O aviso global de persistência já informa o utilizador; os resultados ficam apenas em memória.
     }
@@ -91,10 +98,17 @@ export default function ExamesPage() {
 
   useEffect(() => {
     if (phase === 'running') headingRef.current?.focus();
-  }, [phase]);
+  }, [phase, questionIndex]);
+
+  useEffect(() => {
+    if (confirmation) confirmationRef.current?.focus();
+  }, [confirmation]);
 
   const start = () => {
     if (!exam) return;
+    setActiveExam(exam);
+    setQuestionIndex(0);
+    setConfirmation(null);
     setAnswers({});
     setScore(null);
     submittedRef.current = false;
@@ -227,79 +241,67 @@ export default function ExamesPage() {
   }
 
   /* ------------------------------ Em curso ------------------------------ */
-  const passage = (question: ExamQuestion) => question.passage;
-  let previousPassage: string | undefined;
+  // Mantém a ordem por secção do simulado original. A passagem é repetida em
+  // cada pergunta que a usa, para continuar disponível ao navegar para trás.
+  const orderedQuestions = SECTION_ORDER.flatMap((section) => exam.questions.filter((item) => item.section === section));
+  const question = orderedQuestions[questionIndex];
+  if (!question) return null;
+  const unanswered = exam.questions.length - answeredCount;
+  const move = (next: number) => {
+    cancelSpeech();
+    setConfirmation(null);
+    setQuestionIndex(Math.max(0, Math.min(orderedQuestions.length - 1, next)));
+  };
+
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="sticky top-[52px] z-10 -mx-4 mb-4 border-b border-line bg-cream/95 px-4 py-2 backdrop-blur lg:top-0 lg:-mx-8 lg:px-8">
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2">
-          <button type="button" onClick={() => setPhase('intro')} className="inline-flex items-center gap-1 text-xs font-bold text-muted hover:text-ink"><ArrowLeft size={14} /> Abandonar</button>
-          <p className="flex items-center gap-2 text-xs font-extrabold text-muted"><Clock3 size={14} /> <span role="timer" aria-label="Tempo restante" className={remaining <= 60 ? 'text-danger' : 'text-ink'}>{formatClock(remaining)}</span></p>
-          <p className="text-xs font-extrabold text-muted">{answeredCount}/{exam.questions.length} respondidas</p>
-          <button type="button" onClick={() => void submit()} className="btn-primary !px-4 !py-2 text-xs">Entregar <CheckCircle2 size={13} /></button>
+    <div className="mx-auto max-w-2xl">
+      <div className="mb-7 rounded-3xl border border-line bg-surface p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button type="button" onClick={() => setConfirmation('abandon')} className="inline-flex min-h-11 items-center gap-1 rounded-xl px-2 text-sm font-bold text-muted hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"><ArrowLeft size={16} /> Abandonar</button>
+          <p className="flex items-center gap-2 text-sm font-extrabold text-muted"><Clock3 size={16} aria-hidden /> <span role="timer" aria-label="Tempo restante" className={remaining <= 60 ? 'text-danger' : 'text-ink'}>{formatClock(remaining)}</span></p>
+          <button type="button" onClick={() => setConfirmation('submit')} className="btn-ghost !px-4 !py-2 text-xs">Entregar</button>
         </div>
-        <div className="mx-auto mt-2 max-w-3xl"><ProgressBar value={answeredCount} max={exam.questions.length} label="Questões respondidas" /></div>
+        <div className="mt-3"><ProgressBar value={answeredCount} max={exam.questions.length} label="Questões respondidas" /></div>
+        <p className="mt-2 text-xs font-bold text-muted" aria-live="polite">{answeredCount} de {exam.questions.length} respondidas</p>
       </div>
 
-      <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-black outline-none">{exam.title}</h1>
-      <p className="mt-1 text-xs text-muted">Sem dicionário nem tradução durante a prova. Lê com atenção — cada resposta vale 1 ponto.</p>
+      {confirmation && (
+        <div ref={confirmationRef} tabIndex={-1} className="mb-5 rounded-2xl border border-sun bg-sun-soft p-4 text-sm outline-none" role="alert">
+          <p className="font-black">{confirmation === 'abandon' ? 'Abandonar o simulado?' : 'Entregar o simulado?'}</p>
+          <p className="mt-1 leading-relaxed">{confirmation === 'abandon' ? 'As respostas desta tentativa serão perdidas. O tempo continua a contar enquanto decides.' : unanswered > 0 ? `Ainda tens ${unanswered} ${unanswered === 1 ? 'questão sem resposta' : 'questões sem resposta'}. Podes voltar atrás ou entregar assim.` : 'Respondeste a todas as questões. Confirma para ver o resultado.'}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" className="btn-ghost !py-2" onClick={() => setConfirmation(null)}>Continuar simulado</button>
+            {confirmation === 'abandon' ? <button type="button" className="btn-primary !py-2" onClick={() => { cancelSpeech(); setConfirmation(null); setPhase('intro'); }}>Confirmar abandono</button> : <button type="button" className="btn-primary !py-2" onClick={() => void submit()}>Confirmar entrega</button>}
+          </div>
+        </div>
+      )}
 
-      {SECTION_ORDER.map((section) => {
-        const questions = exam.questions.filter((question) => question.section === section);
-        return (
-          <section key={section} className="mt-6" aria-labelledby={`secao-${section}`}>
-            <h2 id={`secao-${section}`} className="text-xs font-extrabold uppercase tracking-[0.16em] text-muted">{SECTION_LABELS[section]}</h2>
-            <div className="mt-3 space-y-4">
-              {questions.map((question) => {
-                const questionPassage = passage(question);
-                const showPassage = questionPassage && questionPassage !== previousPassage;
-                if (questionPassage) previousPassage = questionPassage;
-                return (
-                  <fieldset key={question.id} className="card">
-                    <legend className="mb-1 w-full text-sm font-extrabold">{question.question}</legend>
-                    {showPassage && (
-                      <blockquote className="mb-4 whitespace-pre-line rounded-2xl bg-cream p-4 text-sm italic leading-relaxed text-ink/90">{questionPassage}</blockquote>
-                    )}
-                    {question.audioText && (
-                      <div className="mb-4">
-                        {localVoice === null ? <p role="status" className="text-xs text-muted">A verificar as vozes locais…</p> : localVoice ? <SpeakControl text={question.audioText} label="Ouvir o áudio da questão" /> : <p className="mt-2 text-xs leading-relaxed text-muted">Não há voz local disponível para esta língua — esta questão só pode ser adivinhada ou deixada em branco.</p>}
-                      </div>
-                    )}
-                    <div className="mt-3 grid gap-2">
-                      {/* Ordem determinística por questão (anti-enviesamento de posição); a resposta guardada continua a ser o índice ORIGINAL. */}
-                      {seededShuffle(
-                        question.options.map((_, index) => index),
-                        question.id,
-                      ).map((originalIndex) => {
-                        const option = question.options[originalIndex];
-                        return (
-                        <label
-                          key={originalIndex}
-                          className={`flex cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-bold transition ${answers[question.id] === originalIndex ? 'border-brand/50 bg-brand-soft' : 'border-line hover:border-ink/30'}`}
-                        >
-                          <input
-                            type="radio"
-                            name={question.id}
-                            value={originalIndex}
-                            checked={answers[question.id] === originalIndex}
-                            onChange={() => setAnswers((previous) => ({ ...previous, [question.id]: originalIndex }))}
-                            className="h-4 w-4 accent-ink"
-                          />
-                          {option}
-                        </label>
-                        );
-                      })}
-                    </div>
-                  </fieldset>
-                );
-              })}
-            </div>
-          </section>
-        );
-      })}
-
-      <button type="button" onClick={() => void submit()} className="btn-primary mt-6 w-full">Entregar simulado <CheckCircle2 size={16} /></button>
-      <p className="mt-3 text-center text-[11px] text-muted">Ao entregar, cada resposta conta como uma tentativa no teu progresso. Nada é publicado fora deste browser.</p>
+      <div className="rounded-3xl border border-line bg-surface px-5 py-6 sm:px-8 sm:py-8">
+        <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-brand-ink">{SECTION_LABELS[question.section]} · Questão {questionIndex + 1} de {orderedQuestions.length}</p>
+        <h1 ref={headingRef} tabIndex={-1} className="mt-4 text-2xl font-black leading-tight tracking-tight outline-none sm:text-3xl">{question.question}</h1>
+        {question.passage && <blockquote className="mt-5 whitespace-pre-line rounded-2xl bg-cream p-4 text-sm leading-relaxed text-ink">{question.passage}</blockquote>}
+        {question.audioText && (
+          <div className="mt-5">
+            {localVoice === null ? <p role="status" className="text-xs text-muted">A verificar as vozes locais…</p> : localVoice ? <SpeakControl text={question.audioText} label="Ouvir o áudio da questão" /> : <p className="text-xs leading-relaxed text-muted">Não há voz local disponível para esta língua — esta questão só pode ser adivinhada ou deixada em branco.</p>}
+          </div>
+        )}
+        <fieldset className="mt-6">
+          <legend className="mb-3 text-xs font-extrabold uppercase tracking-wide text-muted">Escolhe uma resposta</legend>
+          <div className="space-y-3">
+            {seededShuffle(question.options.map((_, index) => index), question.id).map((originalIndex) => (
+              <label key={originalIndex} className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border-2 border-b-4 px-4 py-3 text-base font-bold transition focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand ${answers[question.id] === originalIndex ? 'border-brand bg-brand-soft text-brand-ink' : 'border-line bg-surface hover:border-brand/40'}`}>
+                <input type="radio" name={question.id} value={originalIndex} checked={answers[question.id] === originalIndex} onChange={() => setAnswers((previous) => ({ ...previous, [question.id]: originalIndex }))} className="h-5 w-5 shrink-0 accent-brand" />
+                {question.options[originalIndex]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </div>
+      <div className="mt-5 flex gap-3">
+        <button type="button" onClick={() => move(questionIndex - 1)} disabled={questionIndex === 0} className="btn-ghost min-h-12 flex-1">Anterior</button>
+        {questionIndex < orderedQuestions.length - 1 ? <button type="button" onClick={() => move(questionIndex + 1)} className="btn-primary min-h-12 flex-1">Seguinte <ArrowRight size={16} aria-hidden /></button> : <button type="button" onClick={() => setConfirmation('submit')} className="btn-primary min-h-12 flex-1">Entregar <CheckCircle2 size={16} aria-hidden /></button>}
+      </div>
+      <p className="mt-3 text-center text-xs leading-relaxed text-muted">Podes deixar questões em branco e voltar atrás antes de entregar. O tempo continua a contar.</p>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useEffect, type ReactNode } from 'react';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import axe from 'axe-core';
@@ -11,6 +11,10 @@ import LearnPage from '../app/learn/page';
 import ReviewPage from '../app/review/page';
 import TutorPage from '../app/tutor/page';
 import SettingsPage from '../app/settings/page';
+import ProfilePage from '../app/profile/page';
+import VocabularyPage from '../app/vocabulary/page';
+import ProgressPage from '../app/progress/page';
+import ExamesPage from '../app/exames/page';
 import OnboardingPage from '../app/onboarding/page';
 import { LessonPlayer } from '../components/LessonPlayer';
 import MistakesPage from '../app/mistakes/page';
@@ -145,10 +149,43 @@ describe('acessibilidade automática (axe-core)', () => {
     await expectNoViolations(container);
   }, 20_000);
 
+  it('vocabulário não tem violações axe', async () => {
+    currentPath = '/vocabulary';
+    const { container } = renderAudited(<VocabularyPage />);
+    await waitForReady();
+    await expectNoViolations(container);
+  }, 20_000);
+
+  it('progresso não tem violações axe', async () => {
+    currentPath = '/progress';
+    const { container } = renderAudited(<ProgressPage />);
+    await waitForReady();
+    await expectNoViolations(container);
+  }, 20_000);
+
+  it('questão e confirmação do simulado não têm violações axe', async () => {
+    currentPath = '/exames';
+    const { container } = renderAudited(<ExamesPage />);
+    await waitForReady();
+    fireEvent.click(screen.getByRole('button', { name: /começar simulado/i }));
+    await expectNoViolations(container);
+    fireEvent.click(screen.getByRole('button', { name: 'Entregar' }));
+    await expectNoViolations(container);
+  }, 20_000);
+
+  it('perfil não tem violações axe', async () => {
+    currentPath = '/profile';
+    const { container } = renderAudited(<ProfilePage />);
+    await waitForReady();
+    await expectNoViolations(container);
+  }, 20_000);
+
   it('definições não tem violações axe', async () => {
     currentPath = '/settings';
     const { container } = renderAudited(<SettingsPage />);
     await waitForReady();
+    await expectNoViolations(container);
+    container.querySelectorAll<HTMLDetailsElement>('details.group').forEach((detail) => { detail.open = true; });
     await expectNoViolations(container);
   }, 20_000);
 
@@ -174,11 +211,12 @@ describe('acessibilidade automática (axe-core)', () => {
     await expectNoViolations(container);
   }, 20_000);
 
-  it('reprodutor de lição (intro) não tem violações axe', async () => {
+  it('pergunta da lição não tem violações axe', async () => {
     currentPath = '/lesson/greetings';
     const lesson = getLesson('greetings') as Lesson;
     const { container } = renderAudited(<LessonPlayer lesson={lesson} />);
     await waitForReady();
+    await screen.findByText('Exercício 1 de 7');
     await expectNoViolations(container);
   }, 20_000);
 });

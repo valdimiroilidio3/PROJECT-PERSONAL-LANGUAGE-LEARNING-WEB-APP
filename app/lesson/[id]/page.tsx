@@ -41,7 +41,7 @@ export default function LessonPage() {
   return (
     <>
       <Link href="/learn" className="sr-only">Voltar ao percurso</Link>
-      <LessonPlayer lesson={lesson} />
+      <LessonPlayer key={`${profile.targetLanguage}:${lesson.id}`} lesson={lesson} />
     </>
   );
 }

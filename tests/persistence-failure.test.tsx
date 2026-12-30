@@ -69,7 +69,6 @@ describe('persistence failure', () => {
   it('shows a blocking error with retry instead of a fake success summary', async () => {
     renderApp();
     await waitForReady();
-    fireEvent.click(await screen.findByRole('button', { name: /Começar lição/ }));
     await waitFor(() => expect(screen.getByText('Exercício 1 de 7')).toBeTruthy());
 
     for (let index = 0; index < lesson.exercises.length; index += 1) {
