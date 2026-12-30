@@ -26,8 +26,9 @@ describe('splash do Lumio English', () => {
     render(<Splash />);
     const splash = screen.getByRole('status', { name: 'Lumio English — a abrir' });
     expect(splash).toBeTruthy();
-    const icon = splash.querySelector('img[src="/icon.svg"]');
+    const icon = splash.querySelector('img[src="/images/nori-transparent.svg"]');
     expect(icon).toBeTruthy();
+    expect(splash.style.backgroundImage).toContain('/images/splash-atmosphere.jpg');
     expect(screen.getByText('Um passo de cada vez')).toBeTruthy();
     expect(screen.getByText('A preparar o teu espaço')).toBeTruthy();
     expect(splash.className).toContain('fixed inset-0');

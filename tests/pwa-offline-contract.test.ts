@@ -49,6 +49,12 @@ describe('PWA offline — contrato estático', () => {
     }
   });
 
+  it('tenta guardar os recursos da abertura como opcionais', () => {
+    expect(classifier.OPTIONAL_PRECACHE_URLS).toContain('/images/splash-atmosphere.jpg');
+    expect(classifier.OPTIONAL_PRECACHE_URLS).toContain('/images/nori-transparent.svg');
+    expect(readPublic('images/nori-transparent.svg')).not.toContain('<rect width="512" height="512"');
+  });
+
   it('as portas de entrada (/welcome e /entrar) estão no pré-cache obrigatório', () => {
     expect(classifier.MANDATORY_PRECACHE_URLS).toContain('/welcome');
     expect(classifier.MANDATORY_PRECACHE_URLS).toContain('/entrar');

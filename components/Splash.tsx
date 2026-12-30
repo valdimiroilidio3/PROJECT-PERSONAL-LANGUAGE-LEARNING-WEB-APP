@@ -8,8 +8,7 @@ import { useResolvedReduceMotion as useReducedMotion } from '@/lib/theme';
 /**
  * Ecrã de abertura do Lumio English — 100% local, sem rede.
  *
- * - Fundo escuro da identidade Lumio (violeta ambiente subtil) com o ícone
- *   oficial (/icon.svg) — nunca um desenho aproximado.
+ * - Fundo local com alternativa em gradiente e Nori oficial em fundo transparente.
  * - Fecha quando a aplicação está pronta (IndexedDB lido e UI preparada) e
  *   passou um mínimo breve de apresentação — nunca por temporizador fixo que
  *   atrase a app. Teto de segurança de 6s: se a leitura local falhar ou
@@ -51,7 +50,10 @@ export function Splash() {
       aria-label="Lumio English — a abrir"
       className="fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] text-white"
       style={{
-        background: 'radial-gradient(ellipse at 50% 40%, #39275b 0%, #211b2c 44%, #16141d 100%)',
+        backgroundColor: '#16141d',
+        backgroundImage: 'linear-gradient(180deg, rgba(22,20,29,0.25), rgba(22,20,29,0.55)), url(/images/splash-atmosphere.jpg), radial-gradient(ellipse at 50% 40%, #39275b 0%, #211b2c 44%, #16141d 100%)',
+        backgroundPosition: 'center',
+        backgroundSize: 'cover',
       }}
     >
       {/* Cenário local e decorativo: a animação termina mesmo que o carregamento demore. */}
@@ -71,15 +73,15 @@ export function Splash() {
         transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 210, damping: 21 }}
         className="relative flex flex-col items-center text-center"
       >
-        <div className="splash-icon-wrap relative rounded-[2.2rem] border border-white/20 bg-white/10 p-2 shadow-[0_24px_90px_rgba(0,0,0,0.4)]">
+        <div className="splash-icon-wrap relative">
           {/* eslint-disable-next-line @next/next/no-img-element -- ícone local pré-cache, sem optimizer */}
           <img
-            src="/icon.svg"
+            src="/images/nori-transparent.svg"
             alt=""
             aria-hidden
             width={168}
             height={168}
-            className="h-[clamp(104px,27vmin,168px)] w-auto rounded-[1.7rem]"
+            className="h-[clamp(130px,35vmin,210px)] w-auto drop-shadow-[0_18px_25px_rgba(0,0,0,0.3)]"
           />
           <span aria-hidden="true" className="splash-icon-spark absolute -right-3 -top-4 text-3xl text-[#ffe76b]">✦</span>
         </div>
