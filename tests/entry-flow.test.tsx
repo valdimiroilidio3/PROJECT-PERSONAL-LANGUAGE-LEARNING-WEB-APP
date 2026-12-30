@@ -88,11 +88,11 @@ describe('fluxo de entrada app-first', () => {
     expect(screen.getByRole('button', { name: /já tenho conta/i })).toBeTruthy();
     await waitFor(() =>
       expect(screen.queryByRole('status', { name: 'Lumio English — a abrir' })).toBeNull(),
-      { timeout: 4_000 },
+      { timeout: 7_000 },
     );
     // Sem chrome de app autenticada nem conteúdo protegido.
     expect(screen.queryByText('conteúdo protegido')).toBeNull();
-  });
+  }, 10_000);
 
   it('3 · “Começar” inicia o onboarding', async () => {
     await seedProfile({ onboarded: false });
@@ -171,6 +171,7 @@ describe('fluxo de entrada app-first', () => {
     expect(await screen.findByRole('heading', { name: /lumio english/i })).toBeTruthy();
     await waitFor(() =>
       expect(screen.queryByRole('status', { name: 'Lumio English — a abrir' })).toBeNull(),
+      { timeout: 7_000 },
     );
 
     currentPath = '/onboarding';
@@ -183,5 +184,5 @@ describe('fluxo de entrada app-first', () => {
     );
     expect(screen.getByText('conteúdo de onboarding')).toBeTruthy();
     expect(screen.queryByRole('status', { name: 'Lumio English — a abrir' })).toBeNull();
-  });
+  }, 10_000);
 });

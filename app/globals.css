@@ -252,3 +252,20 @@ body {
   .app-chrome-header { border-bottom: 2px solid currentColor; }
   .app-chrome-bottom { border-top: 2px solid currentColor; }
 }
+
+/* A borda ondulada sobe e revela a aplicação por baixo. */
+.splash-wave-exit {
+  animation: splash-wave-rise 900ms ease-in-out forwards;
+  pointer-events: none;
+}
+.splash-wave-exit > span[aria-hidden="true"] {
+  animation: splash-name-fade 300ms ease-out forwards;
+}
+@keyframes splash-wave-rise {
+  0% { clip-path: polygon(0 0, 100% 0, 100% 110%, 80% 112%, 60% 110%, 40% 112%, 20% 110%, 0 112%); }
+  45% { clip-path: polygon(0 0, 100% 0, 100% 58%, 80% 50%, 60% 57%, 40% 51%, 20% 58%, 0 52%); }
+  100% { clip-path: polygon(0 0, 100% 0, 100% 0, 80% 0, 60% 0, 40% 0, 20% 0, 0 0); }
+}
+@keyframes splash-name-fade {
+  to { opacity: 0; }
+}

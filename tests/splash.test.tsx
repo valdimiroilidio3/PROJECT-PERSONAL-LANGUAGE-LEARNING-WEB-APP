@@ -33,19 +33,22 @@ describe('splash do Lumio English', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('fecha automaticamente ao fim de três segundos, sem mostrar contagem', () => {
+  it('inicia a onda após cinco segundos, sem mostrar contagem', () => {
     render(<Splash />);
-    act(() => vi.advanceTimersByTime(2_999));
+    act(() => vi.advanceTimersByTime(4_999));
     const splash = screen.getByRole('status', { name: 'Lumio English — a abrir' });
     expect(splash.textContent).not.toMatch(/\d/);
+    expect(splash.className).not.toContain('splash-wave-exit');
     act(() => vi.advanceTimersByTime(1));
+    expect(splash.className).toContain('splash-wave-exit');
+    act(() => vi.advanceTimersByTime(900));
     expect(screen.queryByRole('status', { name: 'Lumio English — a abrir' })).toBeNull();
   });
 
-  it('mantém os três segundos com movimento reduzido', () => {
+  it('mantém os cinco segundos mas dispensa a onda com movimento reduzido', () => {
     window.localStorage.setItem('lumio.reduceMotion', 'true');
     render(<Splash />);
-    act(() => vi.advanceTimersByTime(2_999));
+    act(() => vi.advanceTimersByTime(4_999));
     expect(screen.getByRole('status', { name: 'Lumio English — a abrir' })).toBeTruthy();
     act(() => vi.advanceTimersByTime(1));
     expect(screen.queryByRole('status', { name: 'Lumio English — a abrir' })).toBeNull();
