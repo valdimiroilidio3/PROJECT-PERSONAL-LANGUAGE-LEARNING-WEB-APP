@@ -34,7 +34,7 @@ export function Splash() {
     <div
       role="status"
       aria-label="Lumio English — a abrir"
-      className={`${leaving ? 'splash-wave-exit' : 'bg-[#7C3AED]'} fixed inset-0 z-[100] flex items-center justify-center overflow-hidden px-6 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-center text-white`}
+      className={`${leaving ? 'splash-wave-exit' : 'bg-[#6831da]'} fixed inset-0 z-[100] flex items-center justify-center overflow-hidden text-center text-white`}
     >
       {leaving && (
         <svg
@@ -46,10 +46,18 @@ export function Splash() {
         >
           <path fill="#c0a3ff" d="M0 0 H1000 V1115 C950 1115 950 1050 875 1050 S800 1140 750 1140 S700 1060 625 1060 S550 1140 500 1140 S450 1050 375 1050 S300 1140 250 1140 S200 1060 125 1060 S50 1140 0 1140 Z" />
           <path fill="#a67aff" d="M0 0 H1000 V1085 C950 1085 940 1155 875 1155 S810 1070 750 1070 S690 1150 625 1150 S560 1070 500 1070 S440 1155 375 1155 S310 1070 250 1070 S190 1150 125 1150 S60 1070 0 1070 Z" />
-          <path fill="#7C3AED" d="M0 0 H1000 V1070 C950 1070 940 1145 875 1145 S810 1060 750 1060 S690 1145 625 1145 S560 1060 500 1060 S440 1145 375 1145 S310 1060 250 1060 S190 1145 125 1145 S60 1060 0 1060 Z" />
+          <path fill="#6831da" d="M0 0 H1000 V1070 C950 1070 940 1145 875 1145 S810 1060 750 1060 S690 1145 625 1145 S560 1060 500 1060 S440 1145 375 1145 S310 1060 250 1060 S190 1145 125 1145 S60 1060 0 1060 Z" />
         </svg>
       )}
-      <span aria-hidden="true" className="relative text-[clamp(3.25rem,12vw,5.5rem)] font-black leading-none tracking-[-0.055em]">Lumio</span>
+      {/* As duas imagens partilham a mesma área para manter o olho alinhado. */}
+      <div className="splash-art" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/lumio-abertura.webp" alt="" width={848} height={1264} fetchPriority="high" />
+        {!reduceMotion && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src="/images/lumio-abertura-piscar.webp" alt="" className="splash-wink" width={848} height={1264} />
+        )}
+      </div>
       <span className="sr-only">A abrir o Lumio English…</span>
     </div>
   );

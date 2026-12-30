@@ -1,14 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, RefreshCw, Wifi, WifiOff, X } from 'lucide-react';
+import { RefreshCw, WifiOff, X } from 'lucide-react';
 
 /**
  * Gestor de PWA — ativo apenas em produção.
  *
  * 1. Regista /sw.js (nunca em `next dev`).
- * 2. Mostra um indicador discreto de estado online/offline
- *    (`role="status"`, com texto — nunca só cor).
+ * 2. Avisa quando não há ligação (`role="status"`, com texto).
  * 3. Avisa quando há uma nova versão à espera e deixa o utilizador decidir —
  *    a página NUNCA recarrega sozinha a meio de uma lição.
  *
@@ -18,31 +17,19 @@ export function PwaManager() {
   const [offline, setOffline] = useState<boolean>(() =>
     typeof navigator === 'undefined' ? false : !navigator.onLine,
   );
-  const [justBackOnline, setJustBackOnline] = useState(false);
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const registrationRef = useRef<ServiceWorkerRegistration | null>(null);
   const updateAcceptedRef = useRef(false);
-  const backOnlineTimer = useRef<number | null>(null);
 
   /* ---------------- Estado online/offline ---------------- */
   useEffect(() => {
-    const handleOnline = () => {
-      setOffline(false);
-      setJustBackOnline(true);
-      if (backOnlineTimer.current) window.clearTimeout(backOnlineTimer.current);
-      backOnlineTimer.current = window.setTimeout(() => setJustBackOnline(false), 4000);
-    };
-    const handleOffline = () => {
-      setOffline(true);
-      setJustBackOnline(false);
-      if (backOnlineTimer.current) window.clearTimeout(backOnlineTimer.current);
-    };
+    const handleOnline = () => setOffline(false);
+    const handleOffline = () => setOffline(true);
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
-      if (backOnlineTimer.current) window.clearTimeout(backOnlineTimer.current);
     };
   }, []);
 
@@ -106,37 +93,19 @@ export function PwaManager() {
     }
   };
 
-  const status = offline ? 'offline' : justBackOnline ? 'back-online' : 'online';
-
   return (
     <>
-      {/* Indicador discreto de estado — texto + ícone, nunca só cor. */}
-      <div
-        role="status"
-        aria-live="polite"
-        data-pwa-status={status}
-        className={`pointer-events-none fixed bottom-[4.75rem] right-3 z-40 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-extrabold shadow-card backdrop-blur transition-colors lg:bottom-4 lg:right-4 ${
-          status === 'offline'
-            ? 'border-sun-deep/40 bg-sun text-onsun'
-            : status === 'back-online'
-              ? 'border-success/40 bg-success-soft text-success'
-              : 'border-line bg-surface/80 text-muted'
-        }`}
-      >
-        {status === 'offline' ? (
-          <>
-            <WifiOff size={12} aria-hidden /> Sem ligação — algumas páginas podem não estar disponíveis
-          </>
-        ) : status === 'back-online' ? (
-          <>
-            <CheckCircle2 size={12} aria-hidden /> De volta online
-          </>
-        ) : (
-          <>
-            <Wifi size={12} aria-hidden /> Online
-          </>
-        )}
-      </div>
+      {/* Só apresenta aviso quando a falta de ligação pode afetar a utilização. */}
+      {offline && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-pwa-status="offline"
+          className="pointer-events-none fixed bottom-[4.75rem] right-3 z-40 inline-flex items-center gap-1.5 rounded-full border border-sun-deep/40 bg-sun px-3 py-1.5 text-[11px] font-extrabold text-onsun shadow-card backdrop-blur lg:bottom-4 lg:right-4"
+        >
+          <WifiOff size={12} aria-hidden /> Sem ligação — algumas páginas podem não estar disponíveis
+        </div>
+      )}
 
       {/* Aviso de nova versão — o utilizador decide; nunca recarrega sozinho. */}
       {updateAvailable && (

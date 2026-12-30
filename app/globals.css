@@ -232,7 +232,35 @@ body {
   height: 140%;
   animation: splash-wave-rise 1400ms ease-in-out forwards;
 }
-.splash-wave-exit > span[aria-hidden="true"] {
+.splash-art {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100vw, 67.0886vh);
+  aspect-ratio: 848 / 1264;
+  transform: translate(-50%, -50%);
+}
+.splash-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.splash-wink {
+  clip-path: inset(44% 0 56% 0);
+  animation: splash-wink 3.5s ease-in-out both;
+}
+@media (orientation: landscape), (max-aspect-ratio: 1/3) {
+  .splash-art { width: min(100vw, 67.0886vh); }
+}
+@keyframes splash-wink {
+  0%, 27%, 35%, 74%, 82%, 100% { clip-path: inset(44% 0 56% 0); }
+  29%, 32%, 76%, 79% { clip-path: inset(44% 0 46% 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash-wink { display: none; }
+}
+.splash-wave-exit .splash-art {
   animation: splash-name-fade 400ms ease-out forwards;
 }
 @keyframes splash-wave-rise {

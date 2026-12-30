@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { existsSync } from 'node:fs';
+import classifier from '../public/sw-classifier.js';
 
 import { Splash } from '../components/Splash';
 
@@ -15,16 +17,26 @@ describe('splash do Lumio English', () => {
     vi.restoreAllMocks();
   });
 
-  it('mostra apenas o nome centrado sobre fundo violeta', () => {
+  it('mostra a imagem escolhida com nome acessível e fundo violeta', () => {
     render(<Splash />);
     const splash = screen.getByRole('status', { name: 'Lumio English — a abrir' });
-    expect(screen.getByText('Lumio')).toBeTruthy();
     expect(splash.className).toContain('fixed inset-0');
-    expect(splash.className).toContain('bg-[#7C3AED]');
-    expect(splash.querySelector('img')).toBeNull();
+    expect(splash.className).toContain('bg-[#6831da]');
+    const image = splash.querySelector('img');
+    expect(image?.getAttribute('src')).toBe('/images/lumio-abertura.webp');
+    expect(image?.closest('[aria-hidden="true"]')).toBeTruthy();
+    expect(splash.querySelector('.splash-wink')?.getAttribute('src')).toBe('/images/lumio-abertura-piscar.webp');
+    expect(image?.getAttribute('alt')).toBe('');
     expect(splash.querySelector('button')).toBeNull();
     expect(splash.querySelector('a')).toBeNull();
     expect(splash.querySelector('.splash-orbit')).toBeNull();
+  });
+
+  it('inclui a imagem local e permite guardá-la para utilização offline', () => {
+    expect(existsSync('public/images/lumio-abertura.webp')).toBe(true);
+    expect(classifier.OPTIONAL_PRECACHE_URLS).toContain('/images/lumio-abertura.webp');
+    expect(existsSync('public/images/lumio-abertura-piscar.webp')).toBe(true);
+    expect(classifier.OPTIONAL_PRECACHE_URLS).toContain('/images/lumio-abertura-piscar.webp');
   });
 
   it('limpa os temporizadores ao desmontar', () => {
@@ -49,6 +61,7 @@ describe('splash do Lumio English', () => {
   it('mantém os três segundos e meio mas dispensa a onda com movimento reduzido', () => {
     window.localStorage.setItem('lumio.reduceMotion', 'true');
     render(<Splash />);
+    expect(document.querySelector('.splash-wink')).toBeNull();
     act(() => vi.advanceTimersByTime(3_499));
     expect(screen.getByRole('status', { name: 'Lumio English — a abrir' })).toBeTruthy();
     act(() => vi.advanceTimersByTime(1));
