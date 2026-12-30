@@ -13,13 +13,18 @@ afterEach(() => { cleanup(); motionPreference.reduced = false; });
 describe('loba mascote', () => {
   it('é estática por defeito, incluindo avatares e navegação', () => {
     render(<Mascot />);
-    expect(screen.getByRole('img', { name: /Nori/ }).getAttribute('src')).toContain('01-boas-vindas-static.webp');
+    expect(screen.getByRole('img', { name: /Nori/ }).getAttribute('src')).toContain('/images/lottie/nori-boas-vindas.webp');
   });
   it.each(['greet', 'celebrate', 'encourage'] as const)('reproduz a reação %s uma vez', (motion) => {
     render(<Mascot motion={motion} />);
     const image = screen.getByRole('img', { name: /Nori/ });
     expect(image.classList.contains(`nori-reaction-${motion}`)).toBe(true);
-    expect(image.getAttribute('src')).not.toContain('-static.webp');
+    if (motion === 'greet') {
+      expect(image.getAttribute('src')).toContain('/images/lottie/nori-boas-vindas.webp');
+      expect(screen.getByTestId('lottie-greeting')).toBeTruthy();
+    } else {
+      expect(image.getAttribute('src')).not.toContain('-static.webp');
+    }
   });
   it('seleciona a animação contextual e respeita movimento reduzido', () => {
     const view = render(<Mascot motion="celebrate" scenario="23-resposta-correta" />);
@@ -35,9 +40,12 @@ describe('loba mascote', () => {
     document.body.appendChild(splash);
     render(<Mascot lively />);
     const image = screen.getByRole('img', { name: /Nori/ });
-    expect(image.getAttribute('src')).toContain('-static.webp');
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    expect(image.getAttribute('src')).toContain('/images/lottie/nori-boas-vindas.webp');
+    expect(fetchSpy).not.toHaveBeenCalled();
     splash.remove();
-    await waitFor(() => expect(image.getAttribute('src')).toContain('01-boas-vindas.webp'));
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledWith('/images/lottie/nori-boas-vindas.json', expect.anything()));
+    fetchSpy.mockRestore();
   });
   it('interrompe o movimento com o separador oculto sem repetir a reação ao regressar', () => {
     const visibility = vi.spyOn(document, 'visibilityState', 'get');

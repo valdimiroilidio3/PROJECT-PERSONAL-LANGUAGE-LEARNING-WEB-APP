@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useResolvedReduceMotion } from '@/lib/theme';
 import { MASCOT_DEFAULT, type MascotScenario } from '@/lib/mascot-scenarios';
+import { LottieGreeting } from './LottieGreeting';
 
 export type MascotMotion = 'greet' | 'celebrate' | 'encourage';
 
@@ -23,6 +24,7 @@ export function Mascot({ className = 'h-28 w-28', mood = 'happy', lively = false
   const [pageVisible, setPageVisible] = useState(true);
   const [interrupted, setInterrupted] = useState(false);
   const [failed, setFailed] = useState(0);
+  const [lottieReady, setLottieReady] = useState(false);
 
   useEffect(() => setInterrupted(document.visibilityState === 'hidden'), [selected, movement]);
 
@@ -59,9 +61,31 @@ export function Mascot({ className = 'h-28 w-28', mood = 'happy', lively = false
 
   useEffect(() => setFailed(0), [selected, movement, reduceMotion]);
   const animated = Boolean(movement) && visible && pageVisible && !interrupted && !reduceMotion && failed === 0;
-  const src = failed >= 2
-    ? '/images/mascote/01-boas-vindas-fallback.png'
-    : `/images/mascote/${selected}${animated ? '' : '-static'}.webp`;
+  const isGreeting = selected === MASCOT_DEFAULT;
+  const src = isGreeting
+    ? `/images/lottie/nori-boas-vindas.${failed ? 'png' : 'webp'}`
+    : failed >= 2
+      ? '/images/mascote/01-boas-vindas-fallback.png'
+      : `/images/mascote/${selected}${animated ? '' : '-static'}.webp`;
+
+  if (isGreeting) {
+    const active = animated && movement === 'greet';
+    return (
+      <span className={`relative inline-block ${className}`}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={src}
+          alt="Nori, a loba mascote do Lumio"
+          className={`h-full w-full object-contain${movement ? ` nori-reaction-${movement}` : ''}${active && lottieReady ? ' opacity-0' : ''}`}
+          width={256}
+          height={256}
+          decoding="async"
+          onError={() => setFailed(1)}
+        />
+        <LottieGreeting active={active} onReady={setLottieReady} />
+      </span>
+    );
+  }
 
   return (
     // Assets locais já otimizados; o WebP animado não passa pelo otimizador do Next.
