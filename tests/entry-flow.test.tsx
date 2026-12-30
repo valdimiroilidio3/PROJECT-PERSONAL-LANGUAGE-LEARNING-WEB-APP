@@ -88,6 +88,7 @@ describe('fluxo de entrada app-first', () => {
     expect(screen.getByRole('button', { name: /já tenho conta/i })).toBeTruthy();
     await waitFor(() =>
       expect(screen.queryByRole('status', { name: 'Lumio English — a abrir' })).toBeNull(),
+      { timeout: 4_000 },
     );
     // Sem chrome de app autenticada nem conteúdo protegido.
     expect(screen.queryByText('conteúdo protegido')).toBeNull();

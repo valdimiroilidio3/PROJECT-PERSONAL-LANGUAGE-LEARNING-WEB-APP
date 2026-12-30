@@ -2,17 +2,10 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// A splash lê apenas `ready` do AppContext — mock controlado por teste.
-const appState = { ready: false };
-vi.mock('../components/AppContext', () => ({
-  useApp: () => appState,
-}));
-
 import { Splash } from '../components/Splash';
 
 describe('splash do Lumio English', () => {
   beforeEach(() => {
-    appState.ready = false;
     vi.useFakeTimers();
   });
 
@@ -40,37 +33,21 @@ describe('splash do Lumio English', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('fecha quando a aplicação está pronta (e o mínimo breve passou) — sem flash de conteúdo', () => {
-    const { rerender } = render(<Splash />);
-    act(() => {
-      vi.advanceTimersByTime(700);
-    });
-    // Ainda visível: a app não está pronta — nunca fecha antes disso.
-    expect(screen.getByRole('status', { name: 'Lumio English — a abrir' })).toBeTruthy();
-
-    appState.ready = true;
-    rerender(<Splash />);
-    act(() => {
-      vi.advanceTimersByTime(0);
-    });
-    expect(screen.queryByRole('status', { name: 'Lumio English — a abrir' })).toBeNull();
-  });
-
-  it('nunca fica presa: ao fim de 6s fecha mesmo sem a app ficar pronta', () => {
+  it('fecha automaticamente ao fim de três segundos, sem mostrar contagem', () => {
     render(<Splash />);
-    act(() => {
-      vi.advanceTimersByTime(6_001);
-    });
+    act(() => vi.advanceTimersByTime(2_999));
+    const splash = screen.getByRole('status', { name: 'Lumio English — a abrir' });
+    expect(splash.textContent).not.toMatch(/\d/);
+    act(() => vi.advanceTimersByTime(1));
     expect(screen.queryByRole('status', { name: 'Lumio English — a abrir' })).toBeNull();
   });
 
-  it('com movimento reduzido, fecha assim que a app está pronta (sem espera de animação)', () => {
+  it('mantém os três segundos com movimento reduzido', () => {
     window.localStorage.setItem('lumio.reduceMotion', 'true');
-    appState.ready = true;
     render(<Splash />);
-    act(() => {
-      vi.advanceTimersByTime(0);
-    });
+    act(() => vi.advanceTimersByTime(2_999));
+    expect(screen.getByRole('status', { name: 'Lumio English — a abrir' })).toBeTruthy();
+    act(() => vi.advanceTimersByTime(1));
     expect(screen.queryByRole('status', { name: 'Lumio English — a abrir' })).toBeNull();
     window.localStorage.removeItem('lumio.reduceMotion');
   });
