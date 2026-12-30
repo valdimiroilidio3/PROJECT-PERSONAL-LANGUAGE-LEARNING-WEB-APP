@@ -451,7 +451,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
             <motion.div aria-hidden className="pointer-events-none absolute left-1/2 top-20 h-52 w-52 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgb(139_92_246/0.4),transparent_68%)] blur-2xl" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: [0, 1, 0.75], scale: [0.6, 1.15, 1] }} transition={{ duration: 1.1, ease: 'easeOut' }} />
           )}
           <motion.div animate={!reduceMotion && summary.xp > 0 ? { y: [0, -16, 0] } : { y: 0 }} transition={{ duration: 0.65, repeat: summary.xp > 0 ? 2 : 0, ease: 'easeOut' }}>
-            <Mascot className="mx-auto h-32 w-32" mood={summary.xp > 0 ? 'celebrate' : 'happy'} />
+            <Mascot className="mx-auto h-32 w-32" mood={summary.xp > 0 ? 'celebrate' : 'happy'} motion={summary.xp > 0 ? 'celebrate' : 'encourage'} />
           </motion.div>
           <p className="mt-2 text-xs font-extrabold uppercase tracking-[0.18em] text-muted">Lição concluída</p>
           <h1 className="mt-2 text-3xl font-black">Muito bem!</h1>
@@ -652,7 +652,8 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
             aria-live="polite"
           >
             {feedback.correct && <Confetti mode="burst" />}
-            <p className="flex items-center gap-2 font-black">{feedback.correct ? <><CheckCircle2 size={18} className="text-success" /> {feedback.almost ? 'Quase certo — resposta aceite!' : feedback.praise}</> : <><X size={18} className="text-danger" /> Ainda não é desta</>}</p>
+            <span aria-hidden="true" className="pointer-events-none absolute right-3 top-3"><Mascot key={`${exercise.id}-${feedback.correct ? 'correct' : 'incorrect'}`} className="h-12 w-12" mood={feedback.correct ? 'celebrate' : 'wink'} motion={feedback.correct ? 'celebrate' : 'encourage'} /></span>
+            <p className="flex items-center gap-2 pr-14 font-black">{feedback.correct ? <><CheckCircle2 size={18} className="text-success" /> {feedback.almost ? 'Quase certo — resposta aceite!' : feedback.praise}</> : <><X size={18} className="text-danger" /> Ainda não é desta</>}</p>
             {(!feedback.correct || feedback.almost) && <p className="mt-2 text-sm">Resposta correta: <strong>{feedback.correctAnswer}</strong></p>}
             <p className="mt-2 text-sm leading-relaxed text-muted">{feedback.explanation}</p>
             {additionalExample(lesson, exercise) && (
