@@ -119,8 +119,8 @@ describe('fluxo de entrada app-first', () => {
   it('10 · utilizador existente chega ao seu dashboard com o progresso preservado (sem boas-vindas)', async () => {
     await seedProfile({ onboarded: true, displayName: 'Ana Beatriz' });
     renderAt('/', <HomePage />);
-    // O painel oferece o CTA "Continuar a aprender" no hero e no cartão objetivo — pelo menos um tem de existir.
-    expect((await screen.findAllByRole('link', { name: /continuar a aprender/i })).length).toBeGreaterThan(0);
+    // O caminho aponta para a próxima lição desbloqueada pelo progresso guardado.
+    expect((await screen.findByRole('link', { name: /lição atual/i })).getAttribute('href')).toBe('/lesson/numbers-time');
     expect(screen.queryByRole('button', { name: /já tenho conta/i })).toBeNull();
     // O progresso guardado conta: XP/conclusões refletem a atividade semeada.
     expect(latest?.profile.onboarded).toBe(true);
