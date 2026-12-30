@@ -54,15 +54,24 @@ export function Splash() {
         background: 'radial-gradient(ellipse at 50% 40%, #39275b 0%, #211b2c 44%, #16141d 100%)',
       }}
     >
-      <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[min(78vw,420px)] w-[min(78vw,420px)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-violet-200/10" />
-      <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[min(64vw,340px)] w-[min(64vw,340px)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-500/10 blur-3xl" />
+      {/* Cenário local e decorativo: a animação termina mesmo que o carregamento demore. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="splash-orbit splash-orbit-outer" />
+        <div className="splash-orbit splash-orbit-inner" />
+        <div className="splash-ray splash-ray-one" />
+        <div className="splash-ray splash-ray-two" />
+        <span className="splash-spark splash-spark-one">✦</span>
+        <span className="splash-spark splash-spark-two">✧</span>
+        <span className="splash-spark splash-spark-three">✦</span>
+        <span className="splash-spark splash-spark-four">✧</span>
+      </div>
       <motion.div
-        initial={reduceMotion ? false : { opacity: 0, scale: 0.9, y: 12 }}
+        initial={reduceMotion ? false : { opacity: 0, scale: 0.84, y: 18 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={reduceMotion ? { duration: 0 } : { duration: 0.4, ease: 'easeOut' }}
+        transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 210, damping: 21 }}
         className="relative flex flex-col items-center text-center"
       >
-        <div className="rounded-[2rem] border border-white/15 bg-white/5 p-2 shadow-[0_20px_70px_rgba(0,0,0,0.35)]">
+        <div className="splash-icon-wrap relative rounded-[2.2rem] border border-white/20 bg-white/10 p-2 shadow-[0_24px_90px_rgba(0,0,0,0.4)]">
           {/* eslint-disable-next-line @next/next/no-img-element -- ícone local pré-cache, sem optimizer */}
           <img
             src="/icon.svg"
@@ -70,16 +79,19 @@ export function Splash() {
             aria-hidden
             width={168}
             height={168}
-            className="h-[clamp(112px,29vmin,168px)] w-auto rounded-[1.5rem]"
+            className="h-[clamp(104px,27vmin,168px)] w-auto rounded-[1.7rem]"
           />
+          <span aria-hidden="true" className="splash-icon-spark absolute -right-3 -top-4 text-3xl text-[#ffe76b]">✦</span>
         </div>
-        <p aria-hidden className="mt-7 text-3xl font-black tracking-tight sm:text-4xl">Lumio<span className="text-violet-300">.</span></p>
-        <p aria-hidden className="mt-2 text-[11px] font-bold uppercase tracking-[0.22em] text-violet-100/70">Um passo de cada vez</p>
+        <div className="splash-wordmark mt-6 sm:mt-8" aria-hidden="true">
+          <p className="text-[clamp(2.5rem,8vw,4rem)] font-black leading-none tracking-[-0.055em] text-white">Lumio<span className="text-[#f6df67]">.</span></p>
+          <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.24em] text-violet-100/75 sm:text-xs">Um passo de cada vez</p>
+        </div>
       </motion.div>
-      <div aria-hidden className="absolute bottom-[max(2rem,env(safe-area-inset-bottom))] flex flex-col items-center gap-3 text-violet-100/70 [@media(max-height:360px)]:hidden">
+      <div aria-hidden="true" className="absolute bottom-[max(2rem,env(safe-area-inset-bottom))] flex flex-col items-center gap-3 text-violet-100/75 [@media(max-height:360px)]:hidden">
         <div className="h-1 w-16 overflow-hidden rounded-full bg-white/15">
           <motion.div
-            className="h-full w-1/3 rounded-full bg-violet-300"
+            className="h-full w-1/3 rounded-full bg-violet-200"
             animate={reduceMotion ? undefined : { x: [0, 43, 0] }}
             transition={reduceMotion ? undefined : { duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
           />

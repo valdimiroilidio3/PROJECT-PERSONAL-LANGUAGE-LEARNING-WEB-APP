@@ -31,9 +31,18 @@ describe('splash do Lumio English', () => {
     expect(screen.getByText('Um passo de cada vez')).toBeTruthy();
     expect(screen.getByText('A preparar o teu espaço')).toBeTruthy();
     expect(splash.className).toContain('fixed inset-0');
+    expect(splash.querySelectorAll('.splash-orbit')).toHaveLength(2);
+    expect(splash.querySelectorAll('.splash-spark')).toHaveLength(4);
+    expect(splash.querySelector('.splash-wordmark')?.getAttribute('aria-hidden')).toBe('true');
     // Sem botões nem ligações — ecrã puramente de abertura.
     expect(splash.querySelector('button')).toBeNull();
     expect(splash.querySelector('a')).toBeNull();
+  });
+
+  it('limpa os temporizadores ao desmontar', () => {
+    const { unmount } = render(<Splash />);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('fecha quando a aplicação está pronta (e o mínimo breve passou) — sem flash de conteúdo', () => {
