@@ -41,7 +41,8 @@ describe('splash do Lumio English', () => {
     expect(splash.className).not.toContain('splash-wave-exit');
     act(() => vi.advanceTimersByTime(1));
     expect(splash.className).toContain('splash-wave-exit');
-    act(() => vi.advanceTimersByTime(900));
+    expect(splash.querySelectorAll('.splash-wave-shape path')).toHaveLength(2);
+    act(() => vi.advanceTimersByTime(1_400));
     expect(screen.queryByRole('status', { name: 'Lumio English — a abrir' })).toBeNull();
   });
 
