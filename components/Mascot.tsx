@@ -20,7 +20,24 @@ export function Mascot({ className = 'h-28 w-28', mood = 'happy', lively = false
     ? '03-festa'
     : movement === 'encourage' ? '15-tentar-outra-vez' : MASCOT_DEFAULT);
   const [visible, setVisible] = useState(false);
+  const [pageVisible, setPageVisible] = useState(true);
+  const [interrupted, setInterrupted] = useState(false);
   const [failed, setFailed] = useState(0);
+
+  useEffect(() => setInterrupted(document.visibilityState === 'hidden'), [selected, movement]);
+
+  // WebP animado não pode ser pausado via CSS: enquanto o separador está
+  // oculto, trocar pela versão estática impede trabalho decorativo em fundo.
+  useEffect(() => {
+    const update = () => {
+      const shown = document.visibilityState !== 'hidden';
+      setPageVisible(shown);
+      if (!shown) setInterrupted(true);
+    };
+    update();
+    document.addEventListener('visibilitychange', update);
+    return () => document.removeEventListener('visibilitychange', update);
+  }, []);
 
   // Não consumir a única reprodução atrás da splash de abertura.
   useEffect(() => {
@@ -41,7 +58,7 @@ export function Mascot({ className = 'h-28 w-28', mood = 'happy', lively = false
   }, [selected, movement]);
 
   useEffect(() => setFailed(0), [selected, movement, reduceMotion]);
-  const animated = Boolean(movement) && visible && !reduceMotion && failed === 0;
+  const animated = Boolean(movement) && visible && pageVisible && !interrupted && !reduceMotion && failed === 0;
   const src = failed >= 2
     ? '/images/mascote/01-boas-vindas-fallback.png'
     : `/images/mascote/${selected}${animated ? '' : '-static'}.webp`;

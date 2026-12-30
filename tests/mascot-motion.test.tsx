@@ -39,6 +39,22 @@ describe('loba mascote', () => {
     splash.remove();
     await waitFor(() => expect(image.getAttribute('src')).toContain('01-boas-vindas.webp'));
   });
+  it('interrompe o movimento com o separador oculto sem repetir a reação ao regressar', () => {
+    const visibility = vi.spyOn(document, 'visibilityState', 'get');
+    visibility.mockReturnValue('visible');
+    const view = render(<Mascot motion="greet" scenario="02-inicio-aula" />);
+    const image = screen.getByRole('img', { name: /Nori/ });
+    expect(image.getAttribute('src')).toContain('02-inicio-aula.webp');
+    visibility.mockReturnValue('hidden');
+    fireEvent(document, new Event('visibilitychange'));
+    expect(image.getAttribute('src')).toContain('02-inicio-aula-static.webp');
+    visibility.mockReturnValue('visible');
+    fireEvent(document, new Event('visibilitychange'));
+    expect(image.getAttribute('src')).toContain('02-inicio-aula-static.webp');
+    view.rerender(<Mascot motion="celebrate" scenario="23-resposta-correta" />);
+    expect(image.getAttribute('src')).toContain('23-resposta-correta.webp');
+    visibility.mockRestore();
+  });
   it('recorre a uma imagem local estática quando a animação falha', () => {
     render(<Mascot motion="greet" scenario="02-inicio-aula" />);
     const image = screen.getByRole('img', { name: /Nori/ });
