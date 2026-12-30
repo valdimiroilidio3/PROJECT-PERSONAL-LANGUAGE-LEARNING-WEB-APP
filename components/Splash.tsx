@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useResolvedReduceMotion } from '@/lib/theme';
 
 /** Abertura limpa seguida de uma onda que revela a aplicação. */
-const VISIBLE_MS = 5_000;
+const VISIBLE_MS = 3_500;
 const EXIT_MS = 1_400;
 
 export function Splash() {
@@ -44,8 +44,9 @@ export function Splash() {
           aria-hidden="true"
           onAnimationEnd={() => setFinished(true)}
         >
-          <path fill="#a67aff" d="M0 0H1000V1070 C850 1180 740 970 580 1070 S260 1170 0 1050Z" />
-          <path fill="#7C3AED" d="M0 0H1000V1030 C840 1140 740 940 560 1035 S240 1130 0 1020Z" />
+          <path fill="#c0a3ff" d="M0 0 H1000 V1115 C950 1115 950 1050 875 1050 S800 1140 750 1140 S700 1060 625 1060 S550 1140 500 1140 S450 1050 375 1050 S300 1140 250 1140 S200 1060 125 1060 S50 1140 0 1140 Z" />
+          <path fill="#a67aff" d="M0 0 H1000 V1085 C950 1085 940 1155 875 1155 S810 1070 750 1070 S690 1150 625 1150 S560 1070 500 1070 S440 1155 375 1155 S310 1070 250 1070 S190 1150 125 1150 S60 1070 0 1070 Z" />
+          <path fill="#7C3AED" d="M0 0 H1000 V1070 C950 1070 940 1145 875 1145 S810 1060 750 1060 S690 1145 625 1145 S560 1060 500 1060 S440 1145 375 1145 S310 1060 250 1060 S190 1145 125 1145 S60 1060 0 1060 Z" />
         </svg>
       )}
       <span aria-hidden="true" className="relative text-[clamp(3.25rem,12vw,5.5rem)] font-black leading-none tracking-[-0.055em]">Lumio</span>
