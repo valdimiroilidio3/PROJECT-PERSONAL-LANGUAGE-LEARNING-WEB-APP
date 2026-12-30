@@ -81,37 +81,6 @@ body {
   box-shadow: var(--card-shadow);
 }
 
-/* Reações curtas, apenas transform: sem ciclos infinitos nem camadas permanentes. */
-@keyframes nori-greet {
-  0%, 100% { transform: translateY(0) rotate(0); }
-  35% { transform: translateY(-5px) rotate(-5deg); }
-  65% { transform: translateY(-2px) rotate(4deg); }
-}
-@keyframes nori-celebrate {
-  0%, 100% { transform: translateY(0) scale(1) rotate(0); }
-  35% { transform: translateY(-8px) scale(1.05) rotate(-5deg); }
-  70% { transform: translateY(-3px) scale(1.02) rotate(5deg); }
-}
-@keyframes nori-encourage {
-  0%, 100% { transform: rotate(0); }
-  35% { transform: rotate(-5deg); }
-  70% { transform: rotate(3deg); }
-}
-.nori-reaction { transform-origin: 50% 85%; transform-box: fill-box; }
-.nori-reaction-greet { animation: nori-greet 650ms ease-out both; }
-.nori-reaction-celebrate { animation: nori-celebrate 700ms ease-out both; }
-.nori-reaction-encourage { animation: nori-encourage 550ms ease-in-out both; }
-@keyframes nori-tilt {
-  0%, 100% { transform: rotate(0); }
-  50% { transform: rotate(2deg); }
-}
-.nori-tilt { transform-box: fill-box; transform-origin: 50% 88%; animation: nori-tilt 650ms ease-out both; }
-@keyframes nori-blink {
-  0%, 80%, 100% { transform: scaleY(1); }
-  90% { transform: scaleY(0.08); }
-}
-.nori-blink { transform-box: fill-box; transform-origin: 50% 50%; animation: nori-blink 650ms ease-out both; }
-
 @keyframes progress-shine {
   0% { transform: translateX(-100%); }
   55%, 100% { transform: translateX(100%); }

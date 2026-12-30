@@ -510,7 +510,7 @@ export default function ReviewPage() {
         <div className="mx-auto max-w-2xl">
           <div className="card relative overflow-hidden text-center">
             {results.length > 0 && accuracy >= 80 && <Confetti mode="rain" count={36} />}
-            <motion.div {...(reduceMotion ? {} : popIn(0.05))}><Mascot className="mx-auto h-28 w-28" mood={accuracy >= 60 ? 'celebrate' : 'wink'} /></motion.div>
+            <motion.div {...(reduceMotion ? {} : popIn(0.05))}><Mascot className="mx-auto h-28 w-28" mood={accuracy >= 60 ? 'celebrate' : 'wink'} scenario={accuracy >= 60 ? '51-missao-concluida' : '15-tentar-outra-vez'} motion={accuracy >= 60 ? 'celebrate' : 'encourage'} /></motion.div>
             <h2 className="mt-3 text-2xl font-black">{results.length > 0 ? 'Sessão concluída' : 'Sessão terminada'}</h2>
             <p className="mt-1 text-sm text-muted">{results.length} {results.length === 1 ? 'palavra respondida' : 'palavras respondidas'} nesta sessão{retryRound || retryTotal > 0 ? ' (inclui ronda de consolidação)' : ''}.</p>
             <div className="mt-5 grid grid-cols-3 gap-2">

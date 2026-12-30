@@ -223,7 +223,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {showStorageIssue ? (
         <div className="flex min-h-[60vh] items-center justify-center px-4" role="alert" aria-label="Armazenamento local indisponível">
           <div className="max-w-md text-center">
-            <Mascot className="mx-auto h-24 w-24" mood="wink" />
+            <Mascot className="mx-auto h-24 w-24" mood="wink" scenario="42-erro-sistema" motion="encourage" />
             <h1 className="mt-4 text-xl font-black">Não conseguimos abrir o armazenamento local</h1>
             <p className="mt-2 text-sm leading-relaxed text-muted">
               Os teus dados podem continuar guardados neste dispositivo — esta falha <strong>não apaga nada</strong>.
@@ -242,7 +242,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       ) : !ready || needsSetup ? (
         <div className="flex min-h-[60vh] items-center justify-center" role="status" aria-live="polite">
           <div className="text-center">
-            <Mascot className="mx-auto h-24 w-24 animate-pulse" />
+            <Mascot className="mx-auto h-24 w-24" scenario="39-carregamento" lively />
             <p className="mt-3 text-sm font-bold text-muted">{needsSetup ? 'Vamos configurar o teu Lumio — são só 2 minutos…' : 'A preparar o teu espaço…'}</p>
             {needsSetup && (
               <Link href="/welcome" className="btn-primary mt-4 inline-flex">Configurar agora <ArrowRight size={16} /></Link>

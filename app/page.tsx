@@ -117,7 +117,7 @@ export default function DashboardPage() {
             </div>
           </div>
           <motion.div className="hidden shrink-0 rounded-full border border-white/10 bg-white/5 p-5 sm:block" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
-            <Mascot className="h-36 w-36 lg:h-44 lg:w-44" mood="wink" />
+            <Mascot className="h-36 w-36 lg:h-44 lg:w-44" mood="wink" scenario="52-voltar-estudar" lively />
           </motion.div>
         </div>
       </section>

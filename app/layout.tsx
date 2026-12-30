@@ -13,10 +13,13 @@ export const metadata: Metadata = {
   applicationName: 'Lumio English',
   icons: {
     icon: [
-      { url: '/icon.svg', type: 'image/svg+xml' },
-      { url: '/icon-192.png', type: 'image/png', sizes: '192x192' },
+      { url: '/favicon-lobo.ico', type: 'image/x-icon' },
+      { url: '/icon-lobo.svg', type: 'image/svg+xml' },
+      { url: '/icon-lobo-32.png', type: 'image/png', sizes: '32x32' },
+      { url: '/icon-lobo-192.png', type: 'image/png', sizes: '192x192' },
     ],
-    apple: [{ url: '/apple-touch-icon.png', type: 'image/png', sizes: '180x180' }],
+    shortcut: [{ url: '/favicon-lobo.ico', type: 'image/x-icon' }],
+    apple: [{ url: '/apple-touch-icon-lobo.png', type: 'image/png', sizes: '180x180' }],
   },
   appleWebApp: {
     capable: true,

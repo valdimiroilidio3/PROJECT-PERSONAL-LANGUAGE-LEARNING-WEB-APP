@@ -2,7 +2,7 @@
 
 import { ArrowRight, Award, BarChart3, Clock3, GraduationCap, Info, Trophy } from 'lucide-react';
 import Link from 'next/link';
-import Image from 'next/image';
+import { Mascot } from '@/components/Mascot';
 import { motion } from 'framer-motion';
 import { useApp } from '@/components/AppContext';
 import { useGoalStreak } from '@/components/useGoalStreak';
@@ -33,13 +33,7 @@ export default function ProgressPage() {
         title={`O teu progresso em ${language.label.toLowerCase()}`}
         description="Tudo o que vês aqui vem das tuas lições, respostas e revisões guardadas neste browser."
         action={
-          <Image
-            src="/images/nori-progress.jpg"
-            alt="Nori no cimo de um monte, com uma bandeira de estrela a assinalar a subida"
-            width={1024}
-            height={1024}
-            className="hidden h-36 w-36 shrink-0 rounded-3xl border border-line object-cover object-[50%_20%] shadow-card sm:block"
-          />
+          <Mascot scenario="46-evolucao" lively className="hidden h-36 w-36 shrink-0 sm:block" />
         }
       />
 

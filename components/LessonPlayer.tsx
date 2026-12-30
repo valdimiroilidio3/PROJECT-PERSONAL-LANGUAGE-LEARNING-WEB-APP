@@ -26,6 +26,7 @@ import { buildJourney, starsFor } from '@/lib/journey';
 import { lessonsFor } from '@/lib/content';
 import { correctAnswerOf, gradeExercise, gradeText, accuracyPercent, maxLessonXp, type SubmittedAnswer } from '@/lib/scoring';
 import type { Exercise, Lesson, LessonMistake } from '@/lib/types';
+import type { MascotScenario } from '@/lib/mascot-scenarios';
 import { useResolvedReduceMotion as useReducedMotion } from '@/lib/theme';
 
 interface Feedback {
@@ -36,6 +37,19 @@ interface Feedback {
   correctAnswer: string;
   praise: string;
 }
+
+const EXERCISE_MASCOTS: Record<Exercise['type'], MascotScenario> = {
+  'multiple-choice': '07-pensar',
+  translation: '31-traducao',
+  'word-order': '37-preencher-lacuna',
+  matching: '38-correspondencia',
+  'fill-blank': '37-preencher-lacuna',
+  listening: '34-escuta-ativa',
+  dialogue: '35-dialogo',
+  sentence: '36-escrever-resposta',
+  reading: '06-ler',
+  'image-choice': '07-pensar',
+};
 
 const PRAISE = ['Correto!', 'Excelente!', 'É isso mesmo!', 'Boa!', 'Resposta certa!', 'Muito bem!'];
 
@@ -304,7 +318,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
     return (
       <div className="mx-auto max-w-md py-14 text-center">
         <div className="card">
-          <Mascot className="mx-auto h-28 w-28" mood="wink" />
+          <Mascot className="mx-auto h-28 w-28" mood="wink" scenario="42-erro-sistema" motion="encourage" />
           <p className="mt-2 text-xs font-extrabold uppercase tracking-[0.18em] text-muted">Falha ao guardar</p>
           <h1 className="mt-2 text-2xl font-black">Não conseguimos guardar a lição</h1>
           <p className="mt-3 text-sm leading-relaxed text-muted" role="alert">{saveError}</p>
@@ -329,7 +343,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
               <h1 className="mt-3 text-3xl font-black tracking-tight">{lesson.title}</h1>
               <p className="mt-1 text-sm text-muted">{lesson.subtitle}</p>
             </div>
-            <Mascot className="h-24 w-24" mood="wink" />
+            <Mascot className="h-24 w-24" mood="wink" scenario="02-inicio-aula" motion="greet" />
           </div>
           <div className="relative mt-6 overflow-hidden rounded-3xl border border-line">
             <Image
@@ -451,7 +465,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
             <motion.div aria-hidden className="pointer-events-none absolute left-1/2 top-20 h-52 w-52 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgb(139_92_246/0.4),transparent_68%)] blur-2xl" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: [0, 1, 0.75], scale: [0.6, 1.15, 1] }} transition={{ duration: 1.1, ease: 'easeOut' }} />
           )}
           <motion.div animate={!reduceMotion && summary.xp > 0 ? { y: [0, -16, 0] } : { y: 0 }} transition={{ duration: 0.65, repeat: summary.xp > 0 ? 2 : 0, ease: 'easeOut' }}>
-            <Mascot className="mx-auto h-32 w-32" mood={summary.xp > 0 ? 'celebrate' : 'happy'} motion={summary.xp > 0 ? 'celebrate' : 'encourage'} />
+            <Mascot className="mx-auto h-32 w-32" mood={summary.xp > 0 ? 'celebrate' : 'happy'} scenario={summary.xp > 0 ? '51-missao-concluida' : '15-tentar-outra-vez'} motion={summary.xp > 0 ? 'celebrate' : 'encourage'} />
           </motion.div>
           <p className="mt-2 text-xs font-extrabold uppercase tracking-[0.18em] text-muted">Lição concluída</p>
           <h1 className="mt-2 text-3xl font-black">Muito bem!</h1>
@@ -587,7 +601,10 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
         transition={{ duration: 0.26, ease: 'easeOut' }}
         className="card relative"
       >
-        <h1 ref={headingRef} tabIndex={-1} className="text-xl font-black leading-snug outline-none">{exercise.type === 'listening' && dictationMode ? 'Ouve e escreve o que ouves.' : exercise.prompt}</h1>
+        <div className="flex items-start gap-3">
+          <h1 ref={headingRef} tabIndex={-1} className="min-w-0 flex-1 text-xl font-black leading-snug outline-none">{exercise.type === 'listening' && dictationMode ? 'Ouve e escreve o que ouves.' : exercise.prompt}</h1>
+          <span aria-hidden="true" className="shrink-0"><Mascot scenario={EXERCISE_MASCOTS[exercise.type]} lively className="h-16 w-16" /></span>
+        </div>
 
         {exercise.type === 'listening' && !dictationMode && (localVoice === null ? <p role="status" className="mt-5 text-sm text-muted">A verificar as vozes locais…</p> : language.speech && localVoice ? (
           <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl bg-cream p-4">
@@ -652,7 +669,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
             aria-live="polite"
           >
             {feedback.correct && <Confetti mode="burst" />}
-            <span aria-hidden="true" className="pointer-events-none absolute right-3 top-3"><Mascot key={`${exercise.id}-${feedback.correct ? 'correct' : 'incorrect'}`} className="h-12 w-12" mood={feedback.correct ? 'celebrate' : 'wink'} motion={feedback.correct ? 'celebrate' : 'encourage'} /></span>
+            <span aria-hidden="true" className="pointer-events-none absolute right-3 top-3"><Mascot key={`${exercise.id}-${feedback.correct ? 'correct' : 'incorrect'}`} className="h-12 w-12" mood={feedback.correct ? 'celebrate' : 'wink'} scenario={feedback.correct ? '23-resposta-correta' : '22-resposta-errada'} motion={feedback.correct ? 'celebrate' : 'encourage'} /></span>
             <p className="flex items-center gap-2 pr-14 font-black">{feedback.correct ? <><CheckCircle2 size={18} className="text-success" /> {feedback.almost ? 'Quase certo — resposta aceite!' : feedback.praise}</> : <><X size={18} className="text-danger" /> Ainda não é desta</>}</p>
             {(!feedback.correct || feedback.almost) && <p className="mt-2 text-sm">Resposta correta: <strong>{feedback.correctAnswer}</strong></p>}
             <p className="mt-2 text-sm leading-relaxed text-muted">{feedback.explanation}</p>

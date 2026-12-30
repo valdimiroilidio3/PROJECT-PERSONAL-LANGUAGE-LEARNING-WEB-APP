@@ -14,7 +14,7 @@
   'use strict';
 
   /** Versão do formato da cache. Ao incrementar, caches antigas são apagadas na ativação. */
-  var CACHE_VERSION = 'v3';
+  var CACHE_VERSION = 'v5';
   var PRECACHE = 'lumio-precache-' + CACHE_VERSION;
   var RUNTIME = 'lumio-runtime-' + CACHE_VERSION;
   var OFFLINE_URL = '/offline.html';
@@ -42,6 +42,12 @@
     '/offline.html',
   ];
   var OPTIONAL_PRECACHE_URLS = [
+    '/icon-lobo.svg',
+    '/icon-lobo-32.png',
+    '/icon-lobo-192.png',
+    '/icon-lobo-512.png',
+    '/apple-touch-icon-lobo.png',
+    '/favicon-lobo.ico',
     '/icon.svg',
     '/icon-192.png',
     '/icon-512.png',
@@ -50,6 +56,8 @@
     '/images/exercises/sunny.svg',
     '/images/exercises/rainy.svg',
     '/images/exercises/cloudy.svg',
+    '/images/mascote/01-boas-vindas-static.webp',
+    '/images/mascote/01-boas-vindas-fallback.png',
     '/images/nori-garden.jpg',
     '/images/nori-journey.jpg',
     '/images/nori-league.jpg',
@@ -70,9 +78,9 @@
   }
 
   function isPublicAsset(pathname) {
-    if (pathname === '/manifest.webmanifest' || pathname === '/favicon.ico') return true;
+    if (pathname === '/manifest.webmanifest' || pathname === '/favicon.ico' || pathname === '/favicon-lobo.ico') return true;
     if (pathname === '/icon.svg' || pathname.indexOf('/icon-') === 0) return true;
-    if (pathname === '/apple-touch-icon.png') return true;
+    if (pathname === '/apple-touch-icon.png' || pathname === '/apple-touch-icon-lobo.png') return true;
     if (pathname.indexOf('/images/') === 0) return true;
     return false;
   }

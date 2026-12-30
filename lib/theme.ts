@@ -116,17 +116,16 @@ export function useReduceMotionPreference(): [boolean, (enabled: boolean) => voi
 
   useEffect(() => {
     setEnabled(readReduceMotion());
-    if (typeof window.matchMedia !== 'function') return;
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const media = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
     const onLocal = () => setEnabled(readReduceMotion());
     const onStorage = (event: StorageEvent) => {
       if (event.key === REDUCE_MOTION_KEY) onLocal();
     };
-    media.addEventListener('change', onLocal);
+    media?.addEventListener('change', onLocal);
     window.addEventListener('storage', onStorage);
     motionListeners.add(onLocal);
     return () => {
-      media.removeEventListener('change', onLocal);
+      media?.removeEventListener('change', onLocal);
       window.removeEventListener('storage', onStorage);
       motionListeners.delete(onLocal);
     };

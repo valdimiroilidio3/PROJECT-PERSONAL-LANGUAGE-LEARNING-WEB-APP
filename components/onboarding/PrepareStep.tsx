@@ -157,7 +157,7 @@ export function PrepareStep({
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-3rem)] max-w-md flex-col items-center justify-center gap-6 py-10 text-center">
-      <Mascot className="h-32 w-32 sm:h-40 sm:w-40" mood="wink" />
+      <Mascot className="h-32 w-32 sm:h-40 sm:w-40" mood="wink" scenario="39-carregamento" lively />
       <div>
         <h1 className="text-2xl font-black leading-tight sm:text-3xl">A preparar o teu curso…</h1>
         <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-muted">
