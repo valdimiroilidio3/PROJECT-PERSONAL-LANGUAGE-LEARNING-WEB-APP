@@ -81,46 +81,36 @@ body {
   box-shadow: var(--card-shadow);
 }
 
-@keyframes nori-breathe {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-3px) scale(1.015); }
+/* Reações curtas, apenas transform: sem ciclos infinitos nem camadas permanentes. */
+@keyframes nori-greet {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  35% { transform: translateY(-5px) rotate(-5deg); }
+  65% { transform: translateY(-2px) rotate(4deg); }
 }
-
-.nori-breathe {
-  animation: nori-breathe 3.6s ease-in-out infinite;
-  transform-origin: 50% 100%;
+@keyframes nori-celebrate {
+  0%, 100% { transform: translateY(0) scale(1) rotate(0); }
+  35% { transform: translateY(-8px) scale(1.05) rotate(-5deg); }
+  70% { transform: translateY(-3px) scale(1.02) rotate(5deg); }
 }
-
-/* FASE 8 — introdução cinematográfica: ambiente e vida da mascote.
-   Tudo transform/opacity; tudo desativado por prefers-reduced-motion (regra global acima). */
-@keyframes nori-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-10px); }
+@keyframes nori-encourage {
+  0%, 100% { transform: rotate(0); }
+  35% { transform: rotate(-5deg); }
+  70% { transform: rotate(3deg); }
 }
-.nori-float {
-  animation: nori-float 4.6s ease-in-out infinite;
-}
-
+.nori-reaction { transform-origin: 50% 85%; transform-box: fill-box; }
+.nori-reaction-greet { animation: nori-greet 650ms ease-out both; }
+.nori-reaction-celebrate { animation: nori-celebrate 700ms ease-out both; }
+.nori-reaction-encourage { animation: nori-encourage 550ms ease-in-out both; }
 @keyframes nori-tilt {
-  0%, 100% { transform: rotate(-1.4deg); }
-  50% { transform: rotate(1.7deg); }
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(2deg); }
 }
-.nori-tilt {
-  transform-box: fill-box;
-  transform-origin: 50% 88%;
-  animation: nori-tilt 7.4s ease-in-out infinite;
-}
-
+.nori-tilt { transform-box: fill-box; transform-origin: 50% 88%; animation: nori-tilt 650ms ease-out both; }
 @keyframes nori-blink {
-  0%, 91.5%, 100% { transform: scaleY(1); }
-  94.5% { transform: scaleY(0.08); }
+  0%, 80%, 100% { transform: scaleY(1); }
+  90% { transform: scaleY(0.08); }
 }
-.nori-blink {
-  transform-box: fill-box;
-  transform-origin: 50% 50%;
-  animation: nori-blink 4.9s ease-in-out infinite;
-}
-
+.nori-blink { transform-box: fill-box; transform-origin: 50% 50%; animation: nori-blink 650ms ease-out both; }
 
 @keyframes progress-shine {
   0% { transform: translateX(-100%); }
@@ -236,4 +226,29 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Materiais discretos e feedback imediato, sem depender de transparência. */
+.app-chrome {
+  background: rgb(var(--color-surface));
+}
+.app-chrome-header { border-bottom: 1px solid rgb(var(--color-line)); }
+.app-chrome-bottom { border-top: 1px solid rgb(var(--color-line)); }
+@supports (backdrop-filter: blur(16px)) {
+  .app-chrome {
+    background: rgb(var(--color-surface) / 0.88);
+    backdrop-filter: blur(16px) saturate(140%);
+  }
+}
+.home-press { touch-action: manipulation; }
+.home-press:active { opacity: 0.7; }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .app-chrome {
+    background: rgb(var(--color-surface));
+    backdrop-filter: none;
+  }
+}
+@media (prefers-contrast: more) {
+  .app-chrome-header { border-bottom: 2px solid currentColor; }
+  .app-chrome-bottom { border-top: 2px solid currentColor; }
 }

@@ -1,5 +1,6 @@
 import type { Attempt, ExerciseType, Lesson, LessonCompletion, Profile, VocabularyItem } from './types';
 import { accuracyPercent } from './scoring';
+import { isUnlockedInPack, packCompletions } from './lesson-progress';
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -200,22 +201,17 @@ export function deriveAnalytics(
 }
 
 export function isLessonUnlocked(lessonId: string, lessons: Lesson[], completions: LessonCompletion[]): boolean {
-  const index = lessons.findIndex((lesson) => lesson.id === lessonId);
-  if (index <= 0) return true;
-  const completedIds = new Set(completions.map((item) => item.lessonId));
-  return completedIds.has(lessons[index - 1].id) || completedIds.has(lessonId);
+  const completedIds = new Set(packCompletions(completions, lessons).map((item) => item.lessonId));
+  return isUnlockedInPack(lessonId, lessons, completedIds);
 }
 
 export function recommendLesson(profile: Profile, lessons: Lesson[], completions: LessonCompletion[], excludeId?: string): Lesson {
   const startIndex =
     profile.level === 'beginner' ? 0 : profile.level === 'elementary' ? 4 : profile.level === 'intermediate' ? 10 : 14;
-  const completed = new Set(completions.map((item) => item.lessonId));
+  const completed = new Set(packCompletions(completions, lessons).map((item) => item.lessonId));
   // `excludeId`: lição a ignorar como candidata (ex.: a que acabou de ser concluída no resumo).
   if (excludeId) completed.add(excludeId);
-  const isUnlocked = (lesson: Lesson) => {
-    const index = lessons.findIndex((item) => item.id === lesson.id);
-    return index <= 0 || completed.has(lessons[index - 1].id) || completed.has(lesson.id);
-  };
+  const isUnlocked = (lesson: Lesson) => isUnlockedInPack(lesson.id, lessons, completed);
   const preferred = profile.recommendedLessonId
     ? lessons.find((lesson) => lesson.id === profile.recommendedLessonId)
     : undefined;

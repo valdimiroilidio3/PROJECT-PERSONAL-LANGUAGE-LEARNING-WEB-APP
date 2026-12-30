@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ArrowRight, CheckCircle2, Lock } from 'lucide-react';
 import { useMemo } from 'react';
 import type { Lesson, LessonCompletion } from '@/lib/types';
-import { buildJourney, unitMinutes, unitProgress, unitState, nextLessonInUnit, type JourneyUnitState } from '@/lib/journey';
+import { buildJourney, unitMinutes, unitProgress, unitState, nextLessonInUnit, packCompletions, type JourneyUnitState } from '@/lib/journey';
 import { ProgressBar, Tag } from './ui';
 
 const STATE_UI: Record<JourneyUnitState, { label: string; tone: 'green' | 'sun' | 'neutral' }> = {
@@ -28,7 +28,7 @@ export function JourneyUnits({
 }) {
   const journey = useMemo(() => buildJourney(lessons), [lessons]);
   const completedIds = useMemo(
-    () => new Set(completions.filter((item) => (item.languageId ?? 'en') === (lessons[0]?.languageId ?? 'en')).map((item) => item.lessonId)),
+    () => new Set(packCompletions(completions, lessons).map((item) => item.lessonId)),
     [completions, lessons],
   );
 

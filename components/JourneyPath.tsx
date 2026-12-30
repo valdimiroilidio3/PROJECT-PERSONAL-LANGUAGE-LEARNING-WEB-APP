@@ -21,6 +21,7 @@ import {
   type UnitAccent,
 } from '@/lib/journey';
 import { maxLessonXp } from '@/lib/scoring';
+import { isUnlockedInPack } from '@/lib/lesson-progress';
 import { ProgressBar } from '@/components/ui';
 import { Mascot } from '@/components/Mascot';
 import type { Lesson, LessonCompletion, LessonLevel } from '@/lib/types';
@@ -57,10 +58,7 @@ function resolveUnitState(unit: JourneyUnit, completedIds: ReadonlySet<string>, 
   const completed = unit.lessons.filter((lesson) => completedIds.has(lesson.id)).length;
   if (completed === total) return 'completed';
   if (completed > 0) return 'current';
-  const anyUnlocked = unit.lessons.some((lesson) => {
-    const index = lessons.findIndex((item) => item.id === lesson.id);
-    return index <= 0 || completedIds.has(lessons[index - 1].id);
-  });
+  const anyUnlocked = unit.lessons.some((lesson) => isUnlockedInPack(lesson.id, lessons, completedIds));
   return anyUnlocked ? 'upcoming' : 'locked';
 }
 

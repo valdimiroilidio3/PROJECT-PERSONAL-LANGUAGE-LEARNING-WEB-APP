@@ -24,10 +24,12 @@ describe('lição com os novos exercícios', () => {
     await screen.findByRole('button', { name: 'Nuvem com chuva' });
     click('Nuvem com chuva'); click('Verificar resposta');
     expect((await screen.findByText(/Resposta correta:/)).textContent).toContain('Sol num céu azul');
+    expect(document.querySelector('.nori-reaction-encourage')).toBeTruthy();
     expect(screen.getByText('Sol num céu azul')).toBeTruthy();
     click('Tentar novamente');
     click('Sol num céu azul'); click('Verificar resposta');
     expect(await screen.findByText('“Sunny” significa solarengo.')).toBeTruthy();
+    expect(document.querySelector('.nori-reaction-celebrate')).toBeTruthy();
     click('Próximo exercício');
     await screen.findByRole('button', { name: 'Praticar como ditado' });
     click('Praticar como ditado');

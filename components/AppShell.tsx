@@ -178,7 +178,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
       )}
 
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-cream/95 px-4 py-3 backdrop-blur lg:hidden">
+      <header className="app-chrome app-chrome-header sticky top-0 z-20 flex items-center justify-between px-4 py-3 lg:hidden">
         <Link href="/" className="flex items-center gap-2">
           <Mascot className="h-9 w-9" mood="wink" />
           <span className="text-lg font-black tracking-tight">Lumio</span>
@@ -260,7 +260,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       {!focusedLesson && (
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface/95 px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_30px_rgba(0,0,0,0.06)] backdrop-blur lg:hidden" aria-label="Navegação inferior">
+      <nav className="app-chrome app-chrome-bottom fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_30px_rgba(0,0,0,0.06)] lg:hidden" aria-label="Navegação inferior">
         {bottomNavigation.map((item) => {
           const active = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
           const Icon = item.icon;
@@ -268,7 +268,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center gap-1 py-2.5 text-[10px] font-bold ${active ? 'text-brand-ink' : 'text-muted'}`}
+              className={`home-press flex flex-col items-center gap-1 py-2.5 text-[10px] font-bold ${active ? 'text-brand-ink' : 'text-muted'}`}
               aria-current={active ? 'page' : undefined}
             >
               <span className={`flex h-8 w-10 items-center justify-center rounded-full ${active ? 'bg-brand-soft' : ''}`}>

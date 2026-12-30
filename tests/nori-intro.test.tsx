@@ -97,12 +97,12 @@ describe('apresentação da Nori (passo "intro" do onboarding)', () => {
     const { unmount } = renderIntro();
     await waitForReady();
     // A preferência de movimento é lida num efeito — esperar por ela.
-    await waitFor(() => expect(screen.getByRole('img', { name: /nori, o robô tutor/i }).classList.contains('nori-float')).toBe(true));
+    await waitFor(() => expect(screen.getByRole('img', { name: /nori, o robô tutor/i }).classList.contains('nori-reaction-greet')).toBe(true));
 
     unmount();
     window.localStorage.setItem('lumio.reduceMotion', 'true');
     renderIntro();
     await waitForReady();
-    await waitFor(() => expect(screen.getByRole('img', { name: /nori, o robô tutor/i }).classList.contains('nori-float')).toBe(false));
+    await waitFor(() => expect(screen.getByRole('img', { name: /nori, o robô tutor/i }).classList.contains('nori-reaction-greet')).toBe(false));
   });
 });

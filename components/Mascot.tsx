@@ -1,15 +1,21 @@
 'use client';
 
 /** Nori, the original Lumio mascot: a small lantern-like learning robot. */
-export function Mascot({ className = 'h-28 w-28', mood = 'happy', lively = false }: { className?: string; mood?: 'happy' | 'wink' | 'celebrate'; /** Ativa flutuação, inclinação ocasional e pestanejar (intro). Desligado por omissão e sob reduced-motion. */ lively?: boolean }) {
-  // 'celebrate' já tem a animação própria do chamador; o repouso ganha
-  // uma respiração quase impercetível (desligada em movimento reduzido).
-  const breathe = mood === 'celebrate' ? '' : lively ? ' nori-float' : ' nori-breathe';
-  const tilt = lively ? ' nori-tilt' : '';
-  // Pestanejar só com os dois olhos abertos — no mood 'wink' o olho já é uma curva.
-  const blink = lively && mood !== 'wink' ? 'nori-blink' : undefined;
+export type MascotMotion = 'greet' | 'celebrate' | 'encourage';
+
+export function Mascot({ className = 'h-28 w-28', mood = 'happy', lively = false, motion }: {
+  className?: string;
+  mood?: 'happy' | 'wink' | 'celebrate';
+  /** Entrada expressiva, sem animação contínua. */
+  lively?: boolean;
+  /** Reação pontual a um evento real; ausente mantém a mascote estática. */
+  motion?: MascotMotion;
+}) {
+  const movement = motion ?? (lively ? 'greet' : undefined);
+  const tilt = lively && !motion ? ' nori-tilt' : '';
+  const blink = lively && mood !== 'wink' && !motion ? 'nori-blink' : undefined;
   return (
-    <svg viewBox="0 0 220 220" className={className + breathe} role="img" aria-label="Nori, o robô tutor do Lumio">
+    <svg viewBox="0 0 220 220" className={`${className}${movement ? ` nori-reaction nori-reaction-${movement}` : ''}`} role="img" aria-label="Nori, o robô tutor do Lumio">
       <defs>
         <linearGradient id="nori-body" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#FFF38A" />
