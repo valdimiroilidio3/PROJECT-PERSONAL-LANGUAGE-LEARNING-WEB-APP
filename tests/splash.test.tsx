@@ -22,22 +22,16 @@ describe('splash do Lumio English', () => {
     vi.restoreAllMocks();
   });
 
-  it('aparece imediatamente (antes de a app estar pronta) com ícone oficial e sem texto promocional', () => {
+  it('mostra apenas o nome centrado sobre fundo violeta', () => {
     render(<Splash />);
     const splash = screen.getByRole('status', { name: 'Lumio English — a abrir' });
-    expect(splash).toBeTruthy();
-    const icon = splash.querySelector('img[src="/images/nori-transparent.svg"]');
-    expect(icon).toBeTruthy();
-    expect(splash.style.backgroundImage).toContain('/images/splash-atmosphere.jpg');
-    expect(screen.getByText('Um passo de cada vez')).toBeTruthy();
-    expect(screen.getByText('A preparar o teu espaço')).toBeTruthy();
+    expect(screen.getByText('Lumio')).toBeTruthy();
     expect(splash.className).toContain('fixed inset-0');
-    expect(splash.querySelectorAll('.splash-orbit')).toHaveLength(2);
-    expect(splash.querySelectorAll('.splash-spark')).toHaveLength(4);
-    expect(splash.querySelector('.splash-wordmark')?.getAttribute('aria-hidden')).toBe('true');
-    // Sem botões nem ligações — ecrã puramente de abertura.
+    expect(splash.className).toContain('bg-[#7C3AED]');
+    expect(splash.querySelector('img')).toBeNull();
     expect(splash.querySelector('button')).toBeNull();
     expect(splash.querySelector('a')).toBeNull();
+    expect(splash.querySelector('.splash-orbit')).toBeNull();
   });
 
   it('limpa os temporizadores ao desmontar', () => {

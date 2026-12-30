@@ -12,8 +12,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    // Escuro da identidade Lumio — primeiro ecrã standalone idêntico à splash.
-    background_color: '#1E1B23',
+    // Fundo violeta consistente com o ecrã de abertura.
+    background_color: '#7C3AED',
     // Violeta Lumio 600 — cor da identidade visual.
     theme_color: '#7C3AED',
     lang: 'pt-PT',

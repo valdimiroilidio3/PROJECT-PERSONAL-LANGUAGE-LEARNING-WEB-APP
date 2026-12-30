@@ -50,8 +50,6 @@
     '/images/exercises/sunny.svg',
     '/images/exercises/rainy.svg',
     '/images/exercises/cloudy.svg',
-    '/images/splash-atmosphere.jpg',
-    '/images/nori-transparent.svg',
     '/images/nori-garden.jpg',
     '/images/nori-journey.jpg',
     '/images/nori-league.jpg',
