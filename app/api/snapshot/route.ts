@@ -85,7 +85,10 @@ export async function PUT(request: Request) {
   try {
     const body = (await request.json()) as { snapshot?: unknown; expectedUpdatedAt?: unknown };
     snapshot = parseSnapshot(JSON.stringify(body.snapshot));
-    if (typeof body.expectedUpdatedAt === 'string' && !Number.isNaN(Date.parse(body.expectedUpdatedAt))) {
+    if (body.expectedUpdatedAt !== undefined && body.expectedUpdatedAt !== null) {
+      if (typeof body.expectedUpdatedAt !== 'string' || Number.isNaN(Date.parse(body.expectedUpdatedAt))) {
+        return Response.json({ error: 'A versão de sincronização é inválida.' }, { status: 400 });
+      }
       expectedUpdatedAt = new Date(body.expectedUpdatedAt).toISOString();
     }
   } catch {
@@ -94,15 +97,15 @@ export async function PUT(request: Request) {
   try {
     await ensureTable(sql);
     if (expectedUpdatedAt) {
-      // Escrita condicional (CAS): só atualiza se a nuvem continua na versão que
-      // este dispositivo reconciliou — senão outro dispositivo escreveria por
-      // cima em silêncio. Tolerância de 2 ms para a precisão do timestamptz.
+      // A API devolve milissegundos; comparamos nessa precisão e fazemos cada
+      // versão avançar pelo menos 1 ms, mesmo em escritas no mesmo instante.
+      // A operação é atómica e não recria uma linha entretanto eliminada.
       const rows = (await sql`
-        INSERT INTO lumio_snapshot (user_id, snapshot, exported_at, updated_at)
-        VALUES (${gate.userId}, ${JSON.stringify(snapshot)}::jsonb, ${snapshot.exportedAt}, now())
-        ON CONFLICT (user_id) DO UPDATE
-          SET snapshot = EXCLUDED.snapshot, exported_at = EXCLUDED.exported_at, updated_at = now()
-          WHERE abs(extract(epoch from (lumio_snapshot.updated_at - ${expectedUpdatedAt}::timestamptz))) < 0.002
+        UPDATE lumio_snapshot
+        SET snapshot = ${JSON.stringify(snapshot)}::jsonb, exported_at = ${snapshot.exportedAt},
+            updated_at = GREATEST(date_trunc('milliseconds', clock_timestamp()), date_trunc('milliseconds', lumio_snapshot.updated_at) + interval '1 millisecond')
+        WHERE user_id = ${gate.userId}
+          AND date_trunc('milliseconds', lumio_snapshot.updated_at) = ${expectedUpdatedAt}::timestamptz
         RETURNING updated_at
       `) as Array<{ updated_at: string | Date }>;
       if (rows.length === 0) {
@@ -123,11 +126,13 @@ export async function PUT(request: Request) {
     const rows = (await sql`
       INSERT INTO lumio_snapshot (user_id, snapshot, exported_at, updated_at)
       VALUES (${gate.userId}, ${JSON.stringify(snapshot)}::jsonb, ${snapshot.exportedAt}, now())
-      ON CONFLICT (user_id) DO UPDATE
-        SET snapshot = EXCLUDED.snapshot, exported_at = EXCLUDED.exported_at, updated_at = now()
+      ON CONFLICT (user_id) DO NOTHING
       RETURNING updated_at
     `) as Array<{ updated_at: string | Date }>;
-    const updatedAt = rows[0] ? (rows[0].updated_at instanceof Date ? rows[0].updated_at.toISOString() : new Date(rows[0].updated_at).toISOString()) : new Date().toISOString();
+    if (rows.length === 0) {
+      return Response.json({ error: 'Outro dispositivo sincronizou entretanto. Tenta novamente para reconciliar os dados.', conflict: true, updatedAt: null }, { status: 409 });
+    }
+    const updatedAt = rows[0].updated_at instanceof Date ? rows[0].updated_at.toISOString() : new Date(rows[0].updated_at).toISOString();
     return Response.json({ ok: true, updatedAt });
   } catch (error) {
     return dbError('PUT', error);

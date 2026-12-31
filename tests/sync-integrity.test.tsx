@@ -195,6 +195,38 @@ describe('sincronização — integridade através do provider', () => {
     expect(latest!.lastSyncedAt).toBe(T3);
   }, 20_000);
 
+  it('primeira criação concorrente informa o conflito sem apagar o progresso e permite nova sincronização', async () => {
+    let getCount = 0;
+    global.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const method = init?.method ?? 'GET';
+      if (String(input).startsWith('/api/snapshot') && method === 'GET') {
+        getCount += 1;
+        if (getCount === 1) return new Response(null, { status: 404 });
+        return new Response(JSON.stringify({ snapshot: remoteSnapshot, updatedAt: '2026-11-20T10:00:00.000Z' }), { status: 200 });
+      }
+      if (method === 'PUT') {
+        const body = JSON.parse(String(init?.body));
+        if (!body.expectedUpdatedAt) return new Response(JSON.stringify({ conflict: true, error: 'Outro dispositivo sincronizou entretanto. Tenta novamente para reconciliar os dados.' }), { status: 409 });
+        putBodies.push(body);
+        return new Response(JSON.stringify({ ok: true, updatedAt: '2026-11-26T12:00:00.000Z' }), { status: 200 });
+      }
+      throw new Error('Pedido inesperado');
+    }) as unknown as typeof fetch;
+    putBodies = [];
+    render(<AppProvider><Probe /></AppProvider>);
+    await waitFor(() => expect(latest?.ready).toBe(true));
+    await waitFor(() => expect(latest?.syncState).toBe('idle'));
+    getCount = 0;
+    await latest!.syncNow();
+    await waitFor(() => expect(latest?.syncState).toBe('error'));
+    expect(latest!.allCompletions.map((item) => item.lessonId)).toContain('local-lesson');
+    expect(latest!.syncError).toContain('Tenta novamente');
+    await latest!.syncNow();
+    await waitFor(() => expect(latest?.syncState).toBe('synced'));
+    expect(latest!.allCompletions.map((item) => item.lessonId).sort()).toEqual(['cloud-lesson', 'local-lesson']);
+    expect((putBodies[0].snapshot as AppSnapshot).completions.map((item) => item.lessonId).sort()).toEqual(['cloud-lesson', 'local-lesson']);
+  }, 20_000);
+
   it('eliminação local antes da ativação suprime a palavra da nuvem na primeira sincronização', async () => {
     await writeKv(TOMBSTONE_KEY, [{ entity: 'vocabulary', id: 'en:cloudword', languageId: 'en', deletedAt: '2026-11-22T10:00:00.000Z' }]);
     render(<AppProvider><Probe /></AppProvider>);
@@ -250,6 +282,14 @@ describe('sincronização — integridade através do provider', () => {
     await latest!.syncNow();
     await waitFor(() => expect(latest!.syncState).toBe('synced'));
     expect(latest!.allCompletions.map((item) => item.lessonId).sort()).toEqual(['cloud-lesson', 'local-lesson']);
+  }, 20_000);
+
+  it('falha de leitura na abertura não é confundida com nuvem vazia', async () => {
+    global.fetch = vi.fn(async () => new Response(JSON.stringify({ error: 'nuvem indisponível' }), { status: 503, headers: { 'content-type': 'application/json' } })) as unknown as typeof fetch;
+    render(<AppProvider><Probe /></AppProvider>);
+    await waitFor(() => expect(latest?.syncState).toBe('error'));
+    expect(latest!.syncError).toContain('nuvem indisponível');
+    expect(latest!.allCompletions.map((item) => item.lessonId)).toContain('local-lesson');
   }, 20_000);
 
   it('falha de leitura da nuvem durante o sync: erro visível, dados locais intactos', async () => {

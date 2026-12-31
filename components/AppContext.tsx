@@ -352,7 +352,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
           try {
             const session = await withTimeout(authClient.getSession().catch(() => null), 4000);
             if (sessionUserId(session)) {
-              const remote = await withTimeout(fetchRemoteSnapshot().catch(() => null), 4000);
+              // Só 404 significa nuvem vazia; falhas de rede/autorização devem
+              // permanecer visíveis, nunca ser confundidas com ausência de dados.
+              const remote = await withTimeout(fetchRemoteSnapshot(), 4000);
               if (remote) {
                 const remoteNormalized = normalizeSnapshot(validateSnapshot(remote.snapshot));
                 const { snapshot: finalSnap, report } = await reconcileRemote(local, remoteNormalized);

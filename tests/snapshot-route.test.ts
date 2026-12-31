@@ -124,7 +124,7 @@ describe('/api/snapshot — rotas de sincronização', () => {
     let seen = '';
     sqlResponds((query) => {
       seen += query;
-      if (query.includes('INSERT')) return [{ updated_at: '2026-12-01T09:00:00.000Z' }];
+      if (query.includes('UPDATE')) return [{ updated_at: '2026-12-01T09:00:00.000Z' }];
       return [];
     });
     const request = new Request('http://localhost/api/snapshot', {
@@ -144,7 +144,7 @@ describe('/api/snapshot — rotas de sincronização', () => {
   it('PUT com expectedUpdatedAt desatualizado → 409 com a versão atual, sem escrever', async () => {
     signedIn();
     sqlResponds((query) => {
-      if (query.includes('INSERT')) return []; // a cláusula WHERE não satisfaz → 0 linhas
+      if (query.includes('UPDATE')) return []; // a cláusula WHERE não satisfaz → 0 linhas
       if (query.includes('SELECT') && query.includes('updated_at')) return [{ updated_at: '2026-11-28T12:00:00.000Z' }];
       return [];
     });
@@ -160,7 +160,7 @@ describe('/api/snapshot — rotas de sincronização', () => {
     expect(body.updatedAt).toBe('2026-11-28T12:00:00.000Z');
   });
 
-  it('PUT sem expectedUpdatedAt mantém o comportamento legado (200)', async () => {
+  it('PUT sem expectedUpdatedAt cria apenas se ainda não existir (200)', async () => {
     signedIn();
     sqlResponds((query) => {
       if (query.includes('INSERT')) return [{ updated_at: '2026-11-28T11:00:00.000Z' }];
@@ -173,6 +173,40 @@ describe('/api/snapshot — rotas de sincronização', () => {
     });
     const response = await PUT(request);
     expect(response.status).toBe(200);
+  });
+
+  it('criação concorrente não substitui snapshot existente: 409', async () => {
+    signedIn();
+    let query = '';
+    sqlResponds((sql) => { query += sql; return []; });
+    const response = await PUT(new Request('http://localhost/api/snapshot', {
+      method: 'PUT', body: JSON.stringify({ snapshot }),
+    }));
+    expect(response.status).toBe(409);
+    expect((await response.json()).conflict).toBe(true);
+    expect(query).toContain('ON CONFLICT (user_id) DO NOTHING');
+    expect(query).not.toContain('DO UPDATE');
+  });
+
+  it('cursor inválido é rejeitado antes de aceder à base de dados', async () => {
+    signedIn();
+    const response = await PUT(new Request('http://localhost/api/snapshot', {
+      method: 'PUT', body: JSON.stringify({ snapshot, expectedUpdatedAt: 'não é data' }),
+    }));
+    expect(response.status).toBe(400);
+    expect(sqlMock).not.toHaveBeenCalled();
+  });
+
+  it('snapshot eliminado após a leitura não é recriado por uma escrita antiga', async () => {
+    signedIn();
+    let query = '';
+    sqlResponds((sql) => { query += sql; return []; });
+    const response = await PUT(new Request('http://localhost/api/snapshot', {
+      method: 'PUT', body: JSON.stringify({ snapshot, expectedUpdatedAt: '2026-11-28T10:05:00.000Z' }),
+    }));
+    expect(response.status).toBe(409);
+    expect(query).toContain('UPDATE lumio_snapshot');
+    expect(query).not.toContain('INSERT INTO');
   });
 
   it('DELETE → 200', async () => {
